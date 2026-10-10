@@ -134,7 +134,7 @@ Rules and docs only.
 
 ### 06 · frontend-scaffold
 - Vite React TS, Tailwind v4, tokens from `DESIGN.md`, fonts
-- Router, TanStack Query, typed API client, `/api` proxy; ESLint + `tsc` in `make check`
+- Router, TanStack Query, typed API client (generated from OpenAPI), `/api` proxy; Oxlint + `tsc` in `make check`
 
 **Done when:** blank page renders with correct fonts/colors on the dark canvas.
 
