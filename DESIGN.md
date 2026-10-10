@@ -1,0 +1,185 @@
+---
+version: alpha
+name: Rodeo
+description: "Linear's product language — near-black canvas, four-step surface ladder, hairline borders, Inter with negative tracking — with a single cool blue accent in place of Linear's lavender. Dense, technical, quiet. Blue appears only on primary actions, focus, selection, links, and the running timer."
+
+colors:
+  primary: "#4F7BF7"
+  on-primary: "#FFFFFF"
+  primary-hover: "#7397FF"
+  primary-pressed: "#3F68DB"
+  primary-tint: "#4F7BF71F"
+  ink: "#F7F8F8"
+  ink-muted: "#D0D6E0"
+  ink-subtle: "#8A8F98"
+  ink-tertiary: "#62666D"
+  canvas: "#08090A"
+  surface-1: "#0F1011"
+  surface-2: "#141516"
+  surface-3: "#18191A"
+  surface-4: "#1C1D1F"
+  hairline: "#23252A"
+  hairline-strong: "#34343A"
+  easy: "#27A644"
+  medium: "#E5A33B"
+  hard: "#EB5757"
+  overlay: "#000000B3"
+
+typography:
+  page-title:   { fontFamily: Inter, fontSize: 24px, fontWeight: 600, lineHeight: 1.25, letterSpacing: -0.5px }
+  section:      { fontFamily: Inter, fontSize: 18px, fontWeight: 600, lineHeight: 1.30, letterSpacing: -0.3px }
+  stat:         { fontFamily: Inter, fontSize: 28px, fontWeight: 600, lineHeight: 1.15, letterSpacing: -0.6px }
+  body:         { fontFamily: Inter, fontSize: 14px, fontWeight: 400, lineHeight: 1.50, letterSpacing: -0.05px }
+  body-prose:   { fontFamily: Inter, fontSize: 15px, fontWeight: 400, lineHeight: 1.65, letterSpacing: 0 }
+  label:        { fontFamily: Inter, fontSize: 13px, fontWeight: 500, lineHeight: 1.30, letterSpacing: 0 }
+  caption:      { fontFamily: Inter, fontSize: 12px, fontWeight: 400, lineHeight: 1.40, letterSpacing: 0 }
+  button:       { fontFamily: Inter, fontSize: 13px, fontWeight: 500, lineHeight: 1.20, letterSpacing: 0 }
+  mono:         { fontFamily: JetBrains Mono, fontSize: 13px, fontWeight: 400, lineHeight: 1.55, letterSpacing: 0 }
+  timer:        { fontFamily: JetBrains Mono, fontSize: 28px, fontWeight: 500, lineHeight: 1.10, letterSpacing: -0.5px }
+
+rounded: { xs: 4px, sm: 6px, md: 8px, lg: 12px, pill: 9999px }
+
+spacing: { xxs: 4px, xs: 8px, sm: 12px, md: 16px, lg: 24px, xl: 32px, xxl: 48px }
+
+components:
+  button-primary:   { backgroundColor: "{colors.primary}", textColor: "{colors.on-primary}", typography: "{typography.button}", rounded: "{rounded.md}", height: 32px, padding: 0 12px }
+  button-secondary: { backgroundColor: "{colors.surface-2}", textColor: "{colors.ink}", border: "1px {colors.hairline}", typography: "{typography.button}", rounded: "{rounded.md}", height: 32px, padding: 0 12px }
+  button-ghost:     { backgroundColor: transparent, textColor: "{colors.ink-subtle}", typography: "{typography.button}", rounded: "{rounded.md}", height: 32px, padding: 0 10px }
+  button-danger:    { backgroundColor: "{colors.surface-2}", textColor: "{colors.hard}", border: "1px {colors.hairline}", typography: "{typography.button}", rounded: "{rounded.md}", height: 32px }
+  input:            { backgroundColor: "{colors.surface-1}", textColor: "{colors.ink}", border: "1px {colors.hairline}", typography: "{typography.body}", rounded: "{rounded.md}", height: 32px, padding: 0 10px }
+  segmented:        { backgroundColor: "{colors.surface-1}", selectedBackground: "{colors.surface-3}", textColor: "{colors.ink-subtle}", selectedText: "{colors.ink}", rounded: "{rounded.md}", height: 32px }
+  panel:            { backgroundColor: "{colors.surface-1}", border: "1px {colors.hairline}", rounded: "{rounded.lg}", padding: 20px }
+  table-row:        { backgroundColor: transparent, hoverBackground: "{colors.surface-1}", border-bottom: "1px {colors.hairline}", typography: "{typography.body}", height: 40px }
+  sidebar:          { backgroundColor: "{colors.canvas}", border-right: "1px {colors.hairline}", width: 220px, itemHeight: 28px, itemRounded: "{rounded.sm}", activeBackground: "{colors.surface-2}" }
+  difficulty-tag:   { dot: 6px, typography: "{typography.caption}", textColor: "{colors.ink-muted}" }
+  status-badge:     { backgroundColor: "{colors.surface-2}", textColor: "{colors.ink-muted}", typography: "{typography.caption}", rounded: "{rounded.pill}", padding: 2px 8px }
+  dialog:           { backgroundColor: "{colors.surface-2}", border: "1px {colors.hairline-strong}", rounded: "{rounded.lg}", shadow: "0 16px 48px #00000080" }
+  code-editor:      { backgroundColor: "{colors.surface-1}", border: "1px {colors.hairline}", typography: "{typography.mono}", rounded: "{rounded.md}" }
+---
+
+## 1. Visual theme & atmosphere
+
+Rodeo is a training log for interview practice, built in Linear's product language. Dark, dense, precise — it reads like a tool an engineer made for themselves. Content is the protagonist; chrome stays nearly invisible.
+
+The one place the UI gets expressive is the **topic map** on the dashboard (§4). Everything else is quiet so it carries the identity.
+
+Dark only. One theme, done well.
+
+## 2. Color palette & roles
+
+Defined as CSS variables in `frontend/src/styles/tokens.css` and exposed as Tailwind theme colors. Components use tokens only — no raw hex, no Tailwind palette colors.
+
+**Blue is scarce.** `primary` appears only on: the primary action on a screen (one per view), focus rings, selected state, links, the running timer, and the topic-map mastery ramp. Never as a section or card fill.
+
+**Surface ladder carries hierarchy.** `canvas` → `surface-1` (panels, inputs) → `surface-2` (hover, selected rows, dialogs) → `surface-3` (menus, segmented selection) → `surface-4` (rare). Don't skip levels.
+
+**Text ladder.** `ink` for titles and primary content · `ink-muted` for secondary content · `ink-subtle` for labels and metadata · `ink-tertiary` for disabled and placeholders.
+
+**Difficulty** — `easy`, `medium`, `hard` — appear only as a 6px dot or a thin bar, never as fills or text color on large areas. `hard` doubles as destructive.
+
+**Mastery ramp** (topic map, heat): `primary` at 12% → 30% → 50% → 75% → 100% via `color-mix`. No extra hues.
+
+## 3. Typography rules
+
+- **Inter** (400, 500, 600) for everything; `font-feature-settings: "cv11", "ss01"`; `tabular-nums` on all numbers.
+- **JetBrains Mono** only for code and the timer.
+- Negative tracking on titles (see tokens); body sits at ~0.
+- Weight 600 is the ceiling. Hierarchy comes from size + ink ladder, not bold.
+- Sentence case everywhere. No all-caps, no eyebrow labels above headings.
+- Prose (notes, transcripts) uses `body-prose`, max width 68ch.
+
+## 4. Component stylings
+
+Built in `frontend/src/components/ui/` on headless Radix primitives where behaviour is non-trivial (dialog, select, popover, tabs, tooltip). Styling is ours, from tokens above.
+
+- **Buttons** — 32px high, 8px radius, never pill. Hover: `primary` → `primary-hover`; secondary → `surface-3`. One `button-primary` per view.
+- **Inputs** — `surface-1` with `hairline`; hover `hairline-strong`; focus 2px `primary` ring at 50% opacity, no glow.
+- **Segmented control** — for questionnaire answers (Solved · Help · Feel). Selection is a surface lift, not blue.
+- **Table** — 40px rows on canvas, hairline separators, sticky header in `ink-subtle` `label` type. Row hover `surface-1`. Whole row clickable.
+- **Difficulty tag** — colored dot + word ("Medium") in `ink-muted`.
+- **Stat** — number in `stat` type, label in `caption` `ink-subtle` beneath. No icons or trend arrows unless the data says so.
+- **Status line** — inline `caption` text for async work ("Transcribing · 0:42 of audio"). No full-page spinners; skeletons only for tables.
+- **Empty state** — one sentence saying what to do + one button. No illustrations.
+- **Toast** — bottom-right, `surface-3`, 8px radius, auto-dismiss 4s.
+- **Live attempt pill** — in sidebar footer while timing: pulsing 6px `primary` dot + mono time + problem title, click returns to the attempt.
+
+### Topic map (signature)
+
+Dashboard hero. The 18 categories as a dependency graph (NeetCode roadmap shape, Arrays & Hashing at the root).
+
+- Node: `surface-1` tile, 12px radius, hairline border; category name in `label`; three 2px bars (easy/medium/hard solved vs. available) in difficulty colors; node border and a 3px left edge take the mastery ramp color.
+- Edges: 1px `hairline-strong`, orthogonal routing.
+- Hover: node lifts to `surface-2`, its path to the root brightens to `ink-subtle`. Click opens the category.
+- No icons, no gradients, no glow.
+
+### Charts
+
+Recharts, styled from tokens.
+- 1.5px lines, `primary` for the main series, `ink-subtle` for comparison. No area gradients, no pies, no 3D.
+- Horizontal gridlines only, `hairline`. Axis text `caption` `ink-tertiary`.
+- Label series at the line end instead of a legend when ≤3 series.
+- Tooltip uses the dialog surface.
+
+## 5. Layout principles
+
+```
+┌──────────┬──────────────────────────────────────────┐
+│ Rodeo    │ Page title                       action  │
+│          │──────────────────────────────────────────│
+│ Dashboard│                                          │
+│ Problems │ content, left-aligned, max 1200px        │
+│ Export   │                                          │
+│          │                                          │
+│ ● 12:04  │                                          │
+└──────────┴──────────────────────────────────────────┘
+```
+
+- 4px base grid; spacing tokens only.
+- Sidebar 220px on `canvas`, hairline right edge. Page header 56px with hairline bottom.
+- Content padding 32px desktop, 16px mobile; left-aligned.
+- **Group with hairlines and whitespace first.** A `panel` only for a distinct object (attempt form, editor, transcript, dialog). Never grids of identical cards.
+- Forms: label above field, 16px between fields, 32px between groups.
+
+## 6. Depth & elevation
+
+| Level | Treatment | Use |
+|---|---|---|
+| 0 | canvas, no border | page, tables, lists |
+| 1 | `surface-1` + `hairline` | panels, inputs, editors, map nodes |
+| 2 | `surface-2` + `hairline` | hover, selected, dialogs |
+| 3 | `surface-3` + `hairline-strong` | menus, popovers, tooltips |
+| focus | 2px `primary` @ 50% | any focused control |
+
+Shadow only on dialogs and popovers. Lifted panels get a 1px top inner highlight (`#FFFFFF08`).
+
+## 7. Do's and don'ts
+
+**Do**
+- Keep blue scarce — one primary action per view.
+- Let surface lift and the ink ladder carry hierarchy.
+- Name actions by what the user does: "Start attempt", "Log attempt", "Copy for LLM". Keep the name through the flow ("Log attempt" → toast "Attempt logged").
+- Write errors as what happened + what to do.
+
+**Don't**
+- Introduce a second accent hue.
+- Use gradients, glows, glassmorphism, or emoji.
+- Pill-round buttons; use weight 700; use all-caps.
+- Append arrows to buttons or links.
+- Box everything in cards.
+
+## 8. Responsive behavior
+
+| Width | Change |
+|---|---|
+| ≥1280 | default |
+| 1024 | topic map scales to fit; chart grid 2-up → 1-up |
+| 768 | sidebar collapses to top bar + menu; tables drop low-priority columns (acceptance, categories) |
+| 375 | single column; topic map becomes a scrollable list ordered by roadmap |
+
+Touch targets ≥40px below 768px. Motion: 120ms hover/press, 180ms open/close, ease-out; respect `prefers-reduced-motion`.
+
+## 9. Agent prompt guide
+
+- New screen: "Build `<screen>` following DESIGN.md. Decide which surface level each region sits on before writing markup."
+- New component: "Add `<component>` to `components/ui/` using DESIGN.md tokens; add its entry to this file first."
+- Review: "Check this screen against DESIGN.md §7 and list every violation."
