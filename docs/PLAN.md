@@ -1,0 +1,220 @@
+# Rodeo — build plan
+
+Each step is one branch: `Rodeo-App-NN`. Finish, review, commit, open a PR, merge to `main`, then start the next. A step is **done** when its "Done when" list is all true and `make check` passes.
+
+## Architecture
+
+```
+frontend/  Vite + React + TS + Tailwind v4      :5173  (proxies /api → :8000)
+backend/   FastAPI + SQLAlchemy 2 + Alembic     :8000
+data/      rodeo.db, audio/  (gitignored)
+```
+
+- **Frontend libs:** react-router, TanStack Query, Radix primitives, Recharts, CodeMirror 6 (code), Tiptap + markdown serializer (notes).
+- **Backend libs:** fastapi, uvicorn, sqlalchemy, alembic, pydantic-settings, httpx (LeetCode), faster-whisper. Dev: pytest, ruff.
+- **Tooling:** `uv` for Python 3.12, `pnpm` for Node. Root `Makefile`: `make dev`, `make check`, `make sync-problems`.
+- **Transcription:** one in-process worker thread pulls queued recordings from the DB, so jobs survive restarts.
+
+## Data model
+
+```
+categories        id, slug, name, position, parent_slugs (graph edges)
+tags              id, slug, name
+category_tags     category_id, tag_id                  -- LeetCode tag → category mapping
+problems          id, leetcode_id, slug, title, url, difficulty, ac_rate,
+                  paid_only, is_custom, synced_at
+problem_tags      problem_id, tag_id
+attempts          id, problem_id, status (in_progress|logged),
+                  started_at, ended_at, duration_sec,
+                  result (solved|partial|unsolved), help (none|hint|ai|solution),
+                  feel (easy|ok|hard), struggle, code, language, notes_md, score
+recordings        id, attempt_id, path, mime, duration_sec,
+                  status (queued|processing|done|failed), error
+transcript_segments id, recording_id, start, end, text, words_json
+```
+
+- A problem's categories come from its tags via `category_tags`, so one problem can count toward several categories.
+- `words_json` = `[{w, s, e, p}]` (word, start, end, probability). UI never shows timing; export does.
+
+## Score
+
+**Questionnaire** (3 taps + 1 optional text; time and date auto-filled):
+- Result: Solved / Partly / Didn't solve
+- Help: None / Hint or notes / AI / Looked at solution
+- Feel: Easy / OK / Hard
+- Where did you struggle? (optional)
+
+**Attempt score, 0–100** = Result × Help, minus time penalty:
+
+| | None | Hint/notes | AI | Solution |
+|---|---|---|---|---|
+| Solved | 100 | 80 | 65 | 45 |
+| Partly | 55 | 45 | 35 | 25 |
+| Didn't solve | 10 | 10 | 10 | 10 |
+
+- Time penalty: 0 under target (easy 15m, medium 25m, hard 40m), linear to −15 at 2× target. Floor 0.
+- Feel doesn't affect score; it flags problems to redo.
+
+**Category score:** recency-weighted average of each problem's latest attempt score, weighted by difficulty (E1, M2, H3), halving weight every 30 days.
+
+**Rating:** Unstarted (no attempts) · Learning <40 · Practicing <65 · Solid <85 · Interview-ready ≥85.
+
+## LLM export format
+
+Markdown, one block per attempt, grouped by problem:
+
+```
+## 3. Longest Substring Without Repeating Characters — Medium
+Categories: Sliding Window · Acceptance: 36.2%
+
+### Attempt 2 — 2026-10-12, 18m 40s
+Result: solved · Help: hint · Feel: ok · Score: 80
+Struggled with: shrinking the window
+
+```python
+...
+```
+
+Notes: ...
+
+Transcript (142 wpm, 7 fillers, 4 pauses > 2s):
+[00:00.0–00:04.2] okay so we need the longest substring
+[00:04.2–00:07.9] um without repeating
+(pause 3.4s)
+...
+```
+
+- Whisper drops fillers by default; we pass an `initial_prompt` with "um, uh, like" so they're kept.
+- Export header states scope and date range so the LLM knows what it's looking at.
+
+---
+
+## Steps
+
+### 00 · repo-rules
+Rules and docs only.
+- `AGENTS.md`, `CLAUDE.md`, `docs/SPEC.md`, `docs/PLAN.md`, `DESIGN.md`, `.gitignore`
+- `.githooks/commit-msg`: rejects messages without `[Rodeo-App-NN] ` matching the branch, and any `Co-Authored-By` / AI attribution line
+- `git config core.hooksPath .githooks`; Claude Code `attribution` setting off in `.claude/settings.json`
+- Private GitHub repo `Rodeo-App`; each branch merges to `main` via PR
+
+**Done when:** a test commit with a bad prefix or a co-author line is rejected.
+
+### 01 · backend-scaffold
+- `backend/` uv project, FastAPI app, `GET /api/health`, settings (data dir, DB path)
+- ruff + pytest configured; Makefile `dev-backend`, `check`
+
+**Done when:** `make dev-backend` serves health; `make check` passes.
+
+### 02 · db-schema
+- SQLAlchemy models for the data model above; Alembic initial migration; DB created on startup if missing
+
+**Done when:** migration creates all tables in `data/rodeo.db`.
+
+### 03 · categories
+- Seed 18 categories with graph edges (NeetCode roadmap shape)
+- `category_tags.json` mapping LeetCode tags → categories; seed command
+- Test: every mapped tag resolves to a category
+
+**Done when:** seeding is idempotent and tested.
+
+### 04 · leetcode-sync
+- httpx client for `leetcode.com/graphql` (verify current query name first), paginated
+- Upsert problems + tags; `make sync-problems` and `POST /api/problems/sync`
+- Tests against a saved response fixture (no network in tests)
+
+**Done when:** full sync loads ~3,000+ problems; re-running updates without duplicates.
+
+### 05 · problems-api
+- `GET /api/problems` — filter by category, difficulty, attempted/unattempted, search; paginated; includes last attempt + best score
+- `GET /api/problems/{id}`; `POST /api/problems` for custom problems
+
+**Done when:** endpoints tested for filters and pagination.
+
+### 06 · frontend-scaffold
+- Vite React TS, Tailwind v4, tokens from `DESIGN.md`, fonts
+- Router, TanStack Query, typed API client, `/api` proxy; ESLint + `tsc` in `make check`
+
+**Done when:** blank page renders with correct fonts/colors on the dark canvas.
+
+### 07 · app-shell
+- Left rail + mobile top bar, page header pattern
+- `ui/` components: Button, Input, Textarea, Select, Segmented, DifficultyTag, Stat, Table, EmptyState, Dialog, Toast
+
+**Done when:** a `/dev/ui` page shows every component in all states, 375–1280px.
+
+### 08 · problems-list-ui
+- Problems page: table (title, difficulty, categories, acceptance, attempts, best score), filters, search, URL-synced filter state
+- Sync button with status line
+
+**Done when:** filtering 3,000 rows feels instant; empty/loading/error states done.
+
+### 09 · attempts-api
+- `POST /api/attempts` (start: creates `in_progress` with `started_at`)
+- `POST /api/attempts/{id}/log` (questionnaire, code, notes; computes score from the table in Score), `PATCH`, `DELETE`, list by problem
+- Score function + tests; only one in-progress attempt at a time
+
+**Done when:** score tests cover every table cell and the time penalty edges.
+
+### 10 · attempt-flow-ui
+- "Start attempt" opens LeetCode in a new tab and starts the timer (from server `started_at`, survives refresh)
+- Live attempt pill in the rail
+- "Finish" → log form: duration/date (editable), result, help, feel (segmented controls), struggle, code (CodeMirror, language select), notes (Tiptap markdown)
+- "Log attempt" → toast, go to problem
+
+**Done when:** full flow works after a page refresh mid-attempt.
+
+### 11 · problem-detail-ui
+- Problem header (title, difficulty, categories, acceptance, LeetCode link)
+- Attempts timeline, newest first; attempt view with answers, code, rendered notes, edit, delete
+
+**Done when:** a problem with 0, 1, many attempts all look right.
+
+### 12 · audio-recording
+- Optional "Record" toggle at attempt start; MediaRecorder (webm/opus) keeps running while you're in the LeetCode tab
+- Upload on log: `POST /api/attempts/{id}/recording` → `data/audio/`; playback in attempt view
+- Mic permission denied / unsupported states
+
+**Done when:** a 20-minute recording uploads and plays back.
+
+### 13 · transcription
+- Worker thread with faster-whisper (`small.en` default, configurable), word timestamps, filler-preserving prompt
+- Store segments + words; statuses queued → processing → done/failed; retry endpoint
+- UI: status line, then clean transcript (no timestamps)
+
+**Done when:** recording transcribes after log; restart mid-job resumes it.
+
+### 14 · stats-api
+- `GET /api/stats`: totals by difficulty, attempts per week, streak, per-category counts (E/M/H solved vs. available), category score + rating, time-to-solve trend
+
+**Done when:** aggregates tested against a seeded fixture DB.
+
+### 15 · dashboard-ui
+- Topic map (signature), totals row, attempts-per-week bars, category score trend, time-to-solve by difficulty
+- Category page: problems in category + its trend
+
+**Done when:** looks right with no data, a little data, and a lot (seed script).
+
+### 16 · export-api
+- `GET /api/export?attempt=…|problem=…|categories=…,…|all` → markdown in the format above
+- Pause/filler/wpm derived from `words_json`
+- Tests for each scope
+
+**Done when:** export snapshots tested for all four scopes.
+
+### 17 · export-ui
+- "Copy for LLM" on attempt, problem, and category views
+- Export page: multi-select categories, optional date range, preview, size estimate, copy
+
+**Done when:** each scope copies the expected markdown.
+
+### 18 · polish
+- Keyboard shortcuts (start/finish attempt, search), responsive pass, empty/error audit, README with setup
+
+**Done when:** fresh clone → `make setup && make dev` works from README alone.
+
+---
+
+## Open decisions
+
+- **Whisper model size:** `small.en` default — trade speed vs. accuracy on your Mac.
