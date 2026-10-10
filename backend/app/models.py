@@ -77,6 +77,8 @@ class Category(Base):
     name: Mapped[str]
     position: Mapped[int]
     parent_slugs: Mapped[list[str]] = mapped_column(JSON, default=list)
+    # explicit members for categories LeetCode has no tag for; overrides tag-derived categories
+    problem_slugs: Mapped[list[str]] = mapped_column(JSON, default=list)
     tags: Mapped[list["Tag"]] = relationship(secondary=category_tags)
 
 
