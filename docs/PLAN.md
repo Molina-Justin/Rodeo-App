@@ -128,6 +128,7 @@ Rules and docs only.
 ### 05 · problems-api
 - `GET /api/problems` — filter by category, difficulty, attempted/unattempted, search; paginated; includes last attempt + best score
 - `GET /api/problems/{id}`; `POST /api/problems` for custom problems
+- `category_problems` override table + curated NeetCode 150 slugs for 2-D DP and Intervals (LeetCode has no tag for either)
 
 **Done when:** endpoints tested for filters and pagination.
 
