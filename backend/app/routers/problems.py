@@ -1,0 +1,127 @@
+import re
+
+from fastapi import APIRouter, HTTPException, Query
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import selectinload
+
+from app.db import DbSession
+from app.models import Attempt, AttemptStatus, Difficulty, Problem, Tag
+from app.problems import categories_for, in_category, load_categories
+from app.schemas import CategoryRef, ProblemCreate, ProblemOut, ProblemPage
+from app.sync import sync_problems
+
+router = APIRouter(prefix="/api/problems")
+
+stats = (
+    select(
+        Attempt.problem_id,
+        func.count().label("attempt_count"),
+        func.max(Attempt.score).label("best_score"),
+        func.max(Attempt.started_at).label("last_attempt_at"),
+    )
+    .where(Attempt.status == AttemptStatus.logged)
+    .group_by(Attempt.problem_id)
+    .subquery()
+)
+
+
+def _select():
+    return (
+        select(Problem, stats.c.attempt_count, stats.c.best_score, stats.c.last_attempt_at)
+        .outerjoin(stats, stats.c.problem_id == Problem.id)
+        .options(selectinload(Problem.tags))
+    )
+
+
+def _out(row, categories) -> ProblemOut:
+    problem, attempt_count, best_score, last_attempt_at = row
+    return ProblemOut(
+        id=problem.id,
+        leetcode_id=problem.leetcode_id,
+        slug=problem.slug,
+        title=problem.title,
+        url=problem.url,
+        difficulty=problem.difficulty,
+        ac_rate=problem.ac_rate,
+        paid_only=problem.paid_only,
+        is_custom=problem.is_custom,
+        categories=[
+            CategoryRef(slug=c.slug, name=c.name) for c in categories_for(problem, categories)
+        ],
+        tags=[t.name for t in problem.tags],
+        attempt_count=attempt_count or 0,
+        best_score=best_score,
+        last_attempt_at=last_attempt_at,
+    )
+
+
+@router.get("")
+def list_problems(
+    session: DbSession,
+    category: str | None = None,
+    difficulty: Difficulty | None = None,
+    attempted: bool | None = None,
+    q: str | None = None,
+    limit: int = Query(50, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+) -> ProblemPage:
+    categories = load_categories(session)
+    query = _select()
+    if category:
+        match = next((c for c in categories if c.slug == category), None)
+        if not match:
+            raise HTTPException(404, f"Unknown category '{category}'")
+        query = query.where(in_category(match, categories))
+    if difficulty:
+        query = query.where(Problem.difficulty == difficulty)
+    if attempted is not None:
+        has_attempts = stats.c.attempt_count.is_not(None)
+        query = query.where(has_attempts if attempted else ~has_attempts)
+    if q:
+        term = q.strip()
+        conditions = [Problem.title.icontains(term)]
+        if term.isdigit():
+            conditions.append(Problem.leetcode_id == int(term))
+        query = query.where(or_(*conditions))
+
+    total = session.scalar(select(func.count()).select_from(query.subquery()))
+    rows = session.execute(
+        query.order_by(Problem.leetcode_id.is_(None), Problem.leetcode_id, Problem.id)
+        .limit(limit)
+        .offset(offset)
+    )
+    return ProblemPage(total=total, items=[_out(row, categories) for row in rows])
+
+
+@router.get("/{problem_id}")
+def get_problem(problem_id: int, session: DbSession) -> ProblemOut:
+    row = session.execute(_select().where(Problem.id == problem_id)).first()
+    if not row:
+        raise HTTPException(404, "Problem not found")
+    return _out(row, load_categories(session))
+
+
+@router.post("", status_code=201)
+def create_problem(body: ProblemCreate, session: DbSession) -> ProblemOut:
+    slug = "custom-" + re.sub(r"[^a-z0-9]+", "-", body.title.lower()).strip("-")
+    if session.scalar(select(Problem).where(Problem.slug == slug)):
+        raise HTTPException(409, f"A problem named '{body.title}' already exists")
+    tags = list(session.scalars(select(Tag).where(Tag.slug.in_(body.tag_slugs))))
+    if len(tags) != len(set(body.tag_slugs)):
+        raise HTTPException(422, "Unknown tag in tag_slugs")
+    problem = Problem(
+        slug=slug,
+        title=body.title,
+        url=body.url or "",
+        difficulty=body.difficulty,
+        is_custom=True,
+        tags=tags,
+    )
+    session.add(problem)
+    session.commit()
+    return get_problem(problem.id, session)
+
+
+@router.post("/sync")
+def sync(session: DbSession):
+    return {"synced": sync_problems(session)}

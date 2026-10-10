@@ -2,9 +2,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.db import DbSession, Session, migrate
+from app.db import Session, migrate
+from app.routers import problems
 from app.seed import seed_categories
-from app.sync import sync_problems
 
 
 @asynccontextmanager
@@ -16,13 +16,9 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Rodeo", lifespan=lifespan)
+app.include_router(problems.router)
 
 
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
-
-
-@app.post("/api/problems/sync")
-def sync(session: DbSession):
-    return {"synced": sync_problems(session)}
