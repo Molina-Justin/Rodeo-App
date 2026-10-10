@@ -4,7 +4,7 @@ from pathlib import Path
 from sqlalchemy import func, select
 
 from app import sync
-from app.db import Session, migrate
+from app.db import Session
 from app.models import Difficulty, Problem, Tag
 
 PAGE = json.loads((Path(__file__).parent / "fixtures" / "leetcode_page.json").read_text())["data"][
@@ -13,12 +13,8 @@ PAGE = json.loads((Path(__file__).parent / "fixtures" / "leetcode_page.json").re
 
 
 def test_upsert_problems_is_idempotent_and_updates_tag_names():
-    migrate()
     with Session() as session:
-        placeholder = session.scalar(select(Tag).where(Tag.slug == "heap-priority-queue"))
-        placeholder = placeholder or Tag(slug="heap-priority-queue")
-        placeholder.name = "Heap Priority Queue"
-        session.add(placeholder)
+        session.add(Tag(slug="heap-priority-queue", name="Heap Priority Queue"))
         session.commit()
 
         sync.upsert_problems(session, PAGE["questions"])
