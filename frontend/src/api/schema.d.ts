@@ -4,6 +4,92 @@
  */
 
 export interface paths {
+    "/api/attempts/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Current Attempt */
+        get: operations["current_attempt_api_attempts_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Attempt */
+        post: operations["start_attempt_api_attempts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attempts/{attempt_id}/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Log Attempt */
+        post: operations["log_attempt_api_attempts__attempt_id__log_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attempts/{attempt_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Attempt */
+        delete: operations["delete_attempt_api_attempts__attempt_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Attempt */
+        patch: operations["update_attempt_api_attempts__attempt_id__patch"];
+        trace?: never;
+    };
+    "/api/problems/{problem_id}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Attempts */
+        get: operations["list_attempts_api_problems__problem_id__attempts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/categories": {
         parameters: {
             query?: never;
@@ -94,6 +180,81 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AttemptLog */
+        AttemptLog: {
+            /** Started At */
+            started_at?: string | null;
+            /** Duration Sec */
+            duration_sec: number;
+            result: components["schemas"]["Result"];
+            help: components["schemas"]["Help"];
+            feel: components["schemas"]["Feel"];
+            /** Struggle */
+            struggle?: string | null;
+            /** Code */
+            code?: string | null;
+            /** Language */
+            language?: string | null;
+            /** Notes Md */
+            notes_md?: string | null;
+        };
+        /** AttemptOut */
+        AttemptOut: {
+            /** Id */
+            id: number;
+            problem: components["schemas"]["ProblemRef"];
+            status: components["schemas"]["AttemptStatus"];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Ended At */
+            ended_at: string | null;
+            /** Duration Sec */
+            duration_sec: number | null;
+            result: components["schemas"]["Result"] | null;
+            help: components["schemas"]["Help"] | null;
+            feel: components["schemas"]["Feel"] | null;
+            /** Struggle */
+            struggle: string | null;
+            /** Code */
+            code: string | null;
+            /** Language */
+            language: string | null;
+            /** Notes Md */
+            notes_md: string | null;
+            /** Score */
+            score: number | null;
+        };
+        /** AttemptStart */
+        AttemptStart: {
+            /** Problem Id */
+            problem_id: number;
+        };
+        /**
+         * AttemptStatus
+         * @enum {string}
+         */
+        AttemptStatus: "in_progress" | "logged";
+        /** AttemptUpdate */
+        AttemptUpdate: {
+            /** Started At */
+            started_at?: string | null;
+            /** Duration Sec */
+            duration_sec?: number | null;
+            result?: components["schemas"]["Result"] | null;
+            help?: components["schemas"]["Help"] | null;
+            feel?: components["schemas"]["Feel"] | null;
+            /** Struggle */
+            struggle?: string | null;
+            /** Code */
+            code?: string | null;
+            /** Language */
+            language?: string | null;
+            /** Notes Md */
+            notes_md?: string | null;
+        };
         /** CategoryRef */
         CategoryRef: {
             /** Slug */
@@ -106,11 +267,21 @@ export interface components {
          * @enum {string}
          */
         Difficulty: "easy" | "medium" | "hard";
+        /**
+         * Feel
+         * @enum {string}
+         */
+        Feel: "easy" | "ok" | "hard";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * Help
+         * @enum {string}
+         */
+        Help: "none" | "hint" | "ai" | "solution";
         /** ProblemCreate */
         ProblemCreate: {
             /** Title */
@@ -161,6 +332,21 @@ export interface components {
             /** Items */
             items: components["schemas"]["ProblemOut"][];
         };
+        /** ProblemRef */
+        ProblemRef: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            difficulty: components["schemas"]["Difficulty"];
+        };
+        /**
+         * Result
+         * @enum {string}
+         */
+        Result: "solved" | "partial" | "unsolved";
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -183,6 +369,189 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    current_attempt_api_attempts_current_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttemptOut"] | null;
+                };
+            };
+        };
+    };
+    start_attempt_api_attempts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttemptStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttemptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    log_attempt_api_attempts__attempt_id__log_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attempt_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttemptLog"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttemptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_attempt_api_attempts__attempt_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attempt_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_attempt_api_attempts__attempt_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attempt_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttemptUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttemptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_attempts_api_problems__problem_id__attempts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                problem_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttemptOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_categories_api_categories_get: {
         parameters: {
             query?: never;
