@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { AppLayout } from './components/layout/app-layout'
 import { ToastProvider } from './components/ui/toast'
+import AttemptPage from './pages/attempt'
 import './index.css'
 import Dashboard from './pages/dashboard'
 import DevUi from './pages/dev-ui'
@@ -24,6 +25,7 @@ createRoot(document.getElementById('root')!).render(
               <Route index element={<Dashboard />} />
               <Route path="problems" element={<Problems />} />
               <Route path="export" element={<Export />} />
+              <Route path="attempt" element={<AttemptPage />} />
               {import.meta.env.DEV && <Route path="dev/ui" element={<DevUi />} />}
               <Route path="*" element={<NotFound />} />
             </Route>
