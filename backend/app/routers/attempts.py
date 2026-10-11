@@ -1,0 +1,98 @@
+from datetime import UTC, datetime, timedelta
+
+from fastapi import APIRouter, HTTPException, Response
+from sqlalchemy import select
+
+from app.db import DbSession
+from app.models import Attempt, AttemptStatus, Problem
+from app.schemas import AttemptLog, AttemptOut, AttemptStart, AttemptUpdate
+from app.scoring import attempt_score
+
+router = APIRouter(prefix="/api")
+
+
+def _out(attempt: Attempt) -> AttemptOut:
+    return AttemptOut.model_validate(attempt)
+
+
+def _get(session, attempt_id: int) -> Attempt:
+    attempt = session.get(Attempt, attempt_id)
+    if not attempt:
+        raise HTTPException(404, "Attempt not found")
+    return attempt
+
+
+def _apply(attempt: Attempt, fields: dict) -> None:
+    for name, value in fields.items():
+        setattr(attempt, name, value)
+    attempt.ended_at = attempt.started_at + timedelta(seconds=attempt.duration_sec)
+    attempt.score = attempt_score(
+        attempt.problem.difficulty, attempt.result, attempt.help, attempt.duration_sec
+    )
+
+
+def _in_progress(session) -> Attempt | None:
+    return session.scalar(select(Attempt).where(Attempt.status == AttemptStatus.in_progress))
+
+
+@router.get("/attempts/current")
+def current_attempt(session: DbSession) -> AttemptOut | None:
+    attempt = _in_progress(session)
+    return _out(attempt) if attempt else None
+
+
+@router.post("/attempts", status_code=201)
+def start_attempt(body: AttemptStart, session: DbSession) -> AttemptOut:
+    if not session.get(Problem, body.problem_id):
+        raise HTTPException(404, "Problem not found")
+    if running := _in_progress(session):
+        raise HTTPException(
+            409, f"Finish or discard your attempt on {running.problem.title} first."
+        )
+    attempt = Attempt(
+        problem_id=body.problem_id,
+        status=AttemptStatus.in_progress,
+        started_at=datetime.now(UTC),
+    )
+    session.add(attempt)
+    session.commit()
+    return _out(attempt)
+
+
+@router.post("/attempts/{attempt_id}/log")
+def log_attempt(attempt_id: int, body: AttemptLog, session: DbSession) -> AttemptOut:
+    attempt = _get(session, attempt_id)
+    if attempt.status != AttemptStatus.in_progress:
+        raise HTTPException(409, "This attempt is already logged.")
+    _apply(attempt, {**body.model_dump(exclude_none=True), "status": AttemptStatus.logged})
+    session.commit()
+    return _out(attempt)
+
+
+@router.patch("/attempts/{attempt_id}")
+def update_attempt(attempt_id: int, body: AttemptUpdate, session: DbSession) -> AttemptOut:
+    attempt = _get(session, attempt_id)
+    if attempt.status != AttemptStatus.logged:
+        raise HTTPException(409, "Log this attempt before editing it.")
+    _apply(attempt, body.model_dump(exclude_unset=True))
+    session.commit()
+    return _out(attempt)
+
+
+@router.delete("/attempts/{attempt_id}", status_code=204)
+def delete_attempt(attempt_id: int, session: DbSession) -> Response:
+    session.delete(_get(session, attempt_id))
+    session.commit()
+    return Response(status_code=204)
+
+
+@router.get("/problems/{problem_id}/attempts")
+def list_attempts(problem_id: int, session: DbSession) -> list[AttemptOut]:
+    if not session.get(Problem, problem_id):
+        raise HTTPException(404, "Problem not found")
+    attempts = session.scalars(
+        select(Attempt)
+        .where(Attempt.problem_id == problem_id, Attempt.status == AttemptStatus.logged)
+        .order_by(Attempt.started_at.desc())
+    )
+    return [_out(a) for a in attempts]

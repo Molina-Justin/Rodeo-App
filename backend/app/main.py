@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.db import Session, migrate
-from app.routers import categories, problems
+from app.routers import attempts, categories, problems
 from app.seed import seed_categories
 
 
@@ -16,6 +16,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Rodeo", lifespan=lifespan)
+app.include_router(attempts.router)
 app.include_router(categories.router)
 app.include_router(problems.router)
 

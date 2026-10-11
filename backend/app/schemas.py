@@ -1,8 +1,8 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.models import Difficulty
+from app.models import AttemptStatus, Difficulty, Feel, Help, Result
 
 
 class CategoryRef(BaseModel):
@@ -37,3 +37,67 @@ class ProblemCreate(BaseModel):
     difficulty: Difficulty
     url: str | None = None
     tag_slugs: list[str] = []
+
+
+class ProblemRef(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    url: str
+    difficulty: Difficulty
+
+
+class AttemptOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    problem: ProblemRef
+    status: AttemptStatus
+    started_at: datetime
+    ended_at: datetime | None
+    duration_sec: int | None
+    result: Result | None
+    help: Help | None
+    feel: Feel | None
+    struggle: str | None
+    code: str | None
+    language: str | None
+    notes_md: str | None
+    score: int | None
+
+
+class AttemptStart(BaseModel):
+    problem_id: int
+
+
+class AttemptLog(BaseModel):
+    started_at: datetime | None = None  # editable date; defaults to when the timer started
+    duration_sec: int = Field(ge=1, le=24 * 60 * 60)
+    result: Result
+    help: Help
+    feel: Feel
+    struggle: str | None = None
+    code: str | None = None
+    language: str | None = None
+    notes_md: str | None = None
+
+
+class AttemptUpdate(BaseModel):
+    started_at: datetime | None = None
+    duration_sec: int | None = Field(default=None, ge=1, le=24 * 60 * 60)
+    result: Result | None = None
+    help: Help | None = None
+    feel: Feel | None = None
+    struggle: str | None = None
+    code: str | None = None
+    language: str | None = None
+    notes_md: str | None = None
+
+    @model_validator(mode="after")
+    def _answers_stay_set(self):
+        # the score needs these; only free-text fields can be cleared
+        for name in ("started_at", "duration_sec", "result", "help", "feel"):
+            if name in self.model_fields_set and getattr(self, name) is None:
+                raise ValueError(f"{name} can't be empty")
+        return self
