@@ -22,13 +22,17 @@ export function Td({ className, ...props }: TdHTMLAttributes<HTMLTableCellElemen
   return <td className={cx('h-10 border-b border-hairline px-3', className)} {...props} />
 }
 
-export function Tr({ className, onClick, ...props }: HTMLAttributes<HTMLTableRowElement>) {
+/** `interactive` rows highlight on hover; pair with a stretched link (`after:absolute after:inset-0`) in a cell. */
+export function Tr({
+  className,
+  interactive,
+  ...props
+}: HTMLAttributes<HTMLTableRowElement> & { interactive?: boolean }) {
   return (
     <tr
-      onClick={onClick}
       className={cx(
         'transition-colors duration-120 ease-out',
-        onClick && 'cursor-pointer hover:bg-surface-1',
+        (interactive || props.onClick) && 'relative cursor-pointer hover:bg-surface-1',
         className,
       )}
       {...props}

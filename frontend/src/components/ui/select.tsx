@@ -30,12 +30,14 @@ export function Select<T extends string>({
       <S.Trigger
         className={cx(
           control,
-          'flex h-8 items-center justify-between gap-2 px-2.5 text-left data-placeholder:text-ink-tertiary max-md:h-10',
+          'flex h-8 items-center justify-between gap-2 px-2.5 text-left whitespace-nowrap data-placeholder:text-ink-tertiary max-md:h-10',
           className,
         )}
         {...aria}
       >
-        <S.Value placeholder={placeholder} />
+        <span className="min-w-0 truncate">
+          <S.Value placeholder={placeholder} />
+        </span>
         <S.Icon className="text-ink-subtle">
           <ChevronDownIcon />
         </S.Icon>
