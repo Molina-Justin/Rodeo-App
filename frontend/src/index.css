@@ -33,3 +33,37 @@
     }
   }
 }
+
+/* Notes typography: shared by the editor and read-only rendering. */
+@layer components {
+  .notes {
+    @apply text-prose text-ink-muted;
+  }
+  .notes > * + * {
+    margin-top: 0.6em;
+  }
+  .notes h3 {
+    @apply text-section text-ink;
+  }
+  .notes strong {
+    @apply font-semibold text-ink;
+  }
+  .notes ul {
+    @apply list-disc pl-5;
+  }
+  .notes ol {
+    @apply list-decimal pl-5;
+  }
+  .notes li + li {
+    margin-top: 0.2em;
+  }
+  .notes code {
+    @apply rounded-xs bg-surface-3 px-1 py-px font-mono text-mono text-ink;
+  }
+  .notes pre {
+    @apply overflow-x-auto rounded-md bg-surface-2 p-3;
+  }
+  .notes pre code {
+    @apply bg-transparent p-0;
+  }
+}
