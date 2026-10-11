@@ -20,5 +20,6 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     const body = await response.json().catch(() => null)
     throw new ApiError(response.status, body?.detail ?? response.statusText)
   }
-  return response.json()
+  // 204 No Content (e.g. DELETE) has no body to parse
+  return response.status === 204 ? (undefined as T) : response.json()
 }
