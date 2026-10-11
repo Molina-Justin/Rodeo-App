@@ -8,7 +8,7 @@ from app.db import DbSession
 from app.models import Attempt, AttemptStatus, Difficulty, Problem, Tag
 from app.problems import categories_for, in_category, load_categories
 from app.schemas import CategoryRef, ProblemCreate, ProblemOut, ProblemPage
-from app.sync import sync_problems
+from app.sync import LeetCodeUnavailable, sync_problems
 
 router = APIRouter(prefix="/api/problems")
 
@@ -124,4 +124,7 @@ def create_problem(body: ProblemCreate, session: DbSession) -> ProblemOut:
 
 @router.post("/sync")
 def sync(session: DbSession):
-    return {"synced": sync_problems(session)}
+    try:
+        return {"synced": sync_problems(session)}
+    except LeetCodeUnavailable as error:
+        raise HTTPException(502, str(error)) from error
