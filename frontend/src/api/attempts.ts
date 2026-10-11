@@ -1,0 +1,72 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSyncExternalStore } from 'react'
+import { useNavigate } from 'react-router'
+import { useToast } from '../components/ui/use-toast'
+import { readStorage, writeStorage } from '../lib/storage'
+import { api, type Schemas } from './client'
+
+export type Attempt = Schemas['AttemptOut']
+export const currentAttemptKey = ['attempts', 'current']
+
+export function useCurrentAttempt() {
+  return useQuery({
+    queryKey: currentAttemptKey,
+    queryFn: () => api<Attempt | null>('/attempts/current'),
+  })
+}
+
+/** Opens LeetCode in a new tab (synchronously, so popup blockers allow it) and starts the timer. */
+export function useStartAttempt() {
+  const current = useCurrentAttempt()
+  const navigate = useNavigate()
+  const toast = useToast()
+  const queryClient = useQueryClient()
+  const mutation = useMutation({
+    mutationFn: (problemId: number) =>
+      api<Attempt>('/attempts', { method: 'POST', body: JSON.stringify({ problem_id: problemId }) }),
+  })
+
+  function start(problem: { id: number; url: string }) {
+    if (current.data) {
+      toast(`Finish or discard your attempt on ${current.data.problem.title} first.`)
+      navigate('/attempt')
+      return
+    }
+    if (problem.url) {
+      const tab = window.open(problem.url, '_blank')
+      if (tab) tab.opener = null
+    }
+    mutation.mutate(problem.id, {
+      onSuccess: (attempt) => {
+        queryClient.setQueryData(currentAttemptKey, attempt)
+        navigate('/attempt')
+      },
+      onError: (error) => toast(error.message),
+    })
+  }
+
+  return { start, isPending: mutation.isPending }
+}
+
+// When "Finish" was pressed, kept per attempt so the stopped time survives a refresh
+// and the sidebar pill and attempt page agree.
+const finishedKey = (id: number) => `rodeo.finished.${id}`
+const listeners = new Set<() => void>()
+
+export function setFinishedAt(id: number, at: number | null) {
+  writeStorage(finishedKey(id), at === null ? null : String(at))
+  listeners.forEach((listener) => listener())
+}
+
+export function useFinishedAt(id: number | undefined): number | null {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    () => {
+      const value = id === undefined ? null : readStorage(finishedKey(id))
+      return value === null ? null : Number(value)
+    },
+  )
+}
