@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { useStartAttempt } from '../api/attempts'
 import { api, type Schemas } from '../api/client'
 import { Page } from '../components/layout/page'
 import { Button } from '../components/ui/button'
@@ -142,6 +143,7 @@ export default function Problems() {
   const hasFilters = FILTERS.some((key) => params.get(key))
   const toast = useToast()
   const queryClient = useQueryClient()
+  const startAttempt = useStartAttempt()
 
   // start from the live URL: `params` lags while the router's transition renders, so quick clicks would drop changes
   const editParams = (edit: (next: URLSearchParams) => void) => {
@@ -330,6 +332,9 @@ export default function Problems() {
                         {column.header ?? column.label}
                       </Th>
                     ))}
+                    <Th className="w-24 max-md:hidden">
+                      <span className="sr-only">Actions</span>
+                    </Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -339,6 +344,8 @@ export default function Problems() {
                           key={problem.id}
                           problem={problem}
                           columns={shown}
+                          onStart={() => startAttempt.start(problem)}
+                          starting={startAttempt.isPending}
                         />
                       ))
                     : Array.from({ length: 10 }, (_, i) => <SkeletonRow key={i} columns={shown} />)}
@@ -371,17 +378,32 @@ export default function Problems() {
 function ProblemRow({
   problem,
   columns,
+  onStart,
+  starting,
 }: {
   problem: Problem
   columns: Column[]
+  onStart: () => void
+  starting: boolean
 }) {
   return (
-    <Tr interactive>
+    <Tr interactive className="group">
       {columns.map((column) => (
         <Td key={column.key} className={cx(column.className, column.cellClassName)}>
           {column.cell(problem)}
         </Td>
       ))}
+      <Td className="text-right max-md:hidden">
+        {/* z-10 lifts the button above the row's stretched link */}
+        <Button
+          variant="ghost"
+          onClick={onStart}
+          disabled={starting}
+          className="relative z-10 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+        >
+          Start
+        </Button>
+      </Td>
     </Tr>
   )
 }
@@ -394,6 +416,7 @@ function SkeletonRow({ columns }: { columns: Column[] }) {
           <span className={`block h-2.5 rounded-xs bg-surface-2 ${column.bar}`} />
         </Td>
       ))}
+      <Td className="max-md:hidden" />
     </tr>
   )
 }
