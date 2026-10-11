@@ -102,7 +102,10 @@ Built in `frontend/src/components/ui/` on headless Radix primitives where behavi
 - **Status line** — inline `caption` text for async work ("Transcribing · 0:42 of audio"). No full-page spinners; skeletons only for tables.
 - **Empty state** — one sentence saying what to do + one button. No illustrations.
 - **Toast** — bottom-right, `surface-3`, 8px radius, auto-dismiss 4s.
-- **Live attempt pill** — in sidebar footer while timing: pulsing 6px `primary` dot + mono time + problem title, click returns to the attempt.
+- **Live attempt pill** — in sidebar footer while timing: pulsing 6px `primary` dot + mono time + problem title, click returns to the attempt. On mobile a compact pill (dot + time) sits in the top bar. Stopped timer: dot turns `ink-tertiary` and stops pulsing.
+- **Attempt timer** — `timer` type with an 8px dot; one primary action beside it ("Finish attempt", then "Log attempt" in the form below).
+- **Code editor** — CodeMirror on `surface-1`, hairline border, mono 13px, line numbers in `ink-tertiary`. No autocomplete or folding. Syntax stays in the ink ladder plus the accent: keywords `primary-hover`, strings and numbers `ink-muted`, comments `ink-tertiary` italic, definitions `ink` 500.
+- **Notes editor** — Tiptap on `surface-1` with a 28px icon toolbar (bold, italic, inline code · bulleted, numbered list, code block); active tool lifts to `surface-3`. Stores markdown. The `.notes` class styles both editing and read-only rendering.
 
 ### Topic map (signature)
 
