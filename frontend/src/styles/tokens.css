@@ -74,6 +74,7 @@
   --animate-dialog-in: dialog-in 180ms ease-out;
   --animate-dialog-out: dialog-in 120ms ease-out reverse;
   --animate-toast-in: toast-in 180ms ease-out;
+  --animate-pulse-dot: pulse-dot 2s ease-in-out infinite;
 
   @keyframes fade-in {
     from {
@@ -84,6 +85,11 @@
     from {
       opacity: 0;
       scale: 0.98;
+    }
+  }
+  @keyframes pulse-dot {
+    50% {
+      opacity: 0.35;
     }
   }
   @keyframes toast-in {
