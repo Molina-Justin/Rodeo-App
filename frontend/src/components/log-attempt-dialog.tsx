@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { type KeyboardEvent, useState } from 'react'
-import { useStartAttempt } from '../api/attempts'
+import { Link } from 'react-router'
+import { useCurrentAttempt, useStartAttempt } from '../api/attempts'
 import { api, type Schemas } from '../api/client'
 import { RecordToggle } from './record-toggle'
 import { Dialog, DialogContent, DialogTitle } from './ui/dialog'
@@ -15,6 +16,7 @@ export function LogAttemptDialog({ open, onOpenChange }: { open: boolean; onOpen
   const [search, setSearch] = useState('')
   const [active, setActive] = useState(0)
   const startAttempt = useStartAttempt()
+  const running = useCurrentAttempt().data
   const q = search.trim()
   // with nothing typed, offer what was practised last
   const query = q
@@ -81,6 +83,17 @@ export function LogAttemptDialog({ open, onOpenChange }: { open: boolean; onOpen
           />
         </div>
 
+        {/* only one attempt runs at a time, so say which before they pick */}
+        {running && (
+          <div className="flex items-center justify-between gap-4 border-b border-hairline px-4 py-2.5 text-caption text-ink-subtle">
+            <span>
+              <span className="text-ink">{running.problem.title}</span> is still running. Finish or discard it to start another.
+            </span>
+            <Link to="/attempt" onClick={() => close(false)} className="shrink-0 text-primary-hover hover:underline">
+              Go to attempt
+            </Link>
+          </div>
+        )}
         <div className="p-2">
           {!q && items.length > 0 && <p className="px-2 pt-1 pb-2 text-caption text-ink-subtle">Recent</p>}
           {items.length > 0 ? (
