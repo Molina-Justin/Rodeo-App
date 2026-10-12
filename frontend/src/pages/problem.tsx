@@ -7,6 +7,7 @@ import { AttemptForm, type AttemptValues } from '../components/attempt-form'
 import { CodeEditor } from '../components/editors/code-editor'
 import { NotesView } from '../components/editors/notes-editor'
 import { Page } from '../components/layout/page'
+import { RecordToggle } from '../components/record-toggle'
 import { Button } from '../components/ui/button'
 import { Dialog } from '../components/ui/dialog'
 import { DifficultyTag } from '../components/ui/difficulty-tag'
@@ -65,6 +66,7 @@ export default function ProblemPage() {
               </a>
             </Button>
           )}
+          {!runningHere && <RecordToggle />}
           {runningHere ? (
             <Button asChild variant="primary">
               <Link to="/attempt">Continue attempt</Link>
@@ -239,6 +241,23 @@ function AttemptDetails({ attempt, onEdit, onDelete }: { attempt: Attempt; onEdi
           <div className="mt-1.5">
             {/* key: remount when an edit changes the content */}
             <CodeEditor key={attempt.code} initialValue={attempt.code} language={attempt.language ?? 'python'} label="Code" readOnly />
+          </div>
+        </div>
+      )}
+
+      {attempt.recordings.length > 0 && (
+        <div>
+          <h3 className="text-label text-ink-muted">{attempt.recordings.length === 1 ? 'Recording' : 'Recordings'}</h3>
+          <div className="mt-1.5 grid gap-2">
+            {attempt.recordings.map((recording) => (
+              <audio
+                key={recording.id}
+                controls
+                preload="metadata"
+                src={`/api/recordings/${recording.id}/audio`}
+                className="h-10 w-full max-w-xl"
+              />
+            ))}
           </div>
         </div>
       )}
