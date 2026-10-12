@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import type { Schemas } from '../api/client'
 import type { CategoryStats } from '../api/stats'
 import { DIFFICULTIES } from '../lib/difficulty'
 import { RATINGS } from '../lib/rating'
+import { cn } from '@/lib/utils'
+import { Badge } from './ui/badge'
 
 // Roadmap position as [column, row]. Presentation only: edges come from each category's parents.
 const PLACES: Record<string, [number, number]> = {
@@ -106,46 +109,35 @@ export function TopicMap({ categories }: { categories: CategoryStats[] }) {
   )
 }
 
-/** Every topic in roadmap order, two columns from tablets up. */
-export function TopicGrid({ categories }: { categories: CategoryStats[] }) {
-  return (
-    <ul className="grid md:grid-cols-2 md:gap-x-8">
-      {categories.map((c) => (
-        <li key={c.slug} className="border-b border-hairline first:border-t md:nth-2:border-t">
-          <Link
-            to={`/categories/${c.slug}`}
-            aria-label={label(c)}
-            className="relative flex min-h-16 flex-col justify-center gap-1.5 py-3 pr-1 pl-4 transition-colors duration-120 ease-out hover:bg-surface-1 focus-visible:bg-surface-1"
-          >
-            <span aria-hidden className="absolute inset-y-3 left-0 w-0.75 rounded-full" style={{ background: RATINGS[c.rating].color }} />
-            <span className="flex items-baseline justify-between gap-4">
-              <span className="text-label text-ink">{c.name}</span>
-              <span className="text-caption text-ink-subtle">{RATINGS[c.rating].label}</span>
-            </span>
-            <Progress category={c} />
-          </Link>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 /** The topic's score as a bar in its rating color, then how many of its problems are solved and the score. */
 function Progress({ category }: { category: CategoryStats }) {
   const solved = DIFFICULTIES.reduce((n, d) => n + category.counts[d].solved, 0)
   return (
     <>
-      <span aria-hidden className="h-0.75 overflow-hidden rounded-full bg-hairline-strong">
-        <span
-          className="block h-full rounded-full"
-          style={{ width: `${category.score ?? 0}%`, background: RATINGS[category.rating].color }}
-        />
-      </span>
+      <ScoreBar category={category} />
       <span className="flex items-baseline justify-between gap-2 text-caption text-ink-subtle">
         {category.score == null ? 'Not started' : `${solved} solved`}
         {category.score != null && <span className="text-label text-ink tabular-nums">{category.score}</span>}
       </span>
     </>
+  )
+}
+
+/** A 3px bar for the topic's 0–100 score in its rating's mastery color. */
+export function ScoreBar({ category, className }: { category: CategoryStats; className?: string }) {
+  return (
+    <span aria-hidden className={cn('block h-0.75 overflow-hidden rounded-full bg-hairline-strong', className)}>
+      <span className="block h-full rounded-full" style={{ width: `${category.score ?? 0}%`, background: RATINGS[category.rating].color }} />
+    </span>
+  )
+}
+
+export function RatingBadge({ rating }: { rating: Schemas['Rating'] }) {
+  return (
+    <Badge>
+      <span aria-hidden className="size-2 rounded-[2px]" style={{ background: RATINGS[rating].color }} />
+      {RATINGS[rating].label}
+    </Badge>
   )
 }
 
