@@ -99,6 +99,7 @@ Built on **shadcn/ui** in `frontend/src/components/ui/`: Radix primitives, Tailw
 - **Buttons** — 32px high, 8px radius, never pill. Hover: `primary` → `primary-hover`; secondary → `surface-3`. One `button-primary` per view.
 - **Inputs** — `surface-1` with `hairline`; hover `hairline-strong`; focus 2px `primary` ring at 50% opacity, no glow. Date inputs keep the platform picker with its icon at 50% opacity.
 - **Segmented control** — for questionnaire answers (Solved · Help · Feel). Selection is a surface lift, not blue.
+- **Tabs** — the segmented look on Radix Tabs, for switching views of one thing (the dashboard's topics). Arrow keys move between tabs; the last choice is remembered.
 - **Menu button** — toolbar dropdown (Filter · Sort · Columns), right of the search at `lg`; below it they share an even three-column row under a full-width search. Each trigger leads with a 16px `ink-subtle` icon; phones drop the chevron. Menu items get an icon only when it carries meaning (difficulty dot, sort-direction arrow), never decoration. Input-styled trigger, label plus current value in `ink-subtle`; an active-selection count sits in a 4px-radius box, `primary` at 25% with `primary-hover` text (selected state, so blue is allowed). Menu on `surface-3`; sections are single (check on the chosen one) or multi-select, and stay open while toggling.
 - **Section** — a titled block: `section` heading with an optional action on the right (32px row, 16px to content). Sections sit 48px apart.
 - **Table** — 44px rows on the frame, hairline separators, sticky header in `ink-subtle` `label` type. Row hover `surface-1`. Whole row clickable. Titles stay on one line from 768px up (phones wrap). Empty cells stay blank, no dashes. A list column shows its first item plus `+N` in `ink-tertiary`, the full list on hover.
@@ -126,17 +127,22 @@ Built on **shadcn/ui** in `frontend/src/components/ui/`: Radix primitives, Tailw
 - **Problem catalog** — count and last sync in `body` `ink-subtle`, Sync from LeetCode on the section's right; while syncing the button shows a spinner. The Problems page keeps Sync only in its empty state.
 - **Notes editor** — Tiptap on `surface-1` with a 28px icon toolbar (bold, italic, inline code · bulleted, numbered list, code block); active tool lifts to `surface-3`. Stores markdown. The `.notes` class styles both editing and read-only rendering.
 
-### Topic map (signature)
+### Topics (signature)
 
-Dashboard hero. The 18 categories as a dependency graph (NeetCode roadmap shape, Arrays & Hashing at the root).
+Dashboard hero: the 18 categories in three views, tabbed right of the "Topics" heading: Map, Grid and Radar. A view shows only where it fits: Map from 1280px, Radar from 768px, so phones get the Grid alone, without tabs.
 
-- Node: `surface-1` tile, 12px radius, 60px tall; category name in `label` (wraps to two lines); one row of three 2px bars side by side (easy/medium/hard solved vs. available, a solved bar is at least 2px) in difficulty colors on `hairline-strong` tracks. The 3px left edge takes the mastery ramp color; the border takes it at half strength, so a ready node never reads as selected.
+**Map.** The categories as a dependency graph (NeetCode roadmap shape, Arrays & Hashing at the root), capped at 1152px and centred so edges stay short.
+
+- Node: `surface-1` tile, 12px radius, 76px tall: category name in `label` (one line), a 3px score bar (0–100) in the topic's mastery ramp color on a `hairline-strong` track, then "55 solved" in `caption` with the score in `label` `ink` on the right ("Not started" before any attempt). The 3px left edge takes the mastery ramp color; the border takes it at half strength, so a ready node never reads as selected.
 - Layout: hand-placed roadmap grid (4.5 columns, nodes at half-column steps); edges come from each category's parents.
 - Edges: 1px `hairline-strong`, orthogonal routing, turning in the channel just above the child.
 - Hover or focus: node lifts to `surface-2`, its path to the root brightens to `ink-subtle`. Click opens the category.
-- A rating legend (8px swatches, `caption` `ink-subtle`) sits right of the "Topics" heading.
-- Below 1024px the map becomes a list in roadmap order: left edge, name, rating, bars.
+- A rating legend (8px swatches, `caption` `ink-subtle`) sits left of the tabs for Map and Grid.
 - No icons, no gradients, no glow.
+
+**Grid.** Roadmap order in two columns from 768px (one on phones), hairline rows: the ramp's left edge, name and rating, then the node's score bar, solved count and score.
+
+**Radar.** Every topic's score on one web, 520px tall, ringed at the rating thresholds in `hairline`; names in `caption` `ink-subtle`, wrapping at 96px. The shape is `primary`, 2px, filled at 18%; unstarted topics sit at the centre. Before any attempt only the empty web shows.
 
 ### Charts
 
@@ -201,9 +207,10 @@ Shadow only on dialogs and popovers. Lifted panels get a 1px top inner highlight
 | Width | Change |
 |---|---|
 | ≥1280 | default |
-| 1024 | topic map below this becomes a list; chart grid 2-up → 1-up; stat rows become a 3-column grid |
+| 1280 | topic Map tab below this hides; Grid takes over |
+| 1024 | chart grid 2-up → 1-up; stat rows become a 3-column grid |
 | 1024 | sidebar starts as the icon rail unless you expanded it |
-| 768 | sidebar becomes the title row's menu; tables drop low-priority columns (acceptance, categories) |
+| 768 | sidebar becomes the title row's menu; tables drop low-priority columns (acceptance, categories); topics drop to the Grid alone |
 | 375 | single column |
 
 Touch targets ≥40px below 768px. Motion: 120ms hover/press, 180ms open/close, ease-out; respect `prefers-reduced-motion`.
