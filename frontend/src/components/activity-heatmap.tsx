@@ -1,17 +1,12 @@
 import { useState } from 'react'
 import { formatDay, toDay } from '../lib/time'
 
-const CELL = 16
-const GAP = 4
-const PITCH = CELL + GAP
-const LEFT = 30 // room for the day names
-const TOP = 20 // room for the month names
 // primary's share of a cell with 1, 2, or 3+ attempts
 const SHADES = [35, 60, 85]
 const shade = (n: number) =>
   n ? `color-mix(in srgb, var(--color-primary) ${SHADES[Math.min(n, 3) - 1]}%, var(--color-hairline))` : 'var(--color-hairline)'
 
-/** Attempts per day, one column per week (Monday on top) ending with this one, then a total and a legend. */
+/** Attempts per day, one column per week (Monday on top) ending with this one, then a total and a legend. Squares share the full width. */
 export function ActivityHeatmap({ days, weeks }: { days: Record<string, number>; weeks: number }) {
   const [today] = useState(() => new Date())
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7) - (weeks - 1) * 7)
@@ -30,36 +25,39 @@ export function ActivityHeatmap({ days, weeks }: { days: Record<string, number>;
   const active = counts.filter(Boolean).length
 
   return (
-    <figure className="inline-grid max-w-full gap-3">
-      <svg
-        width={LEFT + weeks * PITCH - GAP}
-        height={TOP + 7 * PITCH - GAP}
+    <figure className="grid gap-3">
+      <div
         role="img"
         aria-label={`${total} attempts on ${active} days over the last ${weeks} weeks`}
-        className="fill-ink-subtle text-caption"
+        className="grid gap-1 text-caption text-ink-subtle"
+        style={{ gridTemplateColumns: `auto repeat(${weeks}, minmax(0, 1fr))` }}
       >
         {months.map((m) => (
-          <text key={m.c} x={LEFT + m.c * PITCH} y={12}>
+          // names overflow into the next column; they're at least two apart
+          <span key={m.c} className="pb-0.5 whitespace-nowrap" style={{ gridColumn: m.c + 2, gridRow: 1 }}>
             {m.name}
-          </text>
+          </span>
         ))}
         {['Mon', 'Wed', 'Fri'].map((name, i) => (
-          <text key={name} x={0} y={TOP + i * 2 * PITCH + CELL / 2 + 4}>
+          <span key={name} className="self-center pr-1.5" style={{ gridColumn: 1, gridRow: 2 + i * 2 }}>
             {name}
-          </text>
+          </span>
         ))}
         {columns.map((column, c) =>
           column.map((day, r) => {
             const key = toDay(day)
             const n = days[key] ?? 0
             return (
-              <rect key={key} x={LEFT + c * PITCH} y={TOP + r * PITCH} width={CELL} height={CELL} rx={3} style={{ fill: shade(n) }}>
-                <title>{`${formatDay(key)}: ${n} ${n === 1 ? 'attempt' : 'attempts'}`}</title>
-              </rect>
+              <span
+                key={key}
+                title={`${formatDay(key)}: ${n} ${n === 1 ? 'attempt' : 'attempts'}`}
+                className="aspect-square rounded-[3px]"
+                style={{ gridColumn: c + 2, gridRow: r + 2, background: shade(n) }}
+              />
             )
           }),
         )}
-      </svg>
+      </div>
       <figcaption className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-caption text-ink-subtle">
         <span>
           {total} {total === 1 ? 'attempt' : 'attempts'} on {active} {active === 1 ? 'day' : 'days'}
