@@ -190,10 +190,7 @@ export function AttemptForm({
           hint={describe(CONFIDENCES, confidence)}
           error={shown('confidence')}
         >
-          {(props) => (
-            // ¾ width: its three options match the four above in size and line up under them
-            <Segmented {...props} options={CONFIDENCES} value={confidence} onValueChange={setConfidence} className="sm:w-3/4" />
-          )}
+          {(props) => <Segmented {...props} options={CONFIDENCES} value={confidence} onValueChange={setConfidence} />}
         </Field>
         <Field label="What tripped you up?" error={shown('tripped')}>
           {(props) => (
