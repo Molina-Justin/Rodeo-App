@@ -8,7 +8,7 @@ import { RatingLegend, TopicMap } from '../components/topic-map'
 import { Button } from '../components/ui/button'
 import { DifficultyDot } from '../components/ui/difficulty-tag'
 import { EmptyState } from '../components/ui/empty-state'
-import { Select } from '../components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
 import { Stat } from '../components/ui/stat'
 import { DIFFICULTIES, DIFFICULTY_LABEL } from '../lib/difficulty'
 import { SCORE_TICKS } from '../lib/rating'
@@ -109,12 +109,18 @@ function Charts({ stats }: { stats: Stats }) {
           className="lg:col-span-2"
           action={
             <div className="w-60 max-md:w-full">
-              <Select
-                aria-label="Category"
-                options={scored.map((c) => ({ value: c.slug, label: c.name }))}
-                value={category.slug}
-                onValueChange={setSlug}
-              />
+              <Select value={category.slug} onValueChange={setSlug}>
+                <SelectTrigger aria-label="Category">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {scored.map((c) => (
+                    <SelectItem key={c.slug} value={c.slug}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           }
         >

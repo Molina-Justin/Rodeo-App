@@ -7,12 +7,12 @@ import { Page } from '../components/layout/page'
 import { Button } from '../components/ui/button'
 import { DifficultyDot, DifficultyTag } from '../components/ui/difficulty-tag'
 import { EmptyState } from '../components/ui/empty-state'
-import { Input } from '../components/ui/field'
+import { Input } from '../components/ui/input'
 import { ArrowDownIcon, ArrowUpIcon, ColumnsIcon, FilterIcon, SortIcon } from '../components/ui/icons'
 import { MenuButton, type MenuOption, type MenuSection } from '../components/ui/menu-button'
-import { Table, Td, Th, Tr } from '../components/ui/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table'
 import { useToast } from '../components/ui/use-toast'
-import { cx } from '../lib/cx'
+import { cn } from '../lib/utils'
 import { useShortcut } from '../lib/shortcut'
 import { readStorage, writeStorage } from '../lib/storage'
 
@@ -340,19 +340,19 @@ export default function Problems() {
           ) : (
             <>
               <Table className={problems.isPlaceholderData ? 'opacity-60' : undefined}>
-                <thead>
-                  <tr>
+                <TableHeader>
+                  <TableRow>
                     {shown.map((column) => (
-                      <Th key={column.key} className={column.className}>
+                      <TableHead key={column.key} className={column.className}>
                         {column.header ?? column.label}
-                      </Th>
+                      </TableHead>
                     ))}
-                    <Th className="w-24 max-md:hidden">
+                    <TableHead className="w-24 max-md:hidden">
                       <span className="sr-only">Actions</span>
-                    </Th>
-                  </tr>
-                </thead>
-                <tbody>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {problems.data
                     ? problems.data.items.map((problem) => (
                         <ProblemRow
@@ -364,7 +364,7 @@ export default function Problems() {
                         />
                       ))
                     : Array.from({ length: 10 }, (_, i) => <SkeletonRow key={i} columns={shown} />)}
-                </tbody>
+                </TableBody>
               </Table>
 
               {total > PAGE_SIZE && (
@@ -402,13 +402,13 @@ function ProblemRow({
   starting: boolean
 }) {
   return (
-    <Tr interactive className="group">
+    <TableRow interactive className="group">
       {columns.map((column) => (
-        <Td key={column.key} className={cx(column.className, column.cellClassName)}>
+        <TableCell key={column.key} className={cn(column.className, column.cellClassName)}>
           {column.cell(problem)}
-        </Td>
+        </TableCell>
       ))}
-      <Td className="text-right max-md:hidden">
+      <TableCell className="text-right max-md:hidden">
         {/* z-10 lifts the button above the row's stretched link */}
         <Button
           variant="ghost"
@@ -418,20 +418,20 @@ function ProblemRow({
         >
           Start
         </Button>
-      </Td>
-    </Tr>
+      </TableCell>
+    </TableRow>
   )
 }
 
 function SkeletonRow({ columns }: { columns: Column[] }) {
   return (
-    <tr aria-hidden>
+    <TableRow aria-hidden>
       {columns.map((column) => (
-        <Td key={column.key} className={column.className}>
+        <TableCell key={column.key} className={column.className}>
           <span className={`block h-2.5 rounded-xs bg-surface-2 ${column.bar}`} />
-        </Td>
+        </TableCell>
       ))}
-      <Td className="max-md:hidden" />
-    </tr>
+      <TableCell className="max-md:hidden" />
+    </TableRow>
   )
 }

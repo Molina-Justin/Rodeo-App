@@ -11,7 +11,7 @@ import { Page } from '../components/layout/page'
 import { Section } from '../components/layout/section'
 import { RecordToggle } from '../components/record-toggle'
 import { Button } from '../components/ui/button'
-import { Dialog } from '../components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog'
 import { DifficultyTag } from '../components/ui/difficulty-tag'
 import { EmptyState } from '../components/ui/empty-state'
 import { Panel } from '../components/ui/panel'
@@ -239,22 +239,22 @@ function AttemptRow({
         )}
       </div>
 
-      <Dialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        title="Delete this attempt?"
-        description="Its answers, code and notes are removed. This can't be undone."
-        footer={
-          <>
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete this attempt?</DialogTitle>
+            <DialogDescription>Its answers, code and notes are removed. This can't be undone.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
             <Button variant="ghost" onClick={() => setDeleteOpen(false)}>
               Cancel
             </Button>
             <Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate()}>
               Delete attempt
             </Button>
-          </>
-        }
-      />
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </details>
   )
 }

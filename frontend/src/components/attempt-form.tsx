@@ -7,10 +7,12 @@ import { CodeEditor } from './editors/code-editor'
 import { LANGUAGES } from './editors/languages'
 import { NotesEditor } from './editors/notes-editor'
 import { Button } from './ui/button'
-import { Field, Input, Textarea } from './ui/field'
+import { Field } from './ui/field'
+import { Input } from './ui/input'
+import { Textarea } from './ui/textarea'
 import { Panel } from './ui/panel'
 import { Segmented } from './ui/segmented'
-import { Select } from './ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
 
 export type AttemptValues = Schemas['AttemptLog']
 
@@ -138,14 +140,23 @@ export function AttemptForm({
             <h2 className="text-label text-ink-muted">Code</h2>
             <div className="w-36">
               <Select
-                aria-label="Language"
-                options={LANGUAGES}
                 value={language}
                 onValueChange={(value) => {
                   setLanguage(value)
                   writeStorage('rodeo.language', value)
                 }}
-              />
+              >
+                <SelectTrigger aria-label="Language">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {LANGUAGES.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <CodeEditor initialValue={initial.code ?? ''} onChange={setCode} language={language} label="Code" />

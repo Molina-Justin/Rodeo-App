@@ -10,7 +10,7 @@ import { Button } from '../components/ui/button'
 import { DifficultyDot, DifficultyTag } from '../components/ui/difficulty-tag'
 import { EmptyState } from '../components/ui/empty-state'
 import { Stat } from '../components/ui/stat'
-import { Table, Td, Th, Tr } from '../components/ui/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table'
 import { DIFFICULTIES, DIFFICULTY_LABEL } from '../lib/difficulty'
 import { RATINGS, SCORE_TICKS } from '../lib/rating'
 import { formatDate, formatDay } from '../lib/time'
@@ -99,34 +99,34 @@ export default function CategoryPage() {
           ) : (
             problems.data && (
               <Table>
-                <thead>
-                  <tr>
-                    <Th>Title</Th>
-                    <Th className="w-28 max-md:w-auto">Difficulty</Th>
-                    <Th className="w-24 text-right max-md:hidden">Attempts</Th>
-                    <Th className="w-20 text-right">Best</Th>
-                    <Th className="w-36 text-right max-md:hidden">Last attempt</Th>
-                  </tr>
-                </thead>
-                <tbody>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Title</TableHead>
+                    <TableHead className="w-28 max-md:w-auto">Difficulty</TableHead>
+                    <TableHead className="w-24 text-right max-md:hidden">Attempts</TableHead>
+                    <TableHead className="w-20 text-right">Best</TableHead>
+                    <TableHead className="w-36 text-right max-md:hidden">Last attempt</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {problems.data.items.map((p) => (
-                    <Tr key={p.id} interactive>
-                      <Td>
+                    <TableRow key={p.id} interactive>
+                      <TableCell>
                         <Link to={`/problems/${p.id}`} className="text-ink after:absolute after:inset-0">
                           {p.title}
                         </Link>
-                      </Td>
-                      <Td>
+                      </TableCell>
+                      <TableCell>
                         <DifficultyTag difficulty={p.difficulty} />
-                      </Td>
-                      <Td className="text-right text-ink-muted max-md:hidden">{p.attempt_count}</Td>
-                      <Td className="text-right text-ink-muted">{p.best_score}</Td>
-                      <Td className="text-right text-ink-subtle max-md:hidden">
+                      </TableCell>
+                      <TableCell className="text-right text-ink-muted max-md:hidden">{p.attempt_count}</TableCell>
+                      <TableCell className="text-right text-ink-muted">{p.best_score}</TableCell>
+                      <TableCell className="text-right text-ink-subtle max-md:hidden">
                         {p.last_attempt_at && formatDate(p.last_attempt_at)}
-                      </Td>
-                    </Tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
+                </TableBody>
               </Table>
             )
           )}

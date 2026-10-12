@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useCurrentAttempt, useFinishedAt, type Attempt } from '../../api/attempts'
-import { cx } from '../../lib/cx'
+import { cn } from '../../lib/utils'
 import { useShortcut } from '../../lib/shortcut'
 import { readStorage, writeStorage } from '../../lib/storage'
 import { formatClock, useNow } from '../../lib/time'
 import { LogAttemptDialog } from '../log-attempt-dialog'
 import { Button } from '../ui/button'
 import { DashboardIcon, ExportIcon, ListIcon, MenuIcon, SidebarIcon } from '../ui/icons'
-import { Key, Tip, TooltipProvider } from '../ui/tooltip'
+import { Kbd } from '../ui/kbd'
+import { Tip, TooltipProvider } from '../ui/tooltip'
 import { ThemeToggle } from './theme-toggle'
 
 const nav = [
@@ -34,7 +35,7 @@ function NavItems({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?:
             className="flex h-8 items-center gap-2.5 overflow-hidden rounded-md px-3 text-label whitespace-nowrap text-ink-subtle transition-colors duration-120 ease-out hover:bg-surface-2/50 hover:text-ink aria-[current=page]:bg-surface-2 aria-[current=page]:text-ink max-md:h-10"
           >
             <span className="shrink-0">{icon}</span>
-            <span className={cx('transition-opacity duration-180 ease-out', collapsed && 'opacity-0')}>{label}</span>
+            <span className={cn('transition-opacity duration-180 ease-out', collapsed && 'opacity-0')}>{label}</span>
           </Link>
         )
         return collapsed ? (
@@ -55,7 +56,7 @@ function Wordmark({ collapsed }: { collapsed?: boolean }) {
       <span aria-hidden className="grid size-5 shrink-0 place-items-center rounded-sm bg-ink text-caption font-semibold text-canvas">
         R
       </span>
-      <span className={cx('transition-opacity duration-180 ease-out', collapsed && 'opacity-0')}>Rodeo</span>
+      <span className={cn('transition-opacity duration-180 ease-out', collapsed && 'opacity-0')}>Rodeo</span>
     </Link>
   )
 }
@@ -73,7 +74,7 @@ function AttemptPill({ attempt }: { attempt: Attempt }) {
     >
       <span
         aria-hidden
-        className={cx('size-1.5 shrink-0 rounded-full', finishedAt ? 'bg-ink-tertiary' : 'animate-pulse-dot bg-primary')}
+        className={cn('size-1.5 shrink-0 rounded-full', finishedAt ? 'bg-ink-tertiary' : 'animate-pulse-dot bg-primary')}
       />
       <span className="font-mono text-mono text-ink">{elapsed}</span>
       <span className="min-w-0 truncate text-caption text-ink-subtle max-md:hidden">{attempt.problem.title}</span>
@@ -109,7 +110,7 @@ export function AppLayout() {
     <TooltipProvider delayDuration={400}>
       <div className="min-h-dvh md:flex">
         <aside
-          className={cx(
+          className={cn(
             'sticky top-0 hidden h-dvh shrink-0 flex-col gap-2 px-2 transition-[width] duration-180 ease-out md:flex',
             collapsed ? 'w-14' : 'w-55',
           )}
@@ -129,7 +130,7 @@ export function AppLayout() {
             <Tip
               label={
                 <>
-                  {collapsed ? 'Expand sidebar' : 'Collapse sidebar'} <Key>[</Key>
+                  {collapsed ? 'Expand sidebar' : 'Collapse sidebar'} <Kbd>[</Kbd>
                 </>
               }
             >
@@ -159,7 +160,7 @@ export function AppLayout() {
                 <Tip
                   label={
                     <>
-                      Pick a problem and start the timer <Key>L</Key>
+                      Pick a problem and start the timer <Kbd>L</Kbd>
                     </>
                   }
                 >

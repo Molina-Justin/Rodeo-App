@@ -2,7 +2,7 @@ import { Markdown } from '@tiptap/markdown'
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import type { ReactNode } from 'react'
-import { cx } from '../../lib/cx'
+import { cn } from '../../lib/utils'
 import { BoldIcon, CodeBlockIcon, CodeIcon, ItalicIcon, ListIcon, ListOrderedIcon } from '../ui/icons'
 
 const extensions = [StarterKit.configure({ heading: { levels: [3] }, link: false }), Markdown]
@@ -82,7 +82,7 @@ function Tool({ label, active, onClick, children }: { label: string; active: boo
       title={label}
       aria-pressed={active}
       onClick={onClick}
-      className={cx(
+      className={cn(
         'flex size-7 items-center justify-center rounded-sm transition-colors duration-120 ease-out max-md:size-9',
         active ? 'bg-surface-3 text-ink' : 'text-ink-subtle hover:bg-surface-2 hover:text-ink',
       )}

@@ -1,11 +1,11 @@
 import type { Schemas } from '../../api/client'
-import { cx } from '../../lib/cx'
+import { cn } from '@/lib/utils'
 import { DIFFICULTY_LABEL } from '../../lib/difficulty'
 
 const dot = { easy: 'bg-easy', medium: 'bg-medium', hard: 'bg-hard' }
 
 export function DifficultyDot({ difficulty }: { difficulty: Schemas['Difficulty'] }) {
-  return <span aria-hidden className={cx('size-1.5 rounded-full', dot[difficulty])} />
+  return <span aria-hidden className={cn('size-1.5 rounded-full', dot[difficulty])} />
 }
 
 export function DifficultyTag({ difficulty }: { difficulty: Schemas['Difficulty'] }) {

@@ -6,13 +6,13 @@ import { api } from '../api/client'
 import { AttemptForm, type AttemptValues } from '../components/attempt-form'
 import { Page } from '../components/layout/page'
 import { Button } from '../components/ui/button'
-import { Dialog } from '../components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog'
 import { DifficultyTag } from '../components/ui/difficulty-tag'
 import { EmptyState } from '../components/ui/empty-state'
 import { useToast } from '../components/ui/use-toast'
 import { MicIcon } from '../components/ui/icons'
 import { Panel } from '../components/ui/panel'
-import { cx } from '../lib/cx'
+import { cn } from '../lib/utils'
 import { startRecording, stopRecording, useRecorder } from '../lib/recorder'
 import { useShortcut } from '../lib/shortcut'
 import { formatClock, useNow } from '../lib/time'
@@ -99,7 +99,7 @@ function RunningAttempt({ attempt }: { attempt: Attempt }) {
           <div className="flex items-center gap-3">
             <span
               aria-hidden
-              className={cx('size-2 rounded-full', finishedAt ? 'bg-ink-tertiary' : 'animate-pulse-dot bg-primary')}
+              className={cn('size-2 rounded-full', finishedAt ? 'bg-ink-tertiary' : 'animate-pulse-dot bg-primary')}
             />
             <span role="timer" aria-label="Time on this attempt" className="font-mono text-timer text-ink">
               {formatClock(elapsed)}
@@ -136,22 +136,22 @@ function RunningAttempt({ attempt }: { attempt: Attempt }) {
         </p>
       )}
 
-      <Dialog
-        open={discardOpen}
-        onOpenChange={setDiscardOpen}
-        title="Discard this attempt?"
-        description="The timer and anything you've entered are thrown away. Nothing is logged."
-        footer={
-          <>
+      <Dialog open={discardOpen} onOpenChange={setDiscardOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Discard this attempt?</DialogTitle>
+            <DialogDescription>The timer and anything you've entered are thrown away. Nothing is logged.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
             <Button variant="ghost" onClick={() => setDiscardOpen(false)}>
               Keep going
             </Button>
             <Button variant="danger" disabled={discard.isPending} onClick={() => discard.mutate()}>
               Discard attempt
             </Button>
-          </>
-        }
-      />
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Page>
   )
 }
