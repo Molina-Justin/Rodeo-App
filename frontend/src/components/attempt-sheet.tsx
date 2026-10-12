@@ -118,7 +118,7 @@ function LogAttempt({ attempt, finishedAt, onDone }: { attempt: Attempt; finishe
             >
               Resume timer
             </Button>
-            <Button variant="ghost" onClick={() => setDiscardOpen(true)}>
+            <Button variant="ghost" onClick={() => setDiscardOpen(true)} className="text-hard hover:text-hard">
               Discard
             </Button>
           </div>
