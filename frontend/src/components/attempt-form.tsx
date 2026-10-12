@@ -1,13 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Schemas } from '../api/client'
-import { FEELS, HELPS, RESULTS, type Feel, type Help, type Result } from '../lib/answers'
+import { CONFIDENCES, OUTCOMES, TRIPS, type Confidence, type Outcome, type Trip } from '../lib/answers'
 import { readStorage, writeStorage } from '../lib/storage'
 import { formatClock, toLocalInput } from '../lib/time'
 import { CodeEditor } from './editors/code-editor'
 import { LANGUAGES } from './editors/languages'
 import { NotesEditor } from './editors/notes-editor'
 import { Button } from './ui/button'
+import { Chips } from './ui/chips'
 import { Field } from './ui/field'
+import { PlusIcon } from './ui/icons'
 import { Input } from './ui/input'
 import { Textarea } from './ui/textarea'
 import { Segmented } from './ui/segmented'
@@ -20,10 +22,10 @@ type Initial = {
   durationSec: number
   /** true while the duration still comes from the live timer */
   fromTimer?: boolean
-  result?: Result | null
-  help?: Help | null
-  feel?: Feel | null
-  struggle?: string | null
+  outcome?: Outcome | null
+  confidence?: Confidence | null
+  tripped?: Trip[]
+  note?: string | null
   code?: string | null
   language?: string | null
   notesMd?: string | null
@@ -32,10 +34,10 @@ type Initial = {
 type Draft = {
   startedAt: string
   minutes: string | null
-  result?: Result
-  help?: Help
-  feel?: Feel
-  struggle: string
+  outcome?: Outcome
+  confidence?: Confidence
+  tripped: Trip[]
+  note: string
   code: string
   language: string
   notes: string
@@ -73,10 +75,12 @@ export function AttemptForm({
   const [startedAt, setStartedAt] = useState(draft.startedAt ?? initialStart)
   // null: keep the exact initial duration
   const [minutes, setMinutes] = useState<string | null>(draft.minutes ?? null)
-  const [result, setResult] = useState(draft.result ?? initial.result ?? undefined)
-  const [help, setHelp] = useState(draft.help ?? initial.help ?? undefined)
-  const [feel, setFeel] = useState(draft.feel ?? initial.feel ?? undefined)
-  const [struggle, setStruggle] = useState(draft.struggle ?? initial.struggle ?? '')
+  const [outcome, setOutcome] = useState(draft.outcome ?? initial.outcome ?? undefined)
+  const [confidence, setConfidence] = useState(draft.confidence ?? initial.confidence ?? undefined)
+  const [tripped, setTripped] = useState(draft.tripped ?? initial.tripped ?? [])
+  const [note, setNote] = useState(draft.note ?? initial.note ?? '')
+  // the note hides behind a link until it's wanted
+  const [noteOpen, setNoteOpen] = useState(!!note)
   const [code, setCode] = useState(draft.code ?? initial.code ?? '')
   const [language, setLanguage] = useState(draft.language ?? initial.language ?? readStorage('rodeo.language') ?? 'python')
   const [notes, setNotes] = useState(draft.notes ?? initial.notesMd ?? '')
@@ -84,15 +88,14 @@ export function AttemptForm({
 
   useEffect(() => {
     if (draftKey)
-      writeStorage(draftKey, JSON.stringify({ startedAt, minutes, result, help, feel, struggle, code, language, notes }))
-  }, [draftKey, startedAt, minutes, result, help, feel, struggle, code, language, notes])
+      writeStorage(draftKey, JSON.stringify({ startedAt, minutes, outcome, confidence, tripped, note, code, language, notes }))
+  }, [draftKey, startedAt, minutes, outcome, confidence, tripped, note, code, language, notes])
 
   const errors = {
     minutes: minutes !== null && !(Number(minutes) >= 1) ? 'Enter at least 1 minute.' : undefined,
     startedAt: !startedAt ? 'Pick when you started.' : undefined,
-    result: !result ? 'Pick how it went.' : undefined,
-    help: !help ? 'Pick the most help you used.' : undefined,
-    feel: !feel ? 'Pick how it felt.' : undefined,
+    outcome: !outcome ? 'Pick how it went.' : undefined,
+    confidence: !confidence ? 'Pick whether you could redo it.' : undefined,
   }
   const shown = (key: keyof typeof errors) => (submitted ? errors[key] : undefined)
   const invalid = Object.values(errors).some(Boolean)
@@ -100,15 +103,15 @@ export function AttemptForm({
   function submit(event: FormEvent) {
     event.preventDefault()
     setSubmitted(true)
-    if (invalid || !result || !help || !feel) return
+    if (invalid || !outcome || !confidence) return
     onSubmit({
       // the input has minute precision; only send a start time when it was edited
       started_at: startedAt === initialStart ? undefined : new Date(startedAt).toISOString(),
       duration_sec: minutes === null ? initial.durationSec : Math.round(Number(minutes) * 60),
-      result,
-      help,
-      feel,
-      struggle: struggle.trim() || null,
+      outcome,
+      confidence,
+      tripped,
+      note: note.trim() || null,
       code: code.trim() ? code : null,
       language: code.trim() ? language : null,
       notes_md: notes.trim() || null,
@@ -142,25 +145,42 @@ export function AttemptForm({
       </div>
 
       <div className="grid gap-4">
-        <Field label="Result" error={shown('result')}>
-          {(props) => <Segmented {...props} options={RESULTS} value={result} onValueChange={setResult} />}
-        </Field>
-        <Field label="Help" error={shown('help')}>
-          {(props) => <Segmented {...props} options={HELPS} value={help} onValueChange={setHelp} />}
-        </Field>
-        <Field label="Feel" error={shown('feel')}>
-          {(props) => <Segmented {...props} options={FEELS} value={feel} onValueChange={setFeel} />}
-        </Field>
-        <Field label="Where did you struggle?" hint="Optional.">
+        <Field label="How did it go?" error={shown('outcome')}>
           {(props) => (
-            <Textarea
+            // four long labels: two rows on phones
+            <Segmented
               {...props}
-              value={struggle}
-              onChange={(e) => setStruggle(e.target.value)}
-              placeholder="Shrinking the window when a character repeats"
+              options={OUTCOMES}
+              value={outcome}
+              onValueChange={setOutcome}
+              className="max-sm:grid max-sm:h-auto max-sm:grid-cols-2 max-sm:[&>*]:h-9"
             />
           )}
         </Field>
+        <Field label="Could you redo it cold, say next week?" error={shown('confidence')}>
+          {(props) => <Segmented {...props} options={CONFIDENCES} value={confidence} onValueChange={setConfidence} />}
+        </Field>
+        <Field label="What tripped you up?" hint="Optional. Pick any.">
+          {(props) => <Chips {...props} options={TRIPS} value={tripped} onValueChange={setTripped} />}
+        </Field>
+        {noteOpen ? (
+          <Field label="Note" hint="Optional.">
+            {(props) => (
+              <Textarea
+                {...props}
+                autoFocus={!note}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Shrinking the window when a character repeats"
+              />
+            )}
+          </Field>
+        ) : (
+          <Button variant="ghost" onClick={() => setNoteOpen(true)} className="-ml-3 justify-self-start">
+            <PlusIcon />
+            Add a note
+          </Button>
+        )}
       </div>
 
       <section className="grid gap-1.5">

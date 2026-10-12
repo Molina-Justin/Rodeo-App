@@ -91,7 +91,7 @@ export default function DevUi() {
           <Field label="Date">
             {(props) => <Input {...props} defaultValue="2026-10-10" disabled />}
           </Field>
-          <Field label="Where did you struggle?" hint="Optional.">
+          <Field label="Note" hint="Optional.">
             {(props) => <Textarea {...props} placeholder="Shrinking the window when a character repeats" />}
           </Field>
         </div>

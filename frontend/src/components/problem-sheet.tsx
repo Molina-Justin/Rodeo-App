@@ -23,7 +23,7 @@ import { Sheet, SheetClose, SheetContent } from './ui/sheet'
 import { Stat } from './ui/stat'
 import { Tip } from './ui/tooltip'
 import { useToast } from './ui/use-toast'
-import { HELPS, RESULTS, labelOf } from '../lib/answers'
+import { CONFIDENCES, OUTCOMES, TRIPS, labelOf } from '../lib/answers'
 import { useCopyForLlm } from '../lib/copy-for-llm'
 import { DIFFICULTY_LABEL } from '../lib/difficulty'
 import { formatDate, formatDateTime, formatDuration } from '../lib/time'
@@ -277,12 +277,14 @@ function AttemptRow({
           className="flex min-w-0 flex-1 items-center gap-x-3 gap-y-1 rounded-sm py-3 pl-3 text-left max-md:flex-wrap md:gap-x-6"
         >
           <span className="text-body text-ink max-md:w-full md:w-40">{formatDateTime(attempt.started_at)}</span>
-          <span className="text-body text-ink-muted md:w-24">{labelOf(RESULTS, attempt.result)}</span>
-          <span className="text-body text-ink-subtle md:w-28">{labelOf(HELPS, attempt.help)}</span>
-          <span className="text-body text-ink-subtle md:w-14">{formatDuration(attempt.duration_sec ?? 0)}</span>
-          {attempt.feel && (
-            <span className="text-body text-ink-subtle">Felt {attempt.feel === 'ok' ? 'OK' : attempt.feel}</span>
+          <span className="text-body text-ink-muted md:w-36">{labelOf(OUTCOMES, attempt.outcome)}</span>
+          {attempt.confidence && (
+            <span className="text-body text-ink-subtle md:w-32">
+              <span className="text-ink-tertiary">Redo: </span>
+              {labelOf(CONFIDENCES, attempt.confidence)}
+            </span>
           )}
+          <span className="text-body text-ink-subtle md:w-14">{formatDuration(attempt.duration_sec ?? 0)}</span>
           <span className="ml-auto text-body text-ink" aria-label={`Score ${attempt.score}`}>
             {attempt.score}
           </span>
@@ -326,10 +328,10 @@ function AttemptRow({
                 initial={{
                   startedAt: attempt.started_at,
                   durationSec: attempt.duration_sec ?? 60,
-                  result: attempt.result,
-                  help: attempt.help,
-                  feel: attempt.feel,
-                  struggle: attempt.struggle,
+                  outcome: attempt.outcome,
+                  confidence: attempt.confidence,
+                  tripped: attempt.tripped,
+                  note: attempt.note,
                   code: attempt.code,
                   language: attempt.language,
                   notesMd: attempt.notes_md,
@@ -368,14 +370,23 @@ function AttemptRow({
 }
 
 function AttemptDetails({ attempt }: { attempt: Attempt }) {
-  if (!attempt.struggle && !attempt.code && !attempt.recordings.length && !attempt.notes_md)
+  if (!attempt.tripped.length && !attempt.note && !attempt.code && !attempt.recordings.length && !attempt.notes_md)
     return <p className="text-body text-ink-subtle">No notes, code or recording for this attempt.</p>
   return (
     <div className="grid gap-6">
-      {attempt.struggle && (
+      {(attempt.tripped.length > 0 || attempt.note) && (
         <div>
-          <h3 className="text-label text-ink-muted">Where you struggled</h3>
-          <p className="mt-1.5 max-w-[68ch] text-prose whitespace-pre-wrap text-ink-muted">{attempt.struggle}</p>
+          <h3 className="text-label text-ink-muted">What tripped you up</h3>
+          {attempt.tripped.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {attempt.tripped.map((trip) => (
+                <Badge key={trip}>{labelOf(TRIPS, trip)}</Badge>
+              ))}
+            </div>
+          )}
+          {attempt.note && (
+            <p className="mt-1.5 max-w-[68ch] text-prose whitespace-pre-wrap text-ink-muted">{attempt.note}</p>
+          )}
         </div>
       )}
 

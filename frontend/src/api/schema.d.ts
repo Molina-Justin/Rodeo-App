@@ -334,11 +334,15 @@ export interface components {
             started_at?: string | null;
             /** Duration Sec */
             duration_sec: number;
-            result: components["schemas"]["Result"];
-            help: components["schemas"]["Help"];
-            feel: components["schemas"]["Feel"];
-            /** Struggle */
-            struggle?: string | null;
+            outcome: components["schemas"]["Outcome"];
+            confidence: components["schemas"]["Confidence"];
+            /**
+             * Tripped
+             * @default []
+             */
+            tripped: components["schemas"]["Trip"][];
+            /** Note */
+            note?: string | null;
             /** Code */
             code?: string | null;
             /** Language */
@@ -361,11 +365,12 @@ export interface components {
             ended_at: string | null;
             /** Duration Sec */
             duration_sec: number | null;
-            result: components["schemas"]["Result"] | null;
-            help: components["schemas"]["Help"] | null;
-            feel: components["schemas"]["Feel"] | null;
-            /** Struggle */
-            struggle: string | null;
+            outcome: components["schemas"]["Outcome"] | null;
+            confidence: components["schemas"]["Confidence"] | null;
+            /** Tripped */
+            tripped: components["schemas"]["Trip"][];
+            /** Note */
+            note: string | null;
             /** Code */
             code: string | null;
             /** Language */
@@ -393,11 +398,12 @@ export interface components {
             started_at?: string | null;
             /** Duration Sec */
             duration_sec?: number | null;
-            result?: components["schemas"]["Result"] | null;
-            help?: components["schemas"]["Help"] | null;
-            feel?: components["schemas"]["Feel"] | null;
-            /** Struggle */
-            struggle?: string | null;
+            outcome?: components["schemas"]["Outcome"] | null;
+            confidence?: components["schemas"]["Confidence"] | null;
+            /** Tripped */
+            tripped?: components["schemas"]["Trip"][] | null;
+            /** Note */
+            note?: string | null;
             /** Code */
             code?: string | null;
             /** Language */
@@ -459,6 +465,12 @@ export interface components {
             trend: (number | null)[];
         };
         /**
+         * Confidence
+         * @description Could you redo it cold, say next week?
+         * @enum {string}
+         */
+        Confidence: "yes" | "probably" | "not_yet";
+        /**
          * Difficulty
          * @enum {string}
          */
@@ -470,21 +482,17 @@ export interface components {
             /** Attempts */
             attempts: number;
         };
-        /**
-         * Feel
-         * @enum {string}
-         */
-        Feel: "easy" | "ok" | "hard";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
         /**
-         * Help
+         * Outcome
+         * @description How did it go?
          * @enum {string}
          */
-        Help: "none" | "hint" | "ai" | "solution";
+        Outcome: "alone" | "hint" | "solution" | "unfinished";
         /** ProblemCreate */
         ProblemCreate: {
             /** Title */
@@ -569,11 +577,6 @@ export interface components {
          * @enum {string}
          */
         RecordingStatus: "queued" | "processing" | "done" | "failed";
-        /**
-         * Result
-         * @enum {string}
-         */
-        Result: "solved" | "partial" | "unsolved";
         /** SolvedCount */
         SolvedCount: {
             /** Solved */
@@ -587,6 +590,10 @@ export interface components {
             counts: {
                 [key: string]: components["schemas"]["SolvedCount"];
             };
+            /** Tripped */
+            tripped: {
+                [key: string]: number;
+            };
             /** Attempts */
             attempts: number;
             /** Streak */
@@ -596,6 +603,12 @@ export interface components {
             /** Categories */
             categories: components["schemas"]["CategoryStats"][];
         };
+        /**
+         * Trip
+         * @description What tripped you up? Any of them, or none.
+         * @enum {string}
+         */
+        Trip: "approach" | "edge_cases" | "bugs" | "complexity" | "time";
         /** ValidationError */
         ValidationError: {
             /** Location */
