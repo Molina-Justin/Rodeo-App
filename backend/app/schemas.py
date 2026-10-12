@@ -146,3 +146,8 @@ class Stats(BaseModel):
     streak: int
     weeks: list[WeekStats]
     categories: list[CategoryStats]
+
+
+class ExportOut(BaseModel):
+    markdown: str
+    attempts: int
