@@ -24,7 +24,7 @@ export function Dialog({
         <D.Overlay className="fixed inset-0 z-40 bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <D.Content
           {...(!description && { 'aria-describedby': undefined })}
-          className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-1/2 rounded-lg border border-hairline-strong bg-surface-2 p-5 shadow-pop data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in"
+          className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-1/2 rounded-lg border border-hairline-strong bg-surface-2 p-5 light:bg-surface-3 shadow-pop data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in"
         >
           <div className="flex items-start justify-between gap-4">
             <D.Title className="text-section text-ink">{title}</D.Title>

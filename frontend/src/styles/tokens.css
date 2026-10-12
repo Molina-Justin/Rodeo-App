@@ -100,3 +100,29 @@
     }
   }
 }
+
+/* Light theme: same roles, light values. index.html sets data-theme before first paint. */
+:root[data-theme='light'] {
+  --color-primary: #3d6ae0;
+  --color-primary-hover: #2f5bd0;
+  --color-primary-pressed: #2a50b8;
+  --color-primary-tint: #3d6ae01a;
+  --color-ink: #16171a;
+  --color-ink-muted: #3a3e45;
+  --color-ink-subtle: #696e77;
+  --color-ink-tertiary: #9a9ea6;
+  --color-canvas: #f3f3f5;
+  --color-frame: #ffffff;
+  --color-surface-1: #f8f8fa;
+  --color-surface-2: #e9e9ed;
+  --color-surface-3: #ffffff;
+  --color-surface-4: #f0f0f3;
+  --color-hairline: #e4e4e8;
+  --color-hairline-strong: #d2d3d8;
+  --color-easy: #1f9a3d;
+  --color-medium: #d48e1f;
+  --color-hard: #d93636;
+  --color-overlay: #0b0c0e52;
+  --shadow-pop: 0 12px 32px #0000001f, 0 2px 6px #00000014;
+  --shadow-lift: 0 1px 2px #0000000a;
+}

@@ -4,7 +4,7 @@ import { cx } from '../../lib/cx'
 
 const variants = {
   primary: 'bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-pressed',
-  secondary: 'border border-hairline bg-surface-2 text-ink hover:bg-surface-3',
+  secondary: 'border border-hairline bg-surface-2 text-ink hover:bg-surface-3 light:bg-surface-3 light:hover:bg-surface-4',
   ghost: 'text-ink-subtle hover:bg-surface-2 hover:text-ink',
   danger: 'border border-hairline bg-surface-2 text-hard hover:bg-surface-3',
 }

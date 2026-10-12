@@ -33,7 +33,7 @@ function ChartTooltip({
   const rows = payload?.filter((p) => p.value != null) ?? []
   if (!active || !rows.length) return null
   return (
-    <div className="rounded-lg border border-hairline-strong bg-surface-2 px-3 py-2 shadow-pop">
+    <div className="rounded-lg border border-hairline-strong bg-surface-2 px-3 py-2 shadow-pop light:bg-surface-3">
       <div className="mb-1 text-caption text-ink-subtle">Week of {label}</div>
       {rows.map((p) => (
         <div key={String(p.dataKey)} className="flex items-center gap-2 text-caption text-ink">
