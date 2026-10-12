@@ -13,7 +13,7 @@ from app.scoring import category_score, rating
 MIN_WEEKS = 12
 
 
-def _local_date(moment: datetime) -> date:
+def local_date(moment: datetime) -> date:
     # the server runs on the user's machine, so its time zone is theirs
     return moment.astimezone().date()
 
@@ -68,9 +68,9 @@ def build_stats(session: Session, now: datetime) -> Stats:
     )
     by_week = defaultdict(list)
     for a in attempts:
-        by_week[_week_of(_local_date(a.started_at))].append(a)
+        by_week[_week_of(local_date(a.started_at))].append(a)
 
-    this_week = _week_of(_local_date(now))
+    this_week = _week_of(local_date(now))
     first = min([*by_week, this_week - timedelta(weeks=MIN_WEEKS - 1)])
     starts = [first + timedelta(weeks=i) for i in range((this_week - first).days // 7 + 1)]
     # the current week's trend point is now, so a category's trend ends on its score
@@ -115,7 +115,7 @@ def build_stats(session: Session, now: datetime) -> Stats:
     return Stats(
         counts=_counts(session),
         attempts=len(attempts),
-        streak=_streak({_local_date(a.started_at) for a in attempts}, _local_date(now)),
+        streak=_streak({local_date(a.started_at) for a in attempts}, local_date(now)),
         weeks=weeks,
         categories=category_stats,
     )
