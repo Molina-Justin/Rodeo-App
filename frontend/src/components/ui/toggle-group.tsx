@@ -17,7 +17,8 @@ export function ToggleGroupItem({ className, ...props }: ComponentProps<typeof T
   return (
     <ToggleGroupPrimitive.Item
       data-slot="toggle-group-item"
-      className={cn(segment, 'data-[state=on]:bg-primary-tint data-[state=on]:text-primary', className)}
+      // min-w-0: options share the width equally even when one label is longer
+      className={cn(segment, 'min-w-0 data-[state=on]:bg-primary-tint data-[state=on]:text-primary', className)}
       {...props}
     />
   )
