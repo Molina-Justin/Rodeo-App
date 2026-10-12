@@ -1,5 +1,21 @@
 import { useId } from 'react'
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, type TooltipContentProps, XAxis, YAxis } from 'recharts'
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  PolarAngleAxis,
+  PolarGrid,
+  PolarRadiusAxis,
+  Radar,
+  RadarChart,
+  ResponsiveContainer,
+  Tooltip,
+  type TooltipContentProps,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import type { CategoryStats } from '../api/stats'
+import { SCORE_TICKS } from '../lib/rating'
 
 /** One row per week; `week` is the axis label, other keys are series values. */
 export type WeekRow = { week: string } & Record<string, string | number | null>
@@ -17,12 +33,13 @@ function ChartTooltip({
   payload,
   label,
   format,
-}: Partial<TooltipContentProps> & { format: (value: number) => string }) {
+  heading = (week) => `Week of ${week}`,
+}: Partial<TooltipContentProps> & { format: (value: number) => string; heading?: (label: string) => string }) {
   const rows = payload?.filter((p) => p.value != null) ?? []
   if (!active || !rows.length) return null
   return (
     <div className="rounded-lg border border-hairline-strong bg-surface-2 px-3 py-2 shadow-pop light:bg-surface-3">
-      <div className="mb-1 text-caption text-ink-subtle">Week of {label}</div>
+      <div className="mb-1 text-caption text-ink-subtle">{heading(String(label))}</div>
       {rows.map((p) => (
         <div key={String(p.dataKey)} className="flex items-center gap-2 text-caption text-ink">
           <span aria-hidden className="size-1.5 rounded-full" style={{ background: p.color }} />
@@ -105,6 +122,39 @@ export function WeeklyChart({
           )
         })}
       </AreaChart>
+    </ResponsiveContainer>
+  )
+}
+
+/** Every topic's score on one radar, ringed at the rating thresholds; unstarted topics sit at the centre. */
+export function TopicRadar({ categories }: { categories: CategoryStats[] }) {
+  const started = categories.some((c) => c.score != null)
+  const data = categories.map((c) => ({ name: c.name, score: c.score ?? 0 }))
+  return (
+    <ResponsiveContainer width="100%" height={520}>
+      <RadarChart data={data} outerRadius="76%">
+        <PolarGrid stroke="var(--color-hairline)" />
+        {/* long names wrap, so labels fit beside the radar on tablets */}
+        <PolarAngleAxis dataKey="name" tick={{ ...axis.tick, width: 96 }} />
+        <PolarRadiusAxis domain={[0, 100]} ticks={SCORE_TICKS} tick={false} axisLine={false} />
+        {/* before any attempt, just the empty web: zeros keep the rings, the shape stays hidden */}
+        {started && (
+          <Tooltip
+            isAnimationActive={false}
+            content={(props) => <ChartTooltip {...props} format={String} heading={(name) => name} />}
+          />
+        )}
+        <Radar
+          dataKey="score"
+          name="Score"
+          stroke={started ? 'var(--color-primary)' : 'none'}
+          strokeWidth={2}
+          fill="var(--color-primary)"
+          fillOpacity={started ? 0.18 : 0}
+          activeDot={started && { r: 3.5, fill: 'var(--color-primary)', stroke: 'var(--color-frame)', strokeWidth: 2 }}
+          isAnimationActive={false}
+        />
+      </RadarChart>
     </ResponsiveContainer>
   )
 }
