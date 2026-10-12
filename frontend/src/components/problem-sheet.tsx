@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useId, useState, type ComponentProps } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useCurrentAttempt, useStartAttempt, type Attempt } from '../api/attempts'
 import { api, type Schemas } from '../api/client'
@@ -17,7 +17,7 @@ import { Badge } from './ui/badge'
 import { DifficultyDot } from './ui/difficulty-tag'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu'
 import { EmptyState } from './ui/empty-state'
-import { ChevronDownIcon, CloseIcon, ExternalIcon, MoreIcon } from './ui/icons'
+import { BackIcon, ChevronRightIcon, CloseIcon, ExternalIcon, MoreIcon } from './ui/icons'
 import { Panel } from './ui/panel'
 import { Sheet, SheetClose, SheetContent } from './ui/sheet'
 import { Stat } from './ui/stat'
@@ -26,6 +26,7 @@ import { useToast } from './ui/use-toast'
 import { CONFIDENCES, OUTCOMES, TRIPS, labelOf } from '../lib/answers'
 import { useCopyForLlm } from '../lib/copy-for-llm'
 import { DIFFICULTY_LABEL } from '../lib/difficulty'
+import { useMedia } from '../lib/media'
 import { formatDate, formatDateTime, formatDuration } from '../lib/time'
 import { cn } from '../lib/utils'
 
@@ -58,7 +59,7 @@ export function ProblemSheet() {
     <Sheet open={id !== null} onOpenChange={(open) => !open && close()}>
       {id !== null && (
         <SheetContent aria-describedby={undefined} className="sm:max-w-3xl lg:max-w-4xl">
-          {/* key: another problem starts with its rows collapsed and nothing being edited */}
+          {/* key: another problem starts on its latest attempt with nothing being edited */}
           <ProblemView key={id} id={id} />
         </SheetContent>
       )}
@@ -86,6 +87,11 @@ function ProblemView({ id }: { id: number }) {
   // one primary action per view: Save changes takes it while an attempt is being edited
   const [editingId, setEditingId] = useState<number | null>(null)
   const primary = editingId === null ? 'primary' : 'secondary'
+  // wide screens always show an attempt beside the list; phones show the list until one is picked
+  const wide = useMedia('(min-width: 768px)')
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+  // a phone's Back returns focus to the attempt it left
+  const [returnId, setReturnId] = useState<number | null>(null)
 
   const close = (
     <SheetClose asChild>
@@ -127,6 +133,23 @@ function ProblemView({ id }: { id: number }) {
 
   const p = problem.data
   const runningHere = current?.problem.id === p.id
+  const list = attempts.data ?? []
+  const selected = list.find((a) => a.id === selectedId) ?? (wide ? list[0] : undefined)
+
+  function select(id: number) {
+    setSelectedId(id)
+    setEditingId(null)
+  }
+
+  const attemptView = selected && (
+    <AttemptView
+      // key: save and delete state belong to one attempt
+      key={selected.id}
+      attempt={selected}
+      editing={editingId === selected.id}
+      onEditingChange={(on) => setEditingId(on ? selected.id : null)}
+    />
+  )
 
   return (
     <>
@@ -182,36 +205,62 @@ function ProblemView({ id }: { id: number }) {
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto p-5">
-        <Summary attempts={attempts.data} bestScore={p.best_score} />
+      {!wide && selected ? (
+        // key: each attempt opens scrolled to the top
+        <div key={selected.id} className="flex-1 overflow-y-auto p-5">
+          <Button
+            variant="ghost"
+            autoFocus
+            onClick={() => {
+              setReturnId(selected.id)
+              setSelectedId(null)
+              setEditingId(null)
+            }}
+            className="-ml-3 mb-4"
+          >
+            <BackIcon />
+            Attempts
+          </Button>
+          {attemptView}
+        </div>
+      ) : (
+        <div className="flex-1 overflow-y-auto p-5 md:flex md:min-h-0 md:flex-col md:overflow-hidden md:pb-0">
+          <Summary attempts={attempts.data} bestScore={p.best_score} />
 
-        <Section
-          title="Attempts"
-          className={attempts.data?.length ? 'mt-10' : undefined}
-          action={!!attempts.data?.length && <CopyForLlm query={`problem=${p.id}`} />}
-        >
-          {attempts.isError ? (
-            <EmptyState
-              message={`Couldn't load attempts: ${attempts.error.message}`}
-              action={<Button onClick={() => attempts.refetch()}>Try again</Button>}
-            />
-          ) : attempts.data?.length === 0 ? (
-            <EmptyState message="No attempts yet. Start one and it shows up here once you log it." />
-          ) : (
-            <div className="border-t border-hairline">
-              {attempts.data?.map((attempt, index) => (
-                <AttemptRow
-                  key={attempt.id}
-                  attempt={attempt}
-                  defaultOpen={index === 0}
-                  editing={editingId === attempt.id}
-                  onEditingChange={(on) => setEditingId(on ? attempt.id : null)}
-                />
-              ))}
-            </div>
-          )}
-        </Section>
-      </div>
+          <Section
+            title="Attempts"
+            className={cn(list.length && 'mt-10 md:flex md:min-h-0 md:flex-1 md:flex-col')}
+            action={list.length > 0 && <CopyForLlm query={`problem=${p.id}`} />}
+          >
+            {attempts.isError ? (
+              <EmptyState
+                message={`Couldn't load attempts: ${attempts.error.message}`}
+                action={<Button onClick={() => attempts.refetch()}>Try again</Button>}
+              />
+            ) : attempts.data?.length === 0 ? (
+              <EmptyState message="No attempts yet. Start one and it shows up here once you log it." />
+            ) : (
+              list.length > 0 && (
+                <div className="border-t border-hairline md:-mx-5 md:grid md:min-h-0 md:flex-1 md:grid-cols-[15rem_minmax(0,1fr)]">
+                  <ul className="max-md:-mx-3 max-md:pt-2 md:overflow-y-auto md:border-r md:border-hairline md:p-2">
+                    {list.map((attempt) => (
+                      <li key={attempt.id}>
+                        <AttemptItem
+                          attempt={attempt}
+                          selected={wide && attempt.id === selected?.id}
+                          autoFocus={!wide && attempt.id === returnId}
+                          onSelect={() => select(attempt.id)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                  {wide && <div className="overflow-y-auto p-5 pb-10">{attemptView}</div>}
+                </div>
+              )
+            )}
+          </Section>
+        </div>
+      )}
     </>
   )
 }
@@ -229,20 +278,53 @@ function Summary({ attempts, bestScore }: { attempts?: Attempt[]; bestScore: num
   )
 }
 
-function AttemptRow({
+function AttemptItem({
   attempt,
-  defaultOpen,
+  selected,
+  autoFocus,
+  onSelect,
+}: {
+  attempt: Attempt
+  selected: boolean
+  autoFocus: boolean
+  onSelect: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-current={selected || undefined}
+      autoFocus={autoFocus}
+      onClick={onSelect}
+      className={cn(
+        'flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors duration-120 ease-out hover:bg-surface-1',
+        selected && 'bg-surface-2 hover:bg-surface-2',
+      )}
+    >
+      <span className="grid min-w-0 flex-1 grid-cols-[1fr_auto] gap-x-3 gap-y-0.5">
+        <span className="truncate text-body text-ink">{formatDateTime(attempt.started_at)}</span>
+        <span className="text-right text-body text-ink tabular-nums" aria-label={`Score ${attempt.score}`}>
+          {attempt.score}
+        </span>
+        <span className="truncate text-caption text-ink-subtle">{labelOf(OUTCOMES, attempt.outcome)}</span>
+        <span className="text-right text-caption text-ink-subtle tabular-nums">
+          {formatDuration(attempt.duration_sec ?? 0)}
+        </span>
+      </span>
+      <ChevronRightIcon className="shrink-0 text-ink-tertiary md:hidden" />
+    </button>
+  )
+}
+
+function AttemptView({
+  attempt,
   editing,
   onEditingChange: setEditing,
 }: {
   attempt: Attempt
-  defaultOpen: boolean
   editing: boolean
   onEditingChange: (editing: boolean) => void
 }) {
-  const [open, setOpen] = useState(defaultOpen)
   const [deleteOpen, setDeleteOpen] = useState(false)
-  const details = useId()
   const toast = useToast()
   const queryClient = useQueryClient()
   const { copy, copying } = useCopyForLlm()
@@ -267,46 +349,18 @@ function AttemptRow({
   })
 
   return (
-    <div className="border-b border-hairline">
-      <div className="-mx-3 flex items-center rounded-sm transition-colors duration-120 ease-out hover:bg-surface-1">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={details}
-          onClick={() => setOpen(!open)}
-          className="flex min-w-0 flex-1 items-center gap-x-3 gap-y-1 rounded-sm py-3 pl-3 text-left max-md:flex-wrap md:gap-x-6"
-        >
-          <span className="text-body text-ink max-md:w-full md:w-40">{formatDateTime(attempt.started_at)}</span>
-          <span className="text-body text-ink-muted md:w-36">{labelOf(OUTCOMES, attempt.outcome)}</span>
-          {attempt.confidence && (
-            <span className="text-body text-ink-subtle md:w-32">
-              <span className="text-ink-tertiary">Redo: </span>
-              {labelOf(CONFIDENCES, attempt.confidence)}
-            </span>
-          )}
-          <span className="text-body text-ink-subtle md:w-14">{formatDuration(attempt.duration_sec ?? 0)}</span>
-          <span className="ml-auto text-body text-ink" aria-label={`Score ${attempt.score}`}>
-            {attempt.score}
-          </span>
-          {/* phones drop it for room; the whole row toggles anyway */}
-          <span className={cn('text-ink-subtle transition-transform duration-180 ease-out max-md:hidden', open && 'rotate-180')}>
-            <ChevronDownIcon />
-          </span>
-        </button>
+    <article aria-label={`Attempt on ${formatDateTime(attempt.started_at)}`}>
+      <div className="flex items-center gap-3">
+        <h3 className="min-w-0 flex-1 text-section text-ink">{formatDateTime(attempt.started_at)}</h3>
         {/* not modal: Delete opens a dialog straight from the menu */}
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Attempt actions" className="mx-1 shrink-0">
+            <Button variant="ghost" size="icon" aria-label="Attempt actions" className="-mr-2 shrink-0">
               <MoreIcon />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuItem
-              onSelect={() => {
-                setOpen(true)
-                setEditing(true)
-              }}
-            >
+            <DropdownMenuItem disabled={editing} onSelect={() => setEditing(true)}>
               Edit
             </DropdownMenuItem>
             <DropdownMenuItem disabled={copying} onSelect={() => void copy(`attempt=${attempt.id}`)}>
@@ -320,32 +374,38 @@ function AttemptRow({
         </DropdownMenu>
       </div>
 
-      {open && (
-        <div id={details} className="pt-2 pb-8">
-          {editing ? (
-            <Panel className="max-w-3xl p-6">
-              <AttemptForm
-                initial={{
-                  startedAt: attempt.started_at,
-                  durationSec: attempt.duration_sec ?? 60,
-                  outcome: attempt.outcome,
-                  confidence: attempt.confidence,
-                  tripped: attempt.tripped,
-                  code: attempt.code,
-                  language: attempt.language,
-                  notesMd: attempt.notes_md,
-                }}
-                submitLabel={save.isPending ? 'Saving…' : 'Save changes'}
-                pending={save.isPending}
-                error={save.isError ? `Couldn't save: ${save.error.message}` : undefined}
-                onSubmit={(values) => save.mutate(values)}
-                onCancel={() => setEditing(false)}
-              />
-            </Panel>
-          ) : (
-            <AttemptDetails attempt={attempt} />
-          )}
+      {editing ? (
+        <div className="mt-6">
+          <AttemptForm
+            initial={{
+              startedAt: attempt.started_at,
+              durationSec: attempt.duration_sec ?? 60,
+              outcome: attempt.outcome,
+              confidence: attempt.confidence,
+              tripped: attempt.tripped,
+              code: attempt.code,
+              language: attempt.language,
+              notesMd: attempt.notes_md,
+            }}
+            submitLabel={save.isPending ? 'Saving…' : 'Save changes'}
+            pending={save.isPending}
+            error={save.isError ? `Couldn't save: ${save.error.message}` : undefined}
+            onSubmit={(values) => save.mutate(values)}
+            onCancel={() => setEditing(false)}
+          />
         </div>
+      ) : (
+        <>
+          <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 sm:flex sm:flex-wrap sm:gap-x-10">
+            <Fact value={labelOf(OUTCOMES, attempt.outcome)} label="Outcome" />
+            {attempt.confidence && <Fact value={labelOf(CONFIDENCES, attempt.confidence)} label="Solve again" />}
+            <Fact value={formatDuration(attempt.duration_sec ?? 0)} label="Time" />
+            <Fact value={attempt.score ?? '—'} label="Score" />
+          </div>
+          <div className="mt-8">
+            <AttemptDetails attempt={attempt} />
+          </div>
+        </>
       )}
 
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
@@ -364,6 +424,16 @@ function AttemptRow({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </article>
+  )
+}
+
+/** A small stat: the value over its label. */
+function Fact({ value, label }: { value: string | number; label: string }) {
+  return (
+    <div>
+      <div className="text-body text-ink">{value}</div>
+      <div className="mt-0.5 text-caption text-ink-subtle">{label}</div>
     </div>
   )
 }

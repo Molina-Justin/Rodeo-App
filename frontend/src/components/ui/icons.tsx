@@ -7,6 +7,8 @@ export {
   Bold as BoldIcon,
   Check as CheckIcon,
   ChevronDown as ChevronDownIcon,
+  ChevronLeft as BackIcon,
+  ChevronRight as ChevronRightIcon,
   Code as CodeIcon,
   Ellipsis as MoreIcon,
   Columns3 as ColumnsIcon,
