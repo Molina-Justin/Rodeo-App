@@ -11,7 +11,6 @@ import { Chips } from './ui/chips'
 import { Field } from './ui/field'
 import { PlusIcon } from './ui/icons'
 import { Input } from './ui/input'
-import { Textarea } from './ui/textarea'
 import { Segmented } from './ui/segmented'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
 
@@ -25,7 +24,6 @@ type Initial = {
   outcome?: Outcome | null
   confidence?: Confidence | null
   tripped?: Trip[]
-  note?: string | null
   code?: string | null
   language?: string | null
   notesMd?: string | null
@@ -40,7 +38,6 @@ type Draft = {
   outcome?: Outcome
   confidence?: Confidence
   tripped: Trip[] | null
-  note: string
   code: string
   language: string
   notes: string
@@ -82,18 +79,17 @@ export function AttemptForm({
   const [confidence, setConfidence] = useState(draft.confidence ?? initial.confidence ?? undefined)
   // null: not answered yet; []: Nothing
   const [tripped, setTripped] = useState<Trip[] | null>(draft.tripped ?? initial.tripped ?? null)
-  const [note, setNote] = useState(draft.note ?? initial.note ?? '')
-  // the note hides behind a link until it's wanted
-  const [noteOpen, setNoteOpen] = useState(!!note)
   const [code, setCode] = useState(draft.code ?? initial.code ?? '')
   const [language, setLanguage] = useState(draft.language ?? initial.language ?? readStorage('rodeo.language') ?? 'python')
   const [notes, setNotes] = useState(draft.notes ?? initial.notesMd ?? '')
+  // the one note area hides behind a link until it's wanted
+  const [notesOpen, setNotesOpen] = useState(!!notes)
   const [submitted, setSubmitted] = useState(false)
 
   useEffect(() => {
     if (draftKey)
-      writeStorage(draftKey, JSON.stringify({ startedAt, minutes, outcome, confidence, tripped, note, code, language, notes }))
-  }, [draftKey, startedAt, minutes, outcome, confidence, tripped, note, code, language, notes])
+      writeStorage(draftKey, JSON.stringify({ startedAt, minutes, outcome, confidence, tripped, code, language, notes }))
+  }, [draftKey, startedAt, minutes, outcome, confidence, tripped, code, language, notes])
 
   const errors = {
     minutes: minutes !== null && !(Number(minutes) >= 1) ? 'Enter at least 1 minute.' : undefined,
@@ -123,7 +119,6 @@ export function AttemptForm({
       outcome,
       confidence,
       tripped,
-      note: note.trim() || null,
       code: code.trim() ? code : null,
       language: code.trim() ? language : null,
       notes_md: notes.trim() || null,
@@ -182,20 +177,18 @@ export function AttemptForm({
             />
           )}
         </Field>
-        {noteOpen ? (
-          <Field label="Note" hint="Optional.">
-            {(props) => (
-              <Textarea
-                {...props}
-                autoFocus={!note}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Shrinking the window when a character repeats"
-              />
-            )}
-          </Field>
+        {notesOpen ? (
+          <section className="grid gap-1.5">
+            <h2 className="text-label text-ink-muted">Notes</h2>
+            <NotesEditor
+              initialValue={draft.notes ?? initial.notesMd ?? ''}
+              onChange={setNotes}
+              label="Notes"
+              autofocus={!notes}
+            />
+          </section>
         ) : (
-          <Button variant="ghost" onClick={() => setNoteOpen(true)} className="-ml-3 justify-self-start">
+          <Button variant="ghost" onClick={() => setNotesOpen(true)} className="-ml-3 justify-self-start">
             <PlusIcon />
             Add a note
           </Button>
@@ -227,11 +220,6 @@ export function AttemptForm({
           </div>
         </div>
         <CodeEditor initialValue={draft.code ?? initial.code ?? ''} onChange={setCode} language={language} label="Code" />
-      </section>
-
-      <section className="grid gap-1.5">
-        <h2 className="text-label text-ink-muted">Notes</h2>
-        <NotesEditor initialValue={draft.notes ?? initial.notesMd ?? ''} onChange={setNotes} label="Notes" />
       </section>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

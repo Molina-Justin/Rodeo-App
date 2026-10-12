@@ -73,7 +73,6 @@ class AttemptOut(BaseModel):
     outcome: Outcome | None
     confidence: Confidence | None
     tripped: list[Trip]
-    note: str | None
     code: str | None
     language: str | None
     notes_md: str | None
@@ -95,7 +94,6 @@ class AttemptLog(BaseModel):
     outcome: Outcome
     confidence: Confidence
     tripped: Trips  # [] when nothing did
-    note: str | None = None
     code: str | None = None
     language: str | None = None
     notes_md: str | None = None
@@ -107,14 +105,13 @@ class AttemptUpdate(BaseModel):
     outcome: Outcome | None = None
     confidence: Confidence | None = None
     tripped: Trips | None = None
-    note: str | None = None
     code: str | None = None
     language: str | None = None
     notes_md: str | None = None
 
     @model_validator(mode="after")
     def _answers_stay_set(self):
-        # the score needs these; only the note, code and notes can be cleared
+        # the score needs these; only code and notes can be cleared
         for name in ("started_at", "duration_sec", "outcome", "confidence", "tripped"):
             if name in self.model_fields_set and getattr(self, name) is None:
                 raise ValueError(f"{name} can't be empty")

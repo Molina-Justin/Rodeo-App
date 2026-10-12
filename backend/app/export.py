@@ -104,8 +104,6 @@ def _attempt(attempt: Attempt, number: int) -> list[str]:
     ]
     if attempt.tripped:
         lines.append(f"Tripped up by: {', '.join(TRIP[t] for t in attempt.tripped)}")
-    if attempt.note:
-        lines.append(f"Note: {attempt.note.strip()}")
     if attempt.code and attempt.code.strip():
         fence = _fence(attempt.code)
         lines += ["", f"{fence}{attempt.language or ''}", attempt.code.rstrip(), fence]

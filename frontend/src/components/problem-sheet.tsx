@@ -331,7 +331,6 @@ function AttemptRow({
                   outcome: attempt.outcome,
                   confidence: attempt.confidence,
                   tripped: attempt.tripped,
-                  note: attempt.note,
                   code: attempt.code,
                   language: attempt.language,
                   notesMd: attempt.notes_md,
@@ -370,23 +369,18 @@ function AttemptRow({
 }
 
 function AttemptDetails({ attempt }: { attempt: Attempt }) {
-  if (!attempt.tripped.length && !attempt.note && !attempt.code && !attempt.recordings.length && !attempt.notes_md)
+  if (!attempt.tripped.length && !attempt.code && !attempt.recordings.length && !attempt.notes_md)
     return <p className="text-body text-ink-subtle">No notes, code or recording for this attempt.</p>
   return (
     <div className="grid gap-6">
-      {(attempt.tripped.length > 0 || attempt.note) && (
+      {attempt.tripped.length > 0 && (
         <div>
           <h3 className="text-label text-ink-muted">What tripped you up</h3>
-          {attempt.tripped.length > 0 && (
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {attempt.tripped.map((trip) => (
-                <Badge key={trip}>{labelOf(TRIPS, trip)}</Badge>
-              ))}
-            </div>
-          )}
-          {attempt.note && (
-            <p className="mt-1.5 max-w-[68ch] text-prose whitespace-pre-wrap text-ink-muted">{attempt.note}</p>
-          )}
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {attempt.tripped.map((trip) => (
+              <Badge key={trip}>{labelOf(TRIPS, trip)}</Badge>
+            ))}
+          </div>
         </div>
       )}
 

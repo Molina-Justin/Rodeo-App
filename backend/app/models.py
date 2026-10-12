@@ -144,7 +144,6 @@ class Attempt(Base):
     outcome: Mapped[Outcome | None] = mapped_column(_enum(Outcome))
     confidence: Mapped[Confidence | None] = mapped_column(_enum(Confidence))
     tripped: Mapped[list[Trip]] = mapped_column(JSON, default=list, server_default="[]")
-    note: Mapped[str | None] = mapped_column(Text)
     code: Mapped[str | None] = mapped_column(Text)
     language: Mapped[str | None]
     notes_md: Mapped[str | None] = mapped_column(Text)

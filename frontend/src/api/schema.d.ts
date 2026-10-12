@@ -338,8 +338,6 @@ export interface components {
             confidence: components["schemas"]["Confidence"];
             /** Tripped */
             tripped: components["schemas"]["Trip"][];
-            /** Note */
-            note?: string | null;
             /** Code */
             code?: string | null;
             /** Language */
@@ -366,8 +364,6 @@ export interface components {
             confidence: components["schemas"]["Confidence"] | null;
             /** Tripped */
             tripped: components["schemas"]["Trip"][];
-            /** Note */
-            note: string | null;
             /** Code */
             code: string | null;
             /** Language */
@@ -399,8 +395,6 @@ export interface components {
             confidence?: components["schemas"]["Confidence"] | null;
             /** Tripped */
             tripped?: components["schemas"]["Trip"][] | null;
-            /** Note */
-            note?: string | null;
             /** Code */
             code?: string | null;
             /** Language */

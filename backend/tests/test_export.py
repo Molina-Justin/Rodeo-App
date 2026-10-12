@@ -61,7 +61,6 @@ def seeded():
         first.code = 'fence = "```"\n'
         first.language = "python"
         first.tripped = [Trip.approach, Trip.edge_cases]
-        first.note = "hash map lookups"
         first.notes_md = "- **Idea:** store complements"
         first.recordings = [
             Recording(
@@ -134,7 +133,6 @@ Categories: Arrays & Hashing · Acceptance: 58.0%
 ### Attempt 1 — 2026-10-01, 18m 40s
 Outcome: solved with a hint · Could redo cold: probably · Score: 71
 Tripped up by: the approach, edge cases
-Note: hash map lookups
 
 ````python
 fence = "```"

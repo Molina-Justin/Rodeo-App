@@ -12,15 +12,18 @@ export function NotesEditor({
   initialValue,
   onChange,
   label,
+  autofocus = false,
 }: {
   initialValue: string
   onChange: (markdown: string) => void
   label: string
+  autofocus?: boolean
 }) {
   const editor = useEditor({
     extensions,
     content: initialValue,
     contentType: 'markdown',
+    autofocus,
     editorProps: {
       attributes: { class: 'notes min-h-40 px-3 py-2.5 outline-none', 'aria-label': label, 'aria-multiline': 'true' },
     },
