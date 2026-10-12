@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { useId, type ComponentProps, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { cx } from '../../lib/cx'
 import { control } from './styles'
 
@@ -37,7 +37,7 @@ export function Field({
   )
 }
 
-export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+export function Input({ className, ...props }: ComponentProps<'input'>) {
   return <input className={cx(control, 'h-8 px-2.5 max-md:h-10', className)} {...props} />
 }
 

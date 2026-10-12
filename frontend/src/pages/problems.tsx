@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useStartAttempt } from '../api/attempts'
 import { api, type Schemas } from '../api/client'
@@ -14,6 +14,7 @@ import { MenuButton, type MenuOption, type MenuSection } from '../components/ui/
 import { Table, Td, Th, Tr } from '../components/ui/table'
 import { useToast } from '../components/ui/use-toast'
 import { cx } from '../lib/cx'
+import { useShortcut } from '../lib/shortcut'
 import { readStorage, writeStorage } from '../lib/storage'
 
 const PAGE_SIZE = 50
@@ -185,6 +186,8 @@ export default function Problems() {
 
   // search box updates the URL after a short pause so typing stays smooth
   const [search, setSearch] = useState(params.get('q') ?? '')
+  const searchRef = useRef<HTMLInputElement>(null)
+  useShortcut('/', () => searchRef.current?.focus())
   useEffect(() => {
     const timeout = setTimeout(() => {
       if (search.trim() !== (params.get('q') ?? '')) update('q', search.trim() || null)
@@ -251,8 +254,11 @@ export default function Problems() {
           {/* below lg: search on its own row, dropdowns share the next one evenly */}
           <div className="mb-4 flex flex-col gap-2 lg:flex-row lg:justify-between">
             <Input
+              ref={searchRef}
               type="search"
               aria-label="Search problems"
+              aria-keyshortcuts="/"
+              title="Search (/)"
               placeholder="Search by title or number"
               value={search}
               onChange={(event) => setSearch(event.target.value)}

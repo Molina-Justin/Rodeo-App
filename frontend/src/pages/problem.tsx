@@ -19,6 +19,7 @@ import { Stat } from '../components/ui/stat'
 import { useToast } from '../components/ui/use-toast'
 import { FEELS, HELPS, RESULTS, labelOf } from '../lib/answers'
 import { LANGUAGES } from '../components/editors/languages'
+import { useShortcut } from '../lib/shortcut'
 import { formatDate, formatDateTime, formatDuration } from '../lib/time'
 
 export default function ProblemPage() {
@@ -38,6 +39,11 @@ export default function ProblemPage() {
   })
   const current = useCurrentAttempt().data
   const startAttempt = useStartAttempt()
+  const loaded = problem.data
+  useShortcut(
+    's',
+    !!loaded && current?.problem.id !== loaded.id && !startAttempt.isPending && (() => startAttempt.start(loaded)),
+  )
 
   if (problem.isPending) return <Page title="Problem">{null}</Page>
   if (problem.isError)
@@ -79,7 +85,13 @@ export default function ProblemPage() {
               <Link to="/attempt">Continue attempt</Link>
             </Button>
           ) : (
-            <Button variant="primary" disabled={startAttempt.isPending} onClick={() => startAttempt.start(p)}>
+            <Button
+              variant="primary"
+              disabled={startAttempt.isPending}
+              onClick={() => startAttempt.start(p)}
+              aria-keyshortcuts="S"
+              title="Start attempt (S)"
+            >
               Start attempt
             </Button>
           )}

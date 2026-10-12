@@ -13,6 +13,7 @@ import { useToast } from '../components/ui/use-toast'
 import { MicIcon } from '../components/ui/icons'
 import { cx } from '../lib/cx'
 import { startRecording, stopRecording, useRecorder } from '../lib/recorder'
+import { useShortcut } from '../lib/shortcut'
 import { formatClock, useNow } from '../lib/time'
 
 export default function AttemptPage() {
@@ -50,6 +51,11 @@ function RunningAttempt({ attempt }: { attempt: Attempt }) {
   const now = useNow()
   const elapsed = ((finishedAt ?? now) - Date.parse(attempt.started_at)) / 1000
   const [discardOpen, setDiscardOpen] = useState(false)
+  const finish = () => {
+    setFinishedAt(attempt.id, Date.now())
+    void stopRecording()
+  }
+  useShortcut('f', !finishedAt && finish)
   const navigate = useNavigate()
   const toast = useToast()
   const queryClient = useQueryClient()
@@ -112,13 +118,7 @@ function RunningAttempt({ attempt }: { attempt: Attempt }) {
               Resume timer
             </Button>
           ) : (
-            <Button
-              variant="primary"
-              onClick={() => {
-                setFinishedAt(attempt.id, Date.now())
-                void stopRecording()
-              }}
-            >
+            <Button variant="primary" onClick={finish} aria-keyshortcuts="F" title="Finish attempt (F)">
               Finish attempt
             </Button>
           )}
