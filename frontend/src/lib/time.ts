@@ -28,6 +28,12 @@ export function toLocalInput(iso: string) {
 export const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
 
+/** A calendar date with no time zone, "2026-10-05" -> "Oct 5" */
+export function formatDay(day: string) {
+  const [y, m, d] = day.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString([], { month: 'short', day: 'numeric' })
+}
+
 /** "Oct 11, 2026, 7:56 AM" */
 export const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })

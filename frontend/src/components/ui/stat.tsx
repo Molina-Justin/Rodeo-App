@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-export function Stat({ value, label }: { value: ReactNode; label: string }) {
+export function Stat({ value, label }: { value: ReactNode; label: ReactNode }) {
   return (
     <div>
       <div className="text-stat text-ink">{value}</div>
