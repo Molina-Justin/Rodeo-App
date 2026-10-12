@@ -134,11 +134,18 @@ Built on **shadcn/ui** in `frontend/src/components/ui/`: Radix primitives, Tailw
 - **Problem catalog** — count and last sync in `body` `ink-subtle`, Sync from LeetCode on the section's right; while syncing the button shows a spinner. The Problems page keeps Sync only in its empty state.
 - **Notes editor** — Tiptap on `surface-1` with a 28px icon toolbar (bold, italic, inline code · bulleted, numbered list, code block); active tool lifts to `surface-3`. Stores markdown. The `.notes` class styles both editing and read-only rendering. Read-only notes sit in the same frame as read-only code: `surface-1`, `hairline` border, 8px radius.
 
-### Topics (signature)
+### Dashboard
 
-Above it, the dashboard's totals as one progress line (672px max): "99 solved" in `section` with "240 attempts · 5-day streak" in `caption` `ink-subtle` on the right, a 3px bar split by difficulty (each solved count's share in its difficulty color, 2px gaps), then each difficulty's signal bars, count in `label` `ink` and name in `caption`.
+Top to bottom, 20px apart. Each block is a `panel` (no padding of its own) with its heading in `body` medium `ink` and, on the right, a `caption` `ink-subtle` note or its control. Before any attempt: the empty state, then Topics.
 
-Dashboard hero: the 18 categories in two views, tabbed right of the "Topics" heading: Map and Grid. The Map shows from 1280px; below that the Grid shows alone, without tabs.
+- **Headline** — one panel split by hairlines into four, two by two below 1024px. Each: label in `caption` `ink-subtle`, number in `stat`, a note in `caption` beneath. Problems solved: "+10 in 30 days" (newly solved, the number in `easy`), a 3px bar split by difficulty (2px gaps), then "33 easy · 50 medium · 16 hard". Readiness: the started topics' average score with its 26-week sparkline, then its rating badge and the change over 8 weeks. Attempts this week: a weekly sparkline, then last week and the total. Streak: "5 days", then practice days in 26 weeks. Sparklines hide on phones.
+- **Activity and Up next** — side by side from 1280px (1.75 : 1), stacked below. Activity: attempts per day as 16px squares (4px gaps, 3px radius), a column per week with Monday on top, 26 weeks (13 on phones). An empty day is `hairline`; 1, 2 and 3+ attempts mix in `primary` at 35, 60 and 85%. Month names above, Mon / Wed / Fri on the left, the total and a Less–More legend beneath; each day's count is its tooltip. Up next: the 5 problems whose latest attempt said "Not yet" to solving it again, longest waiting first: solve-status icon, LeetCode number in `ink-subtle`, title (opens the problem sheet), date, and a secondary Redo that starts an attempt.
+- **What trips you up and Time to solve** — side by side from 1280px, stacked below, both over the last 30 days. Tripped: each tag with a 6px bar (`primary` at 45% on a `hairline` track, scaled to the most-picked tag) and its count, most first; before any tags, one line saying how they get there. Time to solve: each difficulty's median over a 6px bar whose midpoint tick (`ink-tertiary`) is the target (15 / 25 / 40 minutes), `easy` at or under it and `medium` over, with "14m / 15m" on the right; beside the taller Tripped list its rows spread to fill the panel.
+- **Topics** — full width, Table and Map tabbed on the right. The Map shows from 1280px; below that the Table shows alone, without tabs.
+
+**Table.** Weakest first, unstarted last: topic (links to the category, one line from 768px), rating badge (8px swatch and name), score bar and score, the last 8 weeks as a sparkline (from 1280px), Change over them (`easy` up, `hard` down, `ink-subtle` 0; blank when the topic is newer), solved count. Phones keep topic, score and change.
+
+**Sparkline.** A 1.5px `primary` line ending in a 2.5px dot, no axes; Headline sparklines add the 28% gradient. Scores sit on a 0–100 scale.
 
 **Map.** The categories as a dependency graph (NeetCode roadmap shape, Arrays & Hashing at the root), capped at 1152px and centred so edges stay short.
 
@@ -146,20 +153,17 @@ Dashboard hero: the 18 categories in two views, tabbed right of the "Topics" hea
 - Layout: hand-placed roadmap grid (4.5 columns, nodes at half-column steps); edges come from each category's parents.
 - Edges: 1px `hairline-strong`, orthogonal routing, turning in the channel just above the child.
 - Hover or focus: node lifts to `surface-2`, its path to the root brightens to `ink-subtle`. Click opens the category.
-- A rating legend (8px swatches, `caption` `ink-subtle`) sits left of the tabs for Map and Grid.
+- A rating legend (8px swatches, `caption` `ink-subtle`) sits left of the tabs; the Table shows "Weakest first" there instead.
 - No icons, no gradients, no glow.
-
-**Grid.** Roadmap order in two columns from 768px (one on phones), hairline rows: the ramp's left edge, name and rating, then the node's score bar, solved count and score.
 
 ### Charts
 
 Recharts, styled from tokens.
-- Area charts: a 2px smoothed line over a gradient fading to transparent, from 28% (one series) or 10% (overlapping series). No dots; the hovered week gets a 3.5px dot ringed in `frame`. `primary` for the main series; time to solve uses the difficulty colors, as a 4-week rolling median so one slow solve doesn't spike it. No bars, no pies, no 3D.
+- Area charts: a 2px smoothed line over a gradient fading to transparent, from 28% (one series) or 10% (overlapping series). No dots; the hovered week gets a 3.5px dot ringed in `frame`. `primary` for the main series. No bars, no pies, no 3D.
 - Score axes tick at the rating thresholds (0, 40, 65, 85, 100).
 - Horizontal gridlines only, `hairline`. Axis text `caption` `ink-tertiary`.
 - Label series at the line end instead of a legend when ≤3 series.
 - Tooltip uses the dialog surface.
-- **What trips you up** — under the charts, full width: each tag with a 6px bar (`primary` at 45% on a `surface-2` track, scaled to the most-picked tag) and its count, most first, over the last 30 days. Before any tags, one line saying how they get there.
 
 ## 5. Layout principles
 
@@ -179,7 +183,7 @@ Recharts, styled from tokens.
 - Content floats in the **frame**: `frame` surface, `hairline` border, 12px radius, inset 8px from the window, and it scrolls on its own (a new page starts at its top). Below 768px it is full-bleed.
 - Content spans the frame's full width; only reading text (68ch), forms (768px) and dialogs keep a measure.
 - Content padding 32px desktop, 16px mobile; left-aligned.
-- **Group with hairlines and whitespace first.** A `panel` only for a distinct object (attempt form, editor, transcript, dialog). Never grids of identical cards.
+- **Group with hairlines and whitespace first.** A `panel` only for a distinct object (attempt form, editor, transcript, dialog, a dashboard block). Never grids of identical cards.
 - Forms: label above field, 16px between fields, 32px between groups.
 
 ## 6. Depth & elevation
@@ -215,10 +219,11 @@ Shadow only on dialogs and popovers. Lifted panels get a 1px top inner highlight
 | Width | Change |
 |---|---|
 | ≥1280 | default |
-| 1280 | topic Map tab below this hides; Grid takes over |
-| 1024 | chart grid 2-up → 1-up; stat rows become a 3-column grid |
+| 1280 | topic Map tab below this hides; the Table takes over; dashboard blocks stack; topic sparklines hide |
+| 1024 | dashboard headline 4-up → 2×2; stat rows become a 3-column grid |
 | 1024 | sidebar starts as the icon rail unless you expanded it |
-| 768 | sidebar becomes the title row's menu; tables drop low-priority columns (acceptance, categories); topics drop to the Grid alone |
+| 768 | sidebar becomes the title row's menu; tables drop low-priority columns (acceptance, categories) |
+| 640 | activity shows 13 weeks; the topic table keeps topic, score and change |
 | 375 | single column |
 
 Touch targets ≥40px below 768px. Motion: 120ms hover/press, 180ms open/close, ease-out; respect `prefers-reduced-motion`.
