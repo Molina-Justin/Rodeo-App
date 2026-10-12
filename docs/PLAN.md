@@ -214,6 +214,24 @@ Rules and docs only.
 
 **Done when:** fresh clone → `make setup && make dev` works from README alone.
 
+### 19 · ui-foundations
+- Floating content frame (lighter `frame` surface, hairline, 12px radius) beside a canvas sidebar with icons; mobile stays full-bleed
+- One page header and one `Section` (heading + optional action) so every page shares spacing
+- "Record audio" becomes a toggle button beside Start attempt; native date and checkbox controls match the tokens
+
+**Done when:** every page sits in the frame with the same header and section rhythm at 375 / 768 / 1280.
+
+### 20 · ui-data-views
+- Tables: 44px single-line rows, quiet empty cells, categories that fit
+- Stat rows; problem page attempts list without repeated detail; attempt form in a panel with even field rhythm; one primary action per view while editing
+
+**Done when:** problems, problem and category pages read cleanly with demo data and with none.
+
+### 21 · ui-dashboard
+- Topic map legibility (bars, legend), consistent chart sizes and axes, full responsive pass
+
+**Done when:** dashboard looks right with no data, a little and a lot.
+
 ---
 
 ## Decisions
