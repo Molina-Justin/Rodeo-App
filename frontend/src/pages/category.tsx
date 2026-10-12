@@ -8,6 +8,7 @@ import { Page } from '../components/layout/page'
 import { Section } from '../components/layout/section'
 import { Button } from '../components/ui/button'
 import { DifficultyBars, DifficultyTag } from '../components/ui/difficulty-tag'
+import { SolveStatus } from '../components/ui/solve-status'
 import { EmptyState } from '../components/ui/empty-state'
 import { Stat } from '../components/ui/stat'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table'
@@ -102,6 +103,9 @@ export default function CategoryPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead className="w-8">
+                      <span className="sr-only">Status</span>
+                    </TableHead>
                     <TableHead>Title</TableHead>
                     <TableHead className="w-28 max-md:w-auto">Difficulty</TableHead>
                     <TableHead className="w-24 text-right max-md:hidden">Attempts</TableHead>
@@ -112,6 +116,7 @@ export default function CategoryPage() {
                 <TableBody>
                   {problems.data.items.map((p) => (
                     <TableRow key={p.id} interactive>
+                      <TableCell>{p.best_outcome && <SolveStatus outcome={p.best_outcome} />}</TableCell>
                       <TableCell>
                         <ProblemLink problemId={p.id} className="text-ink after:absolute after:inset-0">
                           {p.title}

@@ -6,7 +6,7 @@ from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import selectinload
 
 from app.db import DbSession
-from app.models import Attempt, AttemptStatus, Difficulty, Problem, Tag
+from app.models import Attempt, AttemptStatus, Difficulty, Outcome, Problem, Tag
 from app.problems import categories_for, in_category, load_categories
 from app.schemas import CatalogOut, CategoryRef, ProblemCreate, ProblemOut, ProblemPage
 from app.sync import LeetCodeUnavailable, sync_problems
@@ -19,6 +19,8 @@ stats = (
         func.count().label("attempt_count"),
         func.max(Attempt.score).label("best_score"),
         func.max(Attempt.started_at).label("last_attempt_at"),
+        # Outcome lists the best result first, so the lowest index is the best one
+        func.min(case({o: i for i, o in enumerate(Outcome)}, value=Attempt.outcome)).label("best"),
     )
     .where(Attempt.status == AttemptStatus.logged)
     .group_by(Attempt.problem_id)
@@ -38,14 +40,20 @@ SORTS = {
 
 def _select():
     return (
-        select(Problem, stats.c.attempt_count, stats.c.best_score, stats.c.last_attempt_at)
+        select(
+            Problem,
+            stats.c.attempt_count,
+            stats.c.best_score,
+            stats.c.last_attempt_at,
+            stats.c.best,
+        )
         .outerjoin(stats, stats.c.problem_id == Problem.id)
         .options(selectinload(Problem.tags))
     )
 
 
 def _out(row, categories) -> ProblemOut:
-    problem, attempt_count, best_score, last_attempt_at = row
+    problem, attempt_count, best_score, last_attempt_at, best = row
     return ProblemOut(
         id=problem.id,
         leetcode_id=problem.leetcode_id,
@@ -63,6 +71,7 @@ def _out(row, categories) -> ProblemOut:
         attempt_count=attempt_count or 0,
         best_score=best_score,
         last_attempt_at=last_attempt_at,
+        best_outcome=None if best is None else list(Outcome)[best],
     )
 
 

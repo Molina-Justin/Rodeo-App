@@ -526,6 +526,7 @@ export interface components {
             best_score: number | null;
             /** Last Attempt At */
             last_attempt_at: string | null;
+            best_outcome: components["schemas"]["Outcome"] | null;
         };
         /** ProblemPage */
         ProblemPage: {

@@ -6,6 +6,7 @@ import { api, type Schemas } from '../api/client'
 import { Page } from '../components/layout/page'
 import { Button } from '../components/ui/button'
 import { DifficultyBars, DifficultyTag } from '../components/ui/difficulty-tag'
+import { SolveStatus } from '../components/ui/solve-status'
 import { EmptyState } from '../components/ui/empty-state'
 import { Input } from '../components/ui/input'
 import { ArrowDownIcon, ArrowUpIcon, ColumnsIcon, FilterIcon, SortIcon } from '../components/ui/icons'
@@ -48,7 +49,7 @@ type Problem = Schemas['ProblemOut']
 type Column = {
   key: string
   label: string
-  header?: string
+  header?: ReactNode
   /** on both th and td: width, alignment, responsive hiding */
   className?: string
   cellClassName?: string
@@ -65,6 +66,14 @@ const columns: Column[] = [
     cellClassName: 'text-ink-subtle',
     bar: 'w-6',
     cell: (p) => p.leetcode_id,
+  },
+  {
+    key: 'status',
+    label: 'Status',
+    header: <span className="sr-only">Status</span>,
+    className: 'w-8',
+    bar: 'w-4',
+    cell: (p) => p.best_outcome && <SolveStatus outcome={p.best_outcome} />,
   },
   {
     key: 'title',

@@ -27,6 +27,7 @@ class ProblemOut(BaseModel):
     attempt_count: int
     best_score: int | None
     last_attempt_at: datetime | None
+    best_outcome: Outcome | None
 
 
 class ProblemPage(BaseModel):
