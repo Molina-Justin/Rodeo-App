@@ -5,6 +5,7 @@ import { useStats } from '../api/stats'
 import { WeeklyLines } from '../components/charts'
 import { CopyForLlm } from '../components/copy-for-llm'
 import { Page } from '../components/layout/page'
+import { Section } from '../components/layout/section'
 import { Button } from '../components/ui/button'
 import { DifficultyDot, DifficultyTag } from '../components/ui/difficulty-tag'
 import { EmptyState } from '../components/ui/empty-state'
@@ -73,8 +74,7 @@ export default function CategoryPage() {
         </div>
 
         {category.score != null && (
-          <section>
-            <h2 className="mb-5 text-section text-ink">Score trend</h2>
+          <Section title="Score trend">
             <WeeklyLines
               data={stats.data.weeks.map((w, i) => ({ week: formatDay(w.start), score: category.trend[i] }))}
               series={[{ key: 'score', name: 'Score', color: 'var(--color-primary)' }]}
@@ -82,14 +82,13 @@ export default function CategoryPage() {
               domain={[0, 100]}
               ticks={SCORE_TICKS}
             />
-          </section>
+          </Section>
         )}
 
-        <section>
-          <div className="mb-3 flex min-h-8 items-center justify-between gap-4">
-            <h2 className="text-section text-ink">Your problems</h2>
-            {!!problems.data?.items.length && <CopyForLlm query={`category=${encodeURIComponent(slug)}`} />}
-          </div>
+        <Section
+          title="Your problems"
+          action={!!problems.data?.items.length && <CopyForLlm query={`category=${encodeURIComponent(slug)}`} />}
+        >
           {problems.isError ? (
             <EmptyState
               message={`Couldn't load your problems: ${problems.error.message}`}
@@ -131,7 +130,7 @@ export default function CategoryPage() {
               </Table>
             )
           )}
-        </section>
+        </Section>
       </div>
     </Page>
   )

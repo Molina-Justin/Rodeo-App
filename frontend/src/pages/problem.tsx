@@ -8,6 +8,7 @@ import { CopyForLlm } from '../components/copy-for-llm'
 import { CodeEditor } from '../components/editors/code-editor'
 import { NotesView } from '../components/editors/notes-editor'
 import { Page } from '../components/layout/page'
+import { Section } from '../components/layout/section'
 import { RecordToggle } from '../components/record-toggle'
 import { Button } from '../components/ui/button'
 import { Dialog } from '../components/ui/dialog'
@@ -114,11 +115,11 @@ export default function ProblemPage() {
 
       <Summary attempts={attempts.data} bestScore={p.best_score} />
 
-      <section className="mt-10">
-        <div className="flex min-h-8 items-center justify-between gap-4">
-          <h2 className="text-section text-ink">Attempts</h2>
-          {!!attempts.data?.length && <CopyForLlm query={`problem=${p.id}`} />}
-        </div>
+      <Section
+        title="Attempts"
+        className="mt-12"
+        action={!!attempts.data?.length && <CopyForLlm query={`problem=${p.id}`} />}
+      >
         {attempts.isError ? (
           <EmptyState
             message={`Couldn't load attempts: ${attempts.error.message}`}
@@ -127,13 +128,13 @@ export default function ProblemPage() {
         ) : attempts.data?.length === 0 ? (
           <EmptyState message="No attempts yet. Start one and it shows up here once you log it." />
         ) : (
-          <div className="mt-3 border-t border-hairline">
+          <div className="border-t border-hairline">
             {attempts.data?.map((attempt, index) => (
               <AttemptRow key={attempt.id} attempt={attempt} defaultOpen={index === 0} />
             ))}
           </div>
         )}
-      </section>
+      </Section>
     </Page>
   )
 }

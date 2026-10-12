@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { type Stats, useStats } from '../api/stats'
 import { type Series, type WeekRow, WeeklyBars, WeeklyLines } from '../components/charts'
 import { Page } from '../components/layout/page'
+import { Section } from '../components/layout/section'
 import { RatingLegend, TopicMap } from '../components/topic-map'
 import { Button } from '../components/ui/button'
 import { DifficultyDot } from '../components/ui/difficulty-tag'
@@ -47,13 +48,9 @@ function Overview({ stats }: { stats: Stats }) {
           }
         />
       )}
-      <section>
-        <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-          <h2 className="text-section text-ink">Topics</h2>
-          <RatingLegend />
-        </div>
+      <Section title="Topics" action={<RatingLegend />}>
         <TopicMap categories={stats.categories} />
-      </section>
+      </Section>
       {started && <Charts stats={stats} />}
     </div>
   )
@@ -96,22 +93,21 @@ function Charts({ stats }: { stats: Stats }) {
 
   return (
     <div className="grid gap-12 lg:grid-cols-2">
-      <section>
-        <h2 className="mb-5 text-section text-ink">Attempts per week</h2>
+      <Section title="Attempts per week">
         <WeeklyBars
           data={rows}
           series={{ key: 'attempts', name: 'Attempts', color: 'color-mix(in srgb, var(--color-primary) 55%, transparent)' }}
           format={String}
         />
-      </section>
-      <section>
-        <h2 className="mb-5 text-section text-ink">Time to solve</h2>
+      </Section>
+      <Section title="Time to solve">
         <WeeklyLines data={rows} series={SOLVE_SERIES} format={(m) => `${m}m`} />
-      </section>
+      </Section>
       {category && (
-        <section className="lg:col-span-2">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            <h2 className="text-section text-ink">Score trend</h2>
+        <Section
+          title="Score trend"
+          className="lg:col-span-2"
+          action={
             <div className="w-60 max-md:w-full">
               <Select
                 aria-label="Category"
@@ -120,7 +116,8 @@ function Charts({ stats }: { stats: Stats }) {
                 onValueChange={setSlug}
               />
             </div>
-          </div>
+          }
+        >
           <WeeklyLines
             data={rows}
             series={[{ key: 'score', name: 'Score', color: 'var(--color-primary)' }]}
@@ -128,7 +125,7 @@ function Charts({ stats }: { stats: Stats }) {
             domain={[0, 100]}
             ticks={SCORE_TICKS}
           />
-        </section>
+        </Section>
       )}
     </div>
   )
