@@ -46,23 +46,29 @@ export default function ProblemPage() {
   )
 
   if (problem.isPending) return <Page title="Problem">{null}</Page>
-  if (problem.isError)
+  if (problem.isError) {
+    const missing = problem.error.message === 'Problem not found'
     return (
       <Page title="Problem">
         <EmptyState
           message={
-            problem.error.message === 'Problem not found'
+            missing
               ? "This problem doesn't exist. It may have been removed from LeetCode."
-              : `Couldn't load this problem: ${problem.error.message}.`
+              : `Couldn't load this problem: ${problem.error.message}`
           }
           action={
-            <Button asChild>
-              <Link to="/problems">Back to problems</Link>
-            </Button>
+            missing ? (
+              <Button asChild>
+                <Link to="/problems">Back to problems</Link>
+              </Button>
+            ) : (
+              <Button onClick={() => problem.refetch()}>Try again</Button>
+            )
           }
         />
       </Page>
     )
+  }
 
   const p = problem.data
   const runningHere = current?.problem.id === p.id
@@ -115,7 +121,7 @@ export default function ProblemPage() {
         </div>
         {attempts.isError ? (
           <EmptyState
-            message={`Couldn't load attempts: ${attempts.error.message}.`}
+            message={`Couldn't load attempts: ${attempts.error.message}`}
             action={<Button onClick={() => attempts.refetch()}>Try again</Button>}
           />
         ) : attempts.data?.length === 0 ? (

@@ -313,7 +313,7 @@ export default function Problems() {
 
           {problems.isError ? (
             <EmptyState
-              message={`Couldn't load problems: ${problems.error.message}. Make sure the backend is running.`}
+              message={`Couldn't load problems: ${problems.error.message}`}
               action={<Button onClick={() => problems.refetch()}>Try again</Button>}
             />
           ) : problems.data?.total === 0 ? (

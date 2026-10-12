@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { api, type Schemas } from '../api/client'
 import { CopyForLlm } from '../components/copy-for-llm'
 import { Page } from '../components/layout/page'
@@ -91,13 +91,21 @@ export default function Export() {
           <p className="text-caption text-hard">The end date is before the start date. Pick a later one.</p>
         ) : preview.isError ? (
           <EmptyState
-            message={`The export didn't load: ${preview.error.message}`}
+            message={`Couldn't load the export: ${preview.error.message}`}
             action={<Button onClick={() => preview.refetch()}>Try again</Button>}
           />
         ) : preview.data?.attempts === 0 ? (
           <EmptyState
             message={filtered ? 'No attempts match. Widen the dates or pick other categories.' : 'Log an attempt and it can be exported here.'}
-            action={filtered && <Button onClick={() => setParams({}, { replace: true })}>Clear filters</Button>}
+            action={
+              filtered ? (
+                <Button onClick={() => setParams({}, { replace: true })}>Clear filters</Button>
+              ) : (
+                <Button asChild>
+                  <Link to="/problems">Browse problems</Link>
+                </Button>
+              )
+            }
           />
         ) : (
           preview.data && (

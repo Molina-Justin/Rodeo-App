@@ -21,7 +21,7 @@ export default function Dashboard() {
     <Page title="Dashboard">
       {stats.isError ? (
         <EmptyState
-          message={`Your progress didn't load: ${stats.error.message}`}
+          message={`Couldn't load your progress: ${stats.error.message}`}
           action={<Button onClick={() => stats.refetch()}>Try again</Button>}
         />
       ) : (

@@ -24,7 +24,7 @@ export default function AttemptPage() {
     return (
       <Page title="Attempt">
         <EmptyState
-          message={`Couldn't load your attempt: ${current.error.message}.`}
+          message={`Couldn't load your attempt: ${current.error.message}`}
           action={<Button onClick={() => current.refetch()}>Try again</Button>}
         />
       </Page>

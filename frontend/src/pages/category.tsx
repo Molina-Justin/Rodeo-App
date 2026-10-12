@@ -32,7 +32,7 @@ export default function CategoryPage() {
     return (
       <Page title="Category">
         <EmptyState
-          message={`This category didn't load: ${stats.error.message}`}
+          message={`Couldn't load this category: ${stats.error.message}`}
           action={<Button onClick={() => stats.refetch()}>Try again</Button>}
         />
       </Page>
@@ -92,7 +92,7 @@ export default function CategoryPage() {
           </div>
           {problems.isError ? (
             <EmptyState
-              message={`Your problems didn't load: ${problems.error.message}`}
+              message={`Couldn't load your problems: ${problems.error.message}`}
               action={<Button onClick={() => problems.refetch()}>Try again</Button>}
             />
           ) : problems.data?.items.length === 0 ? (
