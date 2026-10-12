@@ -34,8 +34,8 @@ export function Calendar({ className, classNames, ...props }: ComponentProps<typ
           'rounded-md text-body text-ink-muted tabular-nums transition-colors duration-120 ease-out hover:bg-surface-4 hover:text-ink',
         ),
         today: '[&>button]:font-semibold [&>button]:text-primary',
-        selected:
-          '[&>button]:bg-primary [&>button]:text-on-primary [&>button]:hover:bg-primary-hover [&>button]:hover:text-on-primary',
+        // important: today's blue text would otherwise vanish on the selected fill
+        selected: '[&>button]:bg-primary [&>button]:text-on-primary! [&>button]:hover:bg-primary-hover',
         outside: '[&>button]:text-ink-tertiary',
         disabled: 'opacity-40',
         hidden: 'invisible',
