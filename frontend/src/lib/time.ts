@@ -24,9 +24,13 @@ export function toLocalInput(iso: string) {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 }
 
-/** "Oct 11, 2026" */
-export const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
+const yearIfOld = (date: Date) => (date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric')
+
+/** "Oct 11", or "Oct 11, 2025" outside this year */
+export const formatDate = (iso: string) => {
+  const date = new Date(iso)
+  return date.toLocaleDateString([], { month: 'short', day: 'numeric', year: yearIfOld(date) })
+}
 
 /** A calendar date with no time zone, "2026-10-05" -> "Oct 5" */
 export function formatDay(day: string) {
@@ -34,9 +38,11 @@ export function formatDay(day: string) {
   return new Date(y, m - 1, d).toLocaleDateString([], { month: 'short', day: 'numeric' })
 }
 
-/** "Oct 11, 2026, 7:56 AM" */
-export const formatDateTime = (iso: string) =>
-  new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+/** "Oct 11, 7:56 AM", with the year outside this one */
+export const formatDateTime = (iso: string) => {
+  const date = new Date(iso)
+  return date.toLocaleString([], { month: 'short', day: 'numeric', year: yearIfOld(date), hour: 'numeric', minute: '2-digit' })
+}
 
 /** 21 -> "21s", 1120 -> "18m", 3900 -> "1h 5m" */
 export function formatDuration(seconds: number) {
