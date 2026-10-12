@@ -135,7 +135,7 @@ Built on **shadcn/ui** in `frontend/src/components/ui/`: Radix primitives, Tailw
 
 ### Topics (signature)
 
-Dashboard hero: the 18 categories in three views, tabbed right of the "Topics" heading: Map, Grid and Radar. A view shows only where it fits: Map from 1280px, Radar from 768px, so phones get the Grid alone, without tabs.
+Dashboard hero: the 18 categories in two views, tabbed right of the "Topics" heading: Map and Grid. The Map shows from 1280px; below that the Grid shows alone, without tabs.
 
 **Map.** The categories as a dependency graph (NeetCode roadmap shape, Arrays & Hashing at the root), capped at 1152px and centred so edges stay short.
 
@@ -147,8 +147,6 @@ Dashboard hero: the 18 categories in three views, tabbed right of the "Topics" h
 - No icons, no gradients, no glow.
 
 **Grid.** Roadmap order in two columns from 768px (one on phones), hairline rows: the ramp's left edge, name and rating, then the node's score bar, solved count and score.
-
-**Radar.** Every topic's score on one web, 520px tall, ringed at the rating thresholds in `hairline`; names in `caption` `ink-subtle`, wrapping at 96px. The shape is `primary`, 2px, filled at 18%; unstarted topics sit at the centre. Before any attempt only the empty web shows.
 
 ### Charts
 

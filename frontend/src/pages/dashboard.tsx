@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { type CategoryStats, type Stats, useStats } from '../api/stats'
-import { type Series, TopicRadar, type WeekRow, WeeklyChart } from '../components/charts'
+import { type Series, type WeekRow, WeeklyChart } from '../components/charts'
 import { Page } from '../components/layout/page'
 import { Section } from '../components/layout/section'
 import { RatingLegend, TopicGrid, TopicMap } from '../components/topic-map'
@@ -68,14 +68,12 @@ function Overview({ stats }: { stats: Stats }) {
 }
 
 const VIEW_KEY = 'rodeo.topicView'
-const VIEW_LABEL = { map: 'Map', grid: 'Grid', radar: 'Radar' }
+const VIEW_LABEL = { map: 'Map', grid: 'Grid' }
 
 function Topics({ categories }: { categories: CategoryStats[] }) {
-  // the map needs a wide frame and the radar's labels a tablet; phones get the grid alone
+  // the map needs a wide frame; below it the grid shows alone
   const wide = useMedia('(min-width: 1280px)')
-  const roomy = useMedia('(min-width: 768px)')
-  const fits = { map: wide, grid: true, radar: roomy }
-  const views = (['map', 'grid', 'radar'] as const).filter((v) => fits[v])
+  const views = (['map', 'grid'] as const).filter((v) => v === 'grid' || wide)
   const [saved, setSaved] = useState(() => readStorage(VIEW_KEY))
   const view = views.find((v) => v === saved) ?? views[0]
 
@@ -90,7 +88,7 @@ function Topics({ categories }: { categories: CategoryStats[] }) {
         title="Topics"
         action={
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            {view !== 'radar' && <RatingLegend />}
+            <RatingLegend />
             {views.length > 1 && (
               <TabsList aria-label="Topic view">
                 {views.map((v) => (
@@ -108,9 +106,6 @@ function Topics({ categories }: { categories: CategoryStats[] }) {
         </TabsContent>
         <TabsContent value="grid">
           <TopicGrid categories={categories} />
-        </TabsContent>
-        <TabsContent value="radar">
-          <TopicRadar categories={categories} />
         </TabsContent>
       </Section>
     </Tabs>
