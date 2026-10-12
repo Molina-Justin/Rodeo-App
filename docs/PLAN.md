@@ -270,6 +270,12 @@ Rules and docs only.
 
 **Done when:** start, finish, log and discard all work from any page without leaving it.
 
+### 28 · problem-sheet
+- A problem opens in a right-hand sheet over the list or category page (`?problem=ID`) instead of its own page
+- The attempt sheet opens straight to the log form (opening it stops the clock); Resume timer goes back to solving
+
+**Done when:** opening, editing and logging attempts, Back and direct links all work without leaving the list.
+
 ---
 
 ## Decisions
