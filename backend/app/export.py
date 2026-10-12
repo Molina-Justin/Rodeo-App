@@ -21,18 +21,19 @@ from app.stats import local_date
 PAUSE_SEC = 2.0
 FILLERS = {"um", "umm", "uh", "uhm", "uhh", "er", "erm", "ah", "hmm", "mm"}
 OUTCOME = {
-    Outcome.alone: "solved it alone",
-    Outcome.hint: "solved with a hint",
-    Outcome.solution: "saw the solution",
+    Outcome.alone: "solved on my own",
+    Outcome.hint: "solved with help",
+    Outcome.solution: "used a solution",
     Outcome.unfinished: "didn't finish",
 }
 CONFIDENCE = {Confidence.yes: "yes", Confidence.probably: "probably", Confidence.not_yet: "not yet"}
 TRIP = {
-    Trip.approach: "the approach",
+    Trip.understanding: "understanding the problem",
+    Trip.approach: "finding the approach",
     Trip.edge_cases: "edge cases",
-    Trip.bugs: "bugs",
-    Trip.complexity: "complexity",
-    Trip.time: "ran out of time",
+    Trip.bugs: "writing the code",
+    Trip.complexity: "time or space complexity",
+    Trip.time: "finishing in time",
 }
 
 
@@ -100,7 +101,8 @@ def _attempt(attempt: Attempt, number: int) -> list[str]:
     lines = [
         f"### Attempt {number} — {when}",
         f"Outcome: {OUTCOME[attempt.outcome]}"
-        f" · Could redo cold: {CONFIDENCE.get(attempt.confidence, '—')} · Score: {attempt.score}",
+        f" · Could solve it again without help: {CONFIDENCE.get(attempt.confidence, '—')}"
+        f" · Score: {attempt.score}",
     ]
     if attempt.tripped:
         lines.append(f"Tripped up by: {', '.join(TRIP[t] for t in attempt.tripped)}")

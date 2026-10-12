@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Schemas } from '../api/client'
-import { CONFIDENCES, OUTCOMES, TRIPS, type Confidence, type Outcome, type Trip } from '../lib/answers'
+import { CONFIDENCES, OUTCOMES, TRIPS, describe, type Confidence, type Outcome, type Trip } from '../lib/answers'
 import { readStorage, writeStorage } from '../lib/storage'
 import { formatClock, toLocalInput } from '../lib/time'
 import { CodeEditor } from './editors/code-editor'
@@ -152,7 +152,7 @@ export function AttemptForm({
       </div>
 
       <div className="grid gap-4">
-        <Field label="How did it go?" error={shown('outcome')}>
+        <Field label="How did it go?" hint={describe(OUTCOMES, outcome)} error={shown('outcome')}>
           {(props) => (
             // four long labels: two rows on phones
             <Segmented
@@ -164,7 +164,11 @@ export function AttemptForm({
             />
           )}
         </Field>
-        <Field label="Could you redo it cold, say next week?" error={shown('confidence')}>
+        <Field
+          label="Could you solve it again next week without help?"
+          hint={describe(CONFIDENCES, confidence)}
+          error={shown('confidence')}
+        >
           {(props) => <Segmented {...props} options={CONFIDENCES} value={confidence} onValueChange={setConfidence} />}
         </Field>
         <Field label="What tripped you up?" error={shown('tripped')}>

@@ -599,7 +599,7 @@ export interface components {
          * @description What tripped you up? Any of them, or none.
          * @enum {string}
          */
-        Trip: "approach" | "edge_cases" | "bugs" | "complexity" | "time";
+        Trip: "understanding" | "approach" | "edge_cases" | "bugs" | "complexity" | "time";
         /** ValidationError */
         ValidationError: {
             /** Location */

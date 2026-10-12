@@ -58,6 +58,7 @@ class Confidence(StrEnum):
 class Trip(StrEnum):
     """What tripped you up? Any of them, or none."""
 
+    understanding = "understanding"
     approach = "approach"
     edge_cases = "edge_cases"
     bugs = "bugs"

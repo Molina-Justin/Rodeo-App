@@ -123,7 +123,7 @@ def test_attempt_scope_snapshot():
 # Rodeo practice log
 Scope: attempt 1 on 1. Two Sum
 Dates: 2026-10-01 to 2026-10-01 · 1 attempt on 1 problem
-Score is 0–100 from the outcome (solved it alone 100, solved with a hint 75, saw the solution 45, \
+Score is 0–100 from the outcome (solved on my own 100, solved with help 75, used a solution 45, \
 didn't finish 20), minus up to 15 past the target time (easy 15m, medium 25m, hard 40m). \
 Transcripts are think-aloud recordings, timed [mm:ss.s–mm:ss.s].
 
@@ -131,8 +131,8 @@ Transcripts are think-aloud recordings, timed [mm:ss.s–mm:ss.s].
 Categories: Arrays & Hashing · Acceptance: 58.0%
 
 ### Attempt 1 — 2026-10-01, 18m 40s
-Outcome: solved with a hint · Could redo cold: probably · Score: 71
-Tripped up by: the approach, edge cases
+Outcome: solved with help · Could solve it again without help: probably · Score: 71
+Tripped up by: finding the approach, edge cases
 
 ````python
 fence = "```"
