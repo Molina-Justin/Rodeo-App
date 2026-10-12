@@ -7,6 +7,7 @@ import { AttemptForm, type AttemptValues } from '../components/attempt-form'
 import { CopyForLlm } from '../components/copy-for-llm'
 import { CodeEditor } from '../components/editors/code-editor'
 import { NotesView } from '../components/editors/notes-editor'
+import { useChrome } from '../components/layout/chrome-context'
 import { Page } from '../components/layout/page'
 import { Section } from '../components/layout/section'
 import { RecordToggle } from '../components/record-toggle'
@@ -40,6 +41,7 @@ export default function ProblemPage() {
   })
   const current = useCurrentAttempt().data
   const startAttempt = useStartAttempt()
+  const { openAttempt } = useChrome()
   // one primary action per view: Save changes takes it while an attempt is being edited
   const [editingId, setEditingId] = useState<number | null>(null)
   const primary = editingId === null ? 'primary' : 'secondary'
@@ -92,8 +94,8 @@ export default function ProblemPage() {
           )}
           {!runningHere && <RecordToggle />}
           {runningHere ? (
-            <Button asChild variant={primary}>
-              <Link to="/attempt">Continue attempt</Link>
+            <Button variant={primary} onClick={openAttempt}>
+              Continue attempt
             </Button>
           ) : (
             <Button
@@ -216,24 +218,26 @@ function AttemptRow({
 
       <div className="pt-2 pb-8">
         {editing ? (
-          <AttemptForm
-            initial={{
-              startedAt: attempt.started_at,
-              durationSec: attempt.duration_sec ?? 60,
-              result: attempt.result,
-              help: attempt.help,
-              feel: attempt.feel,
-              struggle: attempt.struggle,
-              code: attempt.code,
-              language: attempt.language,
-              notesMd: attempt.notes_md,
-            }}
-            submitLabel={save.isPending ? 'Saving…' : 'Save changes'}
-            pending={save.isPending}
-            error={save.isError ? `Couldn't save: ${save.error.message}` : undefined}
-            onSubmit={(values) => save.mutate(values)}
-            onCancel={() => setEditing(false)}
-          />
+          <Panel className="max-w-3xl p-6">
+            <AttemptForm
+              initial={{
+                startedAt: attempt.started_at,
+                durationSec: attempt.duration_sec ?? 60,
+                result: attempt.result,
+                help: attempt.help,
+                feel: attempt.feel,
+                struggle: attempt.struggle,
+                code: attempt.code,
+                language: attempt.language,
+                notesMd: attempt.notes_md,
+              }}
+              submitLabel={save.isPending ? 'Saving…' : 'Save changes'}
+              pending={save.isPending}
+              error={save.isError ? `Couldn't save: ${save.error.message}` : undefined}
+              onSubmit={(values) => save.mutate(values)}
+              onCancel={() => setEditing(false)}
+            />
+          </Panel>
         ) : (
           <AttemptDetails attempt={attempt} onEdit={() => setEditing(true)} onDelete={() => setDeleteOpen(true)} />
         )}

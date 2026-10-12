@@ -9,9 +9,14 @@ export const nav = [
   { to: '/settings', label: 'Settings', Icon: SettingsIcon, owns: (path: string) => path.startsWith('/settings'), footer: true },
 ]
 
-/** What every page header needs from the app shell: the sidebar state and the Log attempt dialog. */
-export type Chrome = { collapsed: boolean; toggleSidebar: () => void; openLog: () => void }
+/** What every page header needs from the app shell: the sidebar state, the Log attempt dialog and the attempt sheet. */
+export type Chrome = { collapsed: boolean; toggleSidebar: () => void; openLog: () => void; openAttempt: () => void }
 
-export const ChromeContext = createContext<Chrome>({ collapsed: false, toggleSidebar: () => {}, openLog: () => {} })
+export const ChromeContext = createContext<Chrome>({
+  collapsed: false,
+  toggleSidebar: () => {},
+  openLog: () => {},
+  openAttempt: () => {},
+})
 
 export const useChrome = () => use(ChromeContext)

@@ -69,24 +69,35 @@ export function NavToggle() {
   )
 }
 
-/** Live attempt: pulsing dot + elapsed time; takes you back to finish and log it. */
+/** Live attempt: pulsing dot + elapsed time; opens the attempt sheet to finish and log it. */
 function AttemptPill({ attempt }: { attempt: Attempt }) {
+  const { openAttempt } = useChrome()
   const finishedAt = useFinishedAt(attempt.id)
   const now = useNow()
   const elapsed = formatClock(((finishedAt ?? now) - Date.parse(attempt.started_at)) / 1000)
   return (
-    <Link
-      to="/attempt"
-      aria-label={`Attempt on ${attempt.problem.title}, ${elapsed}`}
-      className="flex h-8 max-w-64 items-center gap-2 rounded-md border border-hairline bg-surface-1 px-2.5 shadow-lift transition-colors duration-120 ease-out hover:bg-surface-2 max-md:h-10"
+    <Tip
+      label={
+        <>
+          Finish and log it <Kbd>F</Kbd>
+        </>
+      }
     >
-      <span
-        aria-hidden
-        className={cn('size-1.5 shrink-0 rounded-full', finishedAt ? 'bg-ink-tertiary' : 'animate-pulse-dot bg-primary')}
-      />
-      <span className="font-mono text-mono text-ink">{elapsed}</span>
-      <span className="min-w-0 truncate text-caption text-ink-subtle max-md:hidden">{attempt.problem.title}</span>
-    </Link>
+      <button
+        type="button"
+        onClick={openAttempt}
+        aria-label={`Attempt on ${attempt.problem.title}, ${elapsed}`}
+        aria-keyshortcuts="F"
+        className="flex h-8 max-w-64 items-center gap-2 rounded-md border border-hairline bg-surface-1 px-2.5 shadow-lift transition-colors duration-120 ease-out hover:bg-surface-2 max-md:h-10"
+      >
+        <span
+          aria-hidden
+          className={cn('size-1.5 shrink-0 rounded-full', finishedAt ? 'bg-ink-tertiary' : 'animate-pulse-dot bg-primary')}
+        />
+        <span className="font-mono text-mono text-ink">{elapsed}</span>
+        <span className="min-w-0 truncate text-caption text-ink-subtle max-md:hidden">{attempt.problem.title}</span>
+      </button>
+    </Tip>
   )
 }
 
@@ -94,7 +105,6 @@ function AttemptPill({ attempt }: { attempt: Attempt }) {
 export function GlobalActions() {
   const { openLog } = useChrome()
   const attempt = useCurrentAttempt().data
-  const { pathname } = useLocation()
   return (
     <div className="flex items-center gap-1">
       <Button asChild variant="ghost" className="max-md:hidden">
@@ -104,8 +114,7 @@ export function GlobalActions() {
         </NavLink>
       </Button>
       <ThemeToggle className="max-md:hidden" />
-      {/* the attempt page is the timer itself */}
-      {attempt && pathname !== '/attempt' && <AttemptPill attempt={attempt} />}
+      {attempt && <AttemptPill attempt={attempt} />}
       <Tip
         label={
           <>

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSyncExternalStore } from 'react'
-import { useNavigate } from 'react-router'
+import { useChrome } from '../components/layout/chrome-context'
 import { useToast } from '../components/ui/use-toast'
 import { recordsByDefault, startRecording } from '../lib/recorder'
 import { readStorage, writeStorage } from '../lib/storage'
@@ -16,10 +16,10 @@ export function useCurrentAttempt() {
   })
 }
 
-/** Opens LeetCode in a new tab (synchronously, so popup blockers allow it) and starts the timer. */
+/** Opens LeetCode in a new tab (synchronously, so popup blockers allow it) and starts the timer; the page stays put. */
 export function useStartAttempt() {
   const current = useCurrentAttempt()
-  const navigate = useNavigate()
+  const { openAttempt } = useChrome()
   const toast = useToast()
   const queryClient = useQueryClient()
   const mutation = useMutation({
@@ -30,7 +30,7 @@ export function useStartAttempt() {
   function start(problem: { id: number; url: string }) {
     if (current.data) {
       toast(`Finish or discard your attempt on ${current.data.problem.title} first.`)
-      navigate('/attempt')
+      openAttempt()
       return
     }
     if (problem.url) {
@@ -41,7 +41,6 @@ export function useStartAttempt() {
       onSuccess: (attempt) => {
         queryClient.setQueryData(currentAttemptKey, attempt)
         if (recordsByDefault()) void startRecording(attempt.id)
-        navigate('/attempt')
       },
       onError: (error) => toast(error.message),
     })
@@ -51,7 +50,7 @@ export function useStartAttempt() {
 }
 
 // When "Finish" was pressed, kept per attempt so the stopped time survives a refresh
-// and the sidebar pill and attempt page agree.
+// and the title-row pill and attempt sheet agree.
 const finishedKey = (id: number) => `rodeo.finished.${id}`
 const listeners = new Set<() => void>()
 

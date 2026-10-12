@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router'
 import { cn } from '../../lib/utils'
 import { useShortcut } from '../../lib/shortcut'
 import { readStorage, writeStorage } from '../../lib/storage'
+import { AttemptSheet } from '../attempt-sheet'
 import { LogAttemptDialog } from '../log-attempt-dialog'
 import { Tip, TooltipProvider } from '../ui/tooltip'
 import { ChromeContext, nav } from './chrome-context'
@@ -43,6 +44,7 @@ function NavItems({ collapsed, items }: { collapsed: boolean; items: typeof nav 
 
 export function AppLayout() {
   const [logOpen, setLogOpen] = useState(false)
+  const [attemptOpen, setAttemptOpen] = useState(false)
   // without a saved choice, start collapsed where the content needs the room
   const [collapsed, setCollapsed] = useState(() => (readStorage(COLLAPSED_KEY) ?? (innerWidth < 1024 ? 'yes' : 'no')) === 'yes')
 
@@ -51,6 +53,7 @@ export function AppLayout() {
     setCollapsed(!collapsed)
   }
   const openLog = () => setLogOpen(true)
+  const openAttempt = () => setAttemptOpen(true)
   useShortcut('[', toggleSidebar)
   useShortcut('l', openLog)
 
@@ -63,7 +66,7 @@ export function AppLayout() {
   }, [pathname])
 
   return (
-    <ChromeContext value={{ collapsed, toggleSidebar, openLog }}>
+    <ChromeContext value={{ collapsed, toggleSidebar, openLog, openAttempt }}>
       <TooltipProvider>
         <div className="min-h-dvh md:flex">
           <aside
@@ -98,6 +101,7 @@ export function AppLayout() {
           </main>
         </div>
         <LogAttemptDialog open={logOpen} onOpenChange={setLogOpen} />
+        <AttemptSheet open={attemptOpen} onOpenChange={setAttemptOpen} />
       </TooltipProvider>
     </ChromeContext>
   )

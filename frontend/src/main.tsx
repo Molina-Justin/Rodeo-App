@@ -5,7 +5,6 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 import { ApiError } from './api/client'
 import { AppLayout } from './components/layout/app-layout'
 import { ToastProvider } from './components/ui/toast'
-import AttemptPage from './pages/attempt'
 import CategoryPage from './pages/category'
 import './index.css'
 import Dashboard from './pages/dashboard'
@@ -37,7 +36,6 @@ createRoot(document.getElementById('root')!).render(
               <Route path="problems/:problemId" element={<ProblemPage />} />
               <Route path="categories/:slug" element={<CategoryPage />} />
               <Route path="export" element={<Export />} />
-              <Route path="attempt" element={<AttemptPage />} />
               <Route path="settings" element={<SettingsPage />} />
               {import.meta.env.DEV && <Route path="dev/ui" element={<DevUi />} />}
               <Route path="*" element={<NotFound />} />

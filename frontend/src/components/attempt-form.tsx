@@ -10,7 +10,6 @@ import { Button } from './ui/button'
 import { Field } from './ui/field'
 import { Input } from './ui/input'
 import { Textarea } from './ui/textarea'
-import { Panel } from './ui/panel'
 import { Segmented } from './ui/segmented'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
 
@@ -117,99 +116,97 @@ export function AttemptForm({
   }
 
   return (
-    <Panel className="max-w-3xl p-6">
-      <form onSubmit={submit} noValidate className="grid gap-8">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Started" error={shown('startedAt')}>
-            {(props) => (
-              <Input {...props} type="datetime-local" value={startedAt} onChange={(e) => setStartedAt(e.target.value)} />
-            )}
-          </Field>
-          <Field
-            label="Minutes"
-            hint={minutes === null && initial.fromTimer ? `From the timer, ${formatClock(initial.durationSec)}.` : undefined}
-            error={shown('minutes')}
-          >
-            {(props) => (
-              <Input
-                {...props}
-                type="number"
-                inputMode="numeric"
-                min={1}
-                value={minutes ?? String(Math.max(1, Math.round(initial.durationSec / 60)))}
-                onChange={(e) => setMinutes(e.target.value)}
-              />
-            )}
-          </Field>
-        </div>
-
-        <div className="grid gap-4">
-          <Field label="Result" error={shown('result')}>
-            {(props) => <Segmented {...props} options={RESULTS} value={result} onValueChange={setResult} />}
-          </Field>
-          <Field label="Help" error={shown('help')}>
-            {(props) => <Segmented {...props} options={HELPS} value={help} onValueChange={setHelp} />}
-          </Field>
-          <Field label="Feel" error={shown('feel')}>
-            {(props) => <Segmented {...props} options={FEELS} value={feel} onValueChange={setFeel} />}
-          </Field>
-          <Field label="Where did you struggle?" hint="Optional.">
-            {(props) => (
-              <Textarea
-                {...props}
-                value={struggle}
-                onChange={(e) => setStruggle(e.target.value)}
-                placeholder="Shrinking the window when a character repeats"
-              />
-            )}
-          </Field>
-        </div>
-
-        <section className="grid gap-1.5">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-label text-ink-muted">Code</h2>
-            <div className="w-36">
-              <Select
-                value={language}
-                onValueChange={(value) => {
-                  setLanguage(value)
-                  writeStorage('rodeo.language', value)
-                }}
-              >
-                <SelectTrigger aria-label="Language">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {LANGUAGES.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <CodeEditor initialValue={draft.code ?? initial.code ?? ''} onChange={setCode} language={language} label="Code" />
-        </section>
-
-        <section className="grid gap-1.5">
-          <h2 className="text-label text-ink-muted">Notes</h2>
-          <NotesEditor initialValue={draft.notes ?? initial.notesMd ?? ''} onChange={setNotes} label="Notes" />
-        </section>
-
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Button type="submit" variant="primary" disabled={pending}>
-            {submitLabel}
-          </Button>
-          {onCancel && (
-            <Button variant="ghost" onClick={onCancel}>
-              Cancel
-            </Button>
+    <form onSubmit={submit} noValidate className="grid gap-8">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Started" error={shown('startedAt')}>
+          {(props) => (
+            <Input {...props} type="datetime-local" value={startedAt} onChange={(e) => setStartedAt(e.target.value)} />
           )}
-          {error && <span className="text-caption text-hard">{error}</span>}
-          {submitted && invalid && <span className="text-caption text-hard">Fill in the highlighted fields.</span>}
+        </Field>
+        <Field
+          label="Minutes"
+          hint={minutes === null && initial.fromTimer ? `From the timer, ${formatClock(initial.durationSec)}.` : undefined}
+          error={shown('minutes')}
+        >
+          {(props) => (
+            <Input
+              {...props}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              value={minutes ?? String(Math.max(1, Math.round(initial.durationSec / 60)))}
+              onChange={(e) => setMinutes(e.target.value)}
+            />
+          )}
+        </Field>
+      </div>
+
+      <div className="grid gap-4">
+        <Field label="Result" error={shown('result')}>
+          {(props) => <Segmented {...props} options={RESULTS} value={result} onValueChange={setResult} />}
+        </Field>
+        <Field label="Help" error={shown('help')}>
+          {(props) => <Segmented {...props} options={HELPS} value={help} onValueChange={setHelp} />}
+        </Field>
+        <Field label="Feel" error={shown('feel')}>
+          {(props) => <Segmented {...props} options={FEELS} value={feel} onValueChange={setFeel} />}
+        </Field>
+        <Field label="Where did you struggle?" hint="Optional.">
+          {(props) => (
+            <Textarea
+              {...props}
+              value={struggle}
+              onChange={(e) => setStruggle(e.target.value)}
+              placeholder="Shrinking the window when a character repeats"
+            />
+          )}
+        </Field>
+      </div>
+
+      <section className="grid gap-1.5">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="text-label text-ink-muted">Code</h2>
+          <div className="w-36">
+            <Select
+              value={language}
+              onValueChange={(value) => {
+                setLanguage(value)
+                writeStorage('rodeo.language', value)
+              }}
+            >
+              <SelectTrigger aria-label="Language">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {LANGUAGES.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
-      </form>
-    </Panel>
+        <CodeEditor initialValue={draft.code ?? initial.code ?? ''} onChange={setCode} language={language} label="Code" />
+      </section>
+
+      <section className="grid gap-1.5">
+        <h2 className="text-label text-ink-muted">Notes</h2>
+        <NotesEditor initialValue={draft.notes ?? initial.notesMd ?? ''} onChange={setNotes} label="Notes" />
+      </section>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Button type="submit" variant="primary" disabled={pending}>
+          {submitLabel}
+        </Button>
+        {onCancel && (
+          <Button variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+        {error && <span className="text-caption text-hard">{error}</span>}
+        {submitted && invalid && <span className="text-caption text-hard">Fill in the highlighted fields.</span>}
+      </div>
+    </form>
   )
 }

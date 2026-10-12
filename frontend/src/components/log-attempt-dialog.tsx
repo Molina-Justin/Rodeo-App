@@ -1,8 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { type KeyboardEvent, useState } from 'react'
-import { Link } from 'react-router'
 import { useCurrentAttempt, useStartAttempt } from '../api/attempts'
 import { api, type Schemas } from '../api/client'
+import { useChrome } from './layout/chrome-context'
 import { RecordToggle } from './record-toggle'
 import { Dialog, DialogContent, DialogTitle } from './ui/dialog'
 import { DifficultyTag } from './ui/difficulty-tag'
@@ -16,6 +16,7 @@ export function LogAttemptDialog({ open, onOpenChange }: { open: boolean; onOpen
   const [search, setSearch] = useState('')
   const [active, setActive] = useState(0)
   const startAttempt = useStartAttempt()
+  const { openAttempt } = useChrome()
   const running = useCurrentAttempt().data
   const q = search.trim()
   // with nothing typed, offer what was practised last
@@ -89,9 +90,16 @@ export function LogAttemptDialog({ open, onOpenChange }: { open: boolean; onOpen
             <span>
               <span className="text-ink">{running.problem.title}</span> is still running. Finish or discard it to start another.
             </span>
-            <Link to="/attempt" onClick={() => close(false)} className="shrink-0 text-primary-hover hover:underline">
+            <button
+              type="button"
+              onClick={() => {
+                close(false)
+                openAttempt()
+              }}
+              className="shrink-0 text-primary-hover hover:underline"
+            >
               Go to attempt
-            </Link>
+            </button>
           </div>
         )}
         <div className="p-2">
