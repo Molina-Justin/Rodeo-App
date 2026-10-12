@@ -11,6 +11,7 @@ import { EmptyState } from '../components/ui/empty-state'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
 import { Stat } from '../components/ui/stat'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
+import { TRIPS } from '../lib/answers'
 import { DIFFICULTIES, DIFFICULTY_LABEL } from '../lib/difficulty'
 import { SCORE_TICKS } from '../lib/rating'
 import { useMedia } from '../lib/media'
@@ -194,6 +195,36 @@ function Charts({ stats }: { stats: Stats }) {
           />
         </Section>
       )}
+      <Tripped counts={stats.tripped} />
     </div>
+  )
+}
+
+/** The tags picked when logging, over the last 30 days, most first. */
+function Tripped({ counts }: { counts: Stats['tripped'] }) {
+  const rows = TRIPS.map((trip) => ({ ...trip, count: counts[trip.value] ?? 0 })).sort((a, b) => b.count - a.count)
+  const most = rows[0].count
+  return (
+    <Section
+      title="What trips you up"
+      className="lg:col-span-2"
+      action={<span className="text-caption text-ink-subtle">Last 30 days</span>}
+    >
+      {most === 0 ? (
+        <p className="text-body text-ink-subtle">Tag what tripped you up when you log an attempt, and the pattern shows up here.</p>
+      ) : (
+        <ul className="grid max-w-2xl gap-3">
+          {rows.map((row) => (
+            <li key={row.value} className="grid grid-cols-[8rem_1fr_2rem] items-center gap-4">
+              <span className="text-body text-ink-muted">{row.label}</span>
+              <span aria-hidden className="h-1.5 overflow-hidden rounded-full bg-surface-2">
+                <span className="block h-full rounded-full bg-primary/45" style={{ width: `${(row.count / most) * 100}%` }} />
+              </span>
+              <span className="text-right text-body text-ink tabular-nums">{row.count}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
   )
 }
