@@ -12,6 +12,7 @@ import { Button } from '../components/ui/button'
 import { Dialog } from '../components/ui/dialog'
 import { DifficultyTag } from '../components/ui/difficulty-tag'
 import { EmptyState } from '../components/ui/empty-state'
+import { Panel } from '../components/ui/panel'
 import { ChevronDownIcon } from '../components/ui/icons'
 import { Stat } from '../components/ui/stat'
 import { useToast } from '../components/ui/use-toast'
@@ -28,6 +29,11 @@ export default function ProblemPage() {
   const attempts = useQuery({
     queryKey: ['problems', 'attempts', id],
     queryFn: () => api<Attempt[]>(`/problems/${id}/attempts`),
+    // poll while a transcript is on its way
+    refetchInterval: (query) =>
+      query.state.data?.some((a) => a.recordings.some((r) => r.status === 'queued' || r.status === 'processing'))
+        ? 4000
+        : false,
   })
   const current = useCurrentAttempt().data
   const startAttempt = useStartAttempt()
@@ -248,15 +254,9 @@ function AttemptDetails({ attempt, onEdit, onDelete }: { attempt: Attempt; onEdi
       {attempt.recordings.length > 0 && (
         <div>
           <h3 className="text-label text-ink-muted">{attempt.recordings.length === 1 ? 'Recording' : 'Recordings'}</h3>
-          <div className="mt-1.5 grid gap-2">
+          <div className="mt-1.5 grid gap-4">
             {attempt.recordings.map((recording) => (
-              <audio
-                key={recording.id}
-                controls
-                preload="metadata"
-                src={`/api/recordings/${recording.id}/audio`}
-                className="h-10 w-full max-w-xl"
-              />
+              <RecordingView key={recording.id} recording={recording} />
             ))}
           </div>
         </div>
@@ -277,6 +277,49 @@ function AttemptDetails({ attempt, onEdit, onDelete }: { attempt: Attempt; onEdi
           Delete
         </Button>
       </div>
+    </div>
+  )
+}
+
+function RecordingView({ recording }: { recording: Attempt['recordings'][number] }) {
+  const queryClient = useQueryClient()
+  const retry = useMutation({
+    mutationFn: () => api(`/recordings/${recording.id}/retry`, { method: 'POST' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['problems'] }),
+  })
+
+  return (
+    <div className="grid gap-2">
+      <audio controls preload="metadata" src={`/api/recordings/${recording.id}/audio`} className="h-10 w-full max-w-xl" />
+      {(recording.status === 'queued' || recording.status === 'processing') && (
+        <p role="status" className="text-caption text-ink-subtle">
+          Transcribing{recording.duration_sec ? ` ${formatDuration(recording.duration_sec)} of audio` : ''}… long
+          recordings take a few minutes.
+        </p>
+      )}
+      {recording.status === 'failed' && (
+        <div className="flex flex-wrap items-center gap-3">
+          <p role="alert" className="text-caption text-hard">
+            Transcription failed: {recording.error}
+          </p>
+          <Button disabled={retry.isPending} onClick={() => retry.mutate()}>
+            Try again
+          </Button>
+        </div>
+      )}
+      {recording.status === 'done' && (
+        <Panel className="max-h-96 overflow-y-auto">
+          {recording.transcript ? (
+            <div className="grid max-w-[68ch] gap-3 text-prose text-ink-muted">
+              {recording.transcript.split('\n\n').map((paragraph, i) => (
+                <p key={i}>{paragraph}</p>
+              ))}
+            </div>
+          ) : (
+            <p className="text-body text-ink-subtle">No speech detected in this recording.</p>
+          )}
+        </Panel>
+      )}
     </div>
   )
 }
