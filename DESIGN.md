@@ -94,7 +94,7 @@ Defined as CSS variables in `frontend/src/styles/tokens.css` and exposed as Tail
 
 ## 4. Component stylings
 
-Built in `frontend/src/components/ui/` on headless Radix primitives where behaviour is non-trivial (dialog, select, popover, tabs, tooltip). Styling is ours, from tokens above.
+Built on **shadcn/ui** in `frontend/src/components/ui/`: Radix primitives, Tailwind, `cn()` and `cva`, copied in and owned, then restyled to these tokens and type scale (shadcn's semantic colours such as `background`, `popover` and `muted` map onto ours in `tokens.css`, so `shadcn add` output starts on-palette). Composite controls (MenuButton, Segmented, Field, Panel) sit on top of the shadcn parts. Icons are lucide, 16px with 1.5px strokes.
 
 - **Buttons** — 32px high, 8px radius, never pill. Hover: `primary` → `primary-hover`; secondary → `surface-3`. One `button-primary` per view.
 - **Inputs** — `surface-1` with `hairline`; hover `hairline-strong`; focus 2px `primary` ring at 50% opacity, no glow. Date inputs keep the platform picker with its icon at 50% opacity.
