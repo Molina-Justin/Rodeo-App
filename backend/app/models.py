@@ -160,6 +160,23 @@ class Recording(Base):
         order_by="TranscriptSegment.start", cascade="all, delete-orphan", passive_deletes=True
     )
 
+    @property
+    def transcript(self) -> str | None:
+        """Plain text for reading: no timestamps, a paragraph break wherever the speaker paused."""
+        if self.status != RecordingStatus.done:
+            return None
+        paragraphs: list[list[str]] = []
+        last_end = None
+        for segment in self.segments:
+            if not paragraphs or segment.start - last_end > PARAGRAPH_GAP_SEC:
+                paragraphs.append([])
+            paragraphs[-1].append(segment.text.strip())
+            last_end = segment.end
+        return "\n\n".join(" ".join(p) for p in paragraphs)
+
+
+PARAGRAPH_GAP_SEC = 2.5
+
 
 class TranscriptSegment(Base):
     __tablename__ = "transcript_segments"

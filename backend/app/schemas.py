@@ -55,6 +55,8 @@ class RecordingOut(BaseModel):
     mime: str
     duration_sec: float | None
     status: RecordingStatus
+    error: str | None
+    transcript: str | None
 
 
 class AttemptOut(BaseModel):

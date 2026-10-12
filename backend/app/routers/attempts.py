@@ -5,10 +5,10 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from sqlalchemy import select
 
-from app import audio
+from app import audio, transcription
 from app.db import DbSession
 from app.models import Attempt, AttemptStatus, Problem, Recording, RecordingStatus
-from app.schemas import AttemptLog, AttemptOut, AttemptStart, AttemptUpdate
+from app.schemas import AttemptLog, AttemptOut, AttemptStart, AttemptUpdate, RecordingOut
 from app.scoring import attempt_score
 
 router = APIRouter(prefix="/api")
@@ -71,6 +71,7 @@ def log_attempt(attempt_id: int, body: AttemptLog, session: DbSession) -> Attemp
     _apply(attempt, {**body.model_dump(exclude_none=True), "status": AttemptStatus.logged})
     _attach_recordings(attempt)
     session.commit()
+    transcription.notify()
     return _out(attempt)
 
 
@@ -127,6 +128,20 @@ async def upload_audio(
         raise HTTPException(413, "Audio chunk is too large.")
     audio.append_chunk(audio.session_path(attempt_id, session_id, mime), seq, data)
     return Response(status_code=204)
+
+
+@router.post("/recordings/{recording_id}/retry")
+def retry_transcription(recording_id: int, session: DbSession) -> RecordingOut:
+    recording = session.get(Recording, recording_id)
+    if not recording:
+        raise HTTPException(404, "Recording not found")
+    if recording.status != RecordingStatus.failed:
+        raise HTTPException(409, "Only a failed transcription can be retried.")
+    recording.status = RecordingStatus.queued
+    recording.error = None
+    session.commit()
+    transcription.notify()
+    return RecordingOut.model_validate(recording)
 
 
 @router.get("/recordings/{recording_id}/audio")
