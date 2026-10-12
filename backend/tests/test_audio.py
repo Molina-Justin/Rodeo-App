@@ -99,3 +99,11 @@ def test_discarding_an_attempt_removes_unlogged_audio():
 
 def test_missing_recording_is_404():
     assert client.get("/api/recordings/999/audio").status_code == 404
+
+
+def test_decode_for_whisper_is_16k_mono():
+    path = audio.AUDIO_DIR / "decode.webm"
+    path.write_bytes(make_webm(2))
+    samples = audio.decode_for_whisper(path)
+    assert samples.dtype.name == "float32"
+    assert 31_000 <= len(samples) <= 33_000  # ~2s at 16 kHz
