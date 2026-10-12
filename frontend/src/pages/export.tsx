@@ -46,10 +46,7 @@ export default function Export() {
   const markdown = preview.data?.markdown ?? ''
 
   return (
-    <Page
-      title="Export"
-      actions={<CopyForLlm query={query} variant="primary" disabled={backwards || !preview.data?.attempts} />}
-    >
+    <Page title="Export">
       <div className="flex flex-wrap items-center gap-2">
         <div className="w-48 max-md:w-full">
           <MenuButton
@@ -110,10 +107,14 @@ export default function Export() {
         ) : (
           preview.data && (
             <div className={preview.isPlaceholderData ? 'opacity-60' : undefined}>
-              <p className="mb-3 text-caption text-ink-subtle tabular-nums">
-                {preview.data.attempts.toLocaleString()} {preview.data.attempts === 1 ? 'attempt' : 'attempts'},{' '}
-                {markdown.length.toLocaleString()} characters, about {Math.ceil(markdown.length / 4).toLocaleString()} tokens
-              </p>
+              {/* the copy sits on the preview it copies */}
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+                <p className="text-caption text-ink-subtle tabular-nums">
+                  {preview.data.attempts.toLocaleString()} {preview.data.attempts === 1 ? 'attempt' : 'attempts'},{' '}
+                  {markdown.length.toLocaleString()} characters, about {Math.ceil(markdown.length / 4).toLocaleString()} tokens
+                </p>
+                <CopyForLlm query={query} variant="primary" className="max-sm:w-full" />
+              </div>
               <Panel>
                 <pre className="max-h-[60vh] overflow-auto font-mono text-mono break-words whitespace-pre-wrap text-ink-muted">
                   {markdown}
