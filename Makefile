@@ -1,4 +1,8 @@
-.PHONY: dev dev-backend dev-frontend demo check sync-problems api-types
+.PHONY: setup dev dev-backend dev-frontend demo check sync-problems api-types
+
+setup:
+	cd backend && uv sync
+	cd frontend && pnpm install
 
 dev:
 	$(MAKE) -j2 dev-backend dev-frontend
