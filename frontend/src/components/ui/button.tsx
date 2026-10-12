@@ -12,6 +12,9 @@ const buttonVariants = cva(
         primary: 'bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-pressed',
         secondary: 'border border-hairline bg-surface-2 text-ink hover:bg-surface-3 light:bg-surface-3 light:hover:bg-surface-4',
         ghost: 'text-ink-subtle hover:bg-surface-2 hover:text-ink',
+        // the control family's look (Filter, Sort), for the title row's own tools
+        outline:
+          'border border-hairline bg-surface-1 text-ink hover:border-hairline-strong [&_svg]:text-ink-subtle hover:[&_svg]:text-ink',
         danger: 'border border-hairline bg-surface-2 text-hard hover:bg-surface-3',
       },
       size: {
