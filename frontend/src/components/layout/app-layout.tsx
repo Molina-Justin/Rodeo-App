@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
+import { finishAttempt, useCurrentAttempt } from '../../api/attempts'
+import { useRecorder } from '../../lib/recorder'
 import { cn } from '../../lib/utils'
 import { useShortcut } from '../../lib/shortcut'
 import { readStorage, writeStorage } from '../../lib/storage'
@@ -7,6 +9,7 @@ import { AttemptSheet } from '../attempt-sheet'
 import { LogAttemptDialog } from '../log-attempt-dialog'
 import { ProblemSheet } from '../problem-sheet'
 import { Tip, TooltipProvider } from '../ui/tooltip'
+import { useToast } from '../ui/use-toast'
 import { ChromeContext, nav } from './chrome-context'
 
 const COLLAPSED_KEY = 'rodeo.sidebarCollapsed'
@@ -54,9 +57,22 @@ export function AppLayout() {
     setCollapsed(!collapsed)
   }
   const openLog = () => setLogOpen(true)
-  const openAttempt = () => setAttemptOpen(true)
+  const current = useCurrentAttempt().data
+  // the microphone fails out of sight (blocked, unplugged), so say so wherever you are
+  const recorder = useRecorder()
+  const toast = useToast()
+  useEffect(() => {
+    if (recorder.status === 'error') toast(recorder.message)
+  }, [recorder, toast])
+  // opening the sheet is finishing: the clock stops and the log form shows
+  const openAttempt = () => {
+    if (!current) return
+    finishAttempt(current.id)
+    setAttemptOpen(true)
+  }
   useShortcut('[', toggleSidebar)
   useShortcut('l', openLog)
+  useShortcut('f', !!current && openAttempt)
 
   // the frame scrolls on its own, so a new page has to start at its top
   const frame = useRef<HTMLElement>(null)

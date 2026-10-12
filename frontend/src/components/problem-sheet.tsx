@@ -166,7 +166,7 @@ function ProblemView({ id }: { id: number }) {
             {!runningHere && <RecordToggle iconOnly />}
             {runningHere ? (
               <Button variant={primary} onClick={openAttempt} className="max-sm:flex-1">
-                Continue attempt
+                Finish attempt
               </Button>
             ) : (
               <Button

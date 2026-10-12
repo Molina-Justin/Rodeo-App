@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSyncExternalStore } from 'react'
 import { useChrome } from '../components/layout/chrome-context'
 import { useToast } from '../components/ui/use-toast'
-import { recordsByDefault, startRecording } from '../lib/recorder'
+import { recordsByDefault, startRecording, stopRecording } from '../lib/recorder'
 import { readStorage, writeStorage } from '../lib/storage'
 import { api, type Schemas } from './client'
 
@@ -57,6 +57,19 @@ const listeners = new Set<() => void>()
 export function setFinishedAt(id: number, at: number | null) {
   writeStorage(finishedKey(id), at === null ? null : String(at))
   listeners.forEach((listener) => listener())
+}
+
+/** Stops the clock and any recording, once: the attempt sheet only opens to log. */
+export function finishAttempt(id: number) {
+  if (readStorage(finishedKey(id)) !== null) return
+  setFinishedAt(id, Date.now())
+  void stopRecording()
+}
+
+/** Restarts the clock, and the recording when that's the remembered choice. */
+export function resumeAttempt(id: number) {
+  setFinishedAt(id, null)
+  if (recordsByDefault()) void startRecording(id)
 }
 
 /** Unsaved answers in the attempt sheet, so closing it or a refresh loses nothing. */

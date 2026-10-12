@@ -98,7 +98,7 @@ export function LogAttemptDialog({ open, onOpenChange }: { open: boolean; onOpen
               }}
               className="shrink-0 text-primary-hover hover:underline"
             >
-              Go to attempt
+              Finish attempt
             </button>
           </div>
         )}
