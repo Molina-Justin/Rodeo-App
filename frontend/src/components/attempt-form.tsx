@@ -31,12 +31,15 @@ type Initial = {
   notesMd?: string | null
 }
 
+const NOTHING = 'nothing'
+const TRIP_CHOICES = [...TRIPS, { value: NOTHING, label: 'Nothing' }]
+
 type Draft = {
   startedAt: string
   minutes: string | null
   outcome?: Outcome
   confidence?: Confidence
-  tripped: Trip[]
+  tripped: Trip[] | null
   note: string
   code: string
   language: string
@@ -77,7 +80,8 @@ export function AttemptForm({
   const [minutes, setMinutes] = useState<string | null>(draft.minutes ?? null)
   const [outcome, setOutcome] = useState(draft.outcome ?? initial.outcome ?? undefined)
   const [confidence, setConfidence] = useState(draft.confidence ?? initial.confidence ?? undefined)
-  const [tripped, setTripped] = useState(draft.tripped ?? initial.tripped ?? [])
+  // null: not answered yet; []: Nothing
+  const [tripped, setTripped] = useState<Trip[] | null>(draft.tripped ?? initial.tripped ?? null)
   const [note, setNote] = useState(draft.note ?? initial.note ?? '')
   // the note hides behind a link until it's wanted
   const [noteOpen, setNoteOpen] = useState(!!note)
@@ -96,14 +100,22 @@ export function AttemptForm({
     startedAt: !startedAt ? 'Pick when you started.' : undefined,
     outcome: !outcome ? 'Pick how it went.' : undefined,
     confidence: !confidence ? 'Pick whether you could redo it.' : undefined,
+    tripped: !tripped ? 'Pick what tripped you up, or Nothing.' : undefined,
   }
   const shown = (key: keyof typeof errors) => (submitted ? errors[key] : undefined)
   const invalid = Object.values(errors).some(Boolean)
 
+  // Nothing and the tags rule each other out; clearing every chip leaves it unanswered
+  function pickTripped(next: string[]) {
+    if (next.includes(NOTHING) && tripped?.length !== 0) return setTripped([])
+    const trips = next.filter((value): value is Trip => value !== NOTHING)
+    setTripped(trips.length ? trips : null)
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault()
     setSubmitted(true)
-    if (invalid || !outcome || !confidence) return
+    if (invalid || !outcome || !confidence || !tripped) return
     onSubmit({
       // the input has minute precision; only send a start time when it was edited
       started_at: startedAt === initialStart ? undefined : new Date(startedAt).toISOString(),
@@ -160,8 +172,15 @@ export function AttemptForm({
         <Field label="Could you redo it cold, say next week?" error={shown('confidence')}>
           {(props) => <Segmented {...props} options={CONFIDENCES} value={confidence} onValueChange={setConfidence} />}
         </Field>
-        <Field label="What tripped you up?" hint="Optional. Pick any.">
-          {(props) => <Chips {...props} options={TRIPS} value={tripped} onValueChange={setTripped} />}
+        <Field label="What tripped you up?" error={shown('tripped')}>
+          {(props) => (
+            <Chips
+              {...props}
+              options={TRIP_CHOICES}
+              value={tripped?.length === 0 ? [NOTHING] : (tripped ?? [])}
+              onValueChange={pickTripped}
+            />
+          )}
         </Field>
         {noteOpen ? (
           <Field label="Note" hint="Optional.">

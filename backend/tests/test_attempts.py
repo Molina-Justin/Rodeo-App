@@ -8,7 +8,7 @@ from app.main import app
 from app.models import Difficulty, Problem
 
 client = TestClient(app)
-ANSWERS = {"duration_sec": 18 * 60, "outcome": "hint", "confidence": "probably"}
+ANSWERS = {"duration_sec": 18 * 60, "outcome": "hint", "confidence": "probably", "tripped": []}
 
 
 @pytest.fixture(autouse=True)
@@ -47,7 +47,7 @@ def test_one_attempt_in_progress_at_a_time():
 
 def test_log_validates_and_only_once():
     attempt_id = start().json()["id"]
-    for wrong in ({"outcome": "maybe"}, {"tripped": ["typos"]}):
+    for wrong in ({"outcome": "maybe"}, {"tripped": ["typos"]}, {"tripped": None}):
         response = client.post(f"/api/attempts/{attempt_id}/log", json={**ANSWERS, **wrong})
         assert response.status_code == 422
     assert client.post(f"/api/attempts/{attempt_id}/log", json=ANSWERS).status_code == 200

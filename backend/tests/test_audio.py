@@ -7,7 +7,7 @@ from app.main import app
 from app.models import Difficulty, Problem
 
 client = TestClient(app)
-ANSWERS = {"duration_sec": 600, "outcome": "alone", "confidence": "yes"}
+ANSWERS = {"duration_sec": 600, "outcome": "alone", "confidence": "yes", "tripped": []}
 
 
 def make_webm(seconds: float) -> bytes:

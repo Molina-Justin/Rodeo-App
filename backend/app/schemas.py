@@ -94,7 +94,7 @@ class AttemptLog(BaseModel):
     duration_sec: int = Field(ge=1, le=24 * 60 * 60)
     outcome: Outcome
     confidence: Confidence
-    tripped: Trips = []
+    tripped: Trips  # [] when nothing did
     note: str | None = None
     code: str | None = None
     language: str | None = None

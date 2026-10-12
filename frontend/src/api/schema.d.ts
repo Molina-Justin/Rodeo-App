@@ -336,10 +336,7 @@ export interface components {
             duration_sec: number;
             outcome: components["schemas"]["Outcome"];
             confidence: components["schemas"]["Confidence"];
-            /**
-             * Tripped
-             * @default []
-             */
+            /** Tripped */
             tripped: components["schemas"]["Trip"][];
             /** Note */
             note?: string | null;
