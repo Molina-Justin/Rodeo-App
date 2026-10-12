@@ -293,6 +293,13 @@ Rules and docs only.
 
 **Done when:** picking, editing and deleting attempts work at every width without rows expanding; statuses, dates and durations round-trip.
 
+### 31 · demo-data
+- `make demo` gives a dozen classics (Two Sum, LRU Cache, Merge Intervals…) a quarter of the practice, real solutions in several languages, markdown notes, and on five of them a think-aloud recording read aloud by macOS's `say`, its transcript timed to the speech (silence where `say` is missing)
+
+- What the demo showed up: the dashboard's totals become one progress line (solved, a bar split by difficulty, attempts and streak); the Radar topic view goes; recordings play from a waveform; each attempt in a problem's list leads with its solve-status icon; long code lines scroll inside the editor on phones
+
+**Done when:** every screen looks lived-in on demo data: tables, sheets with code, notes and transcripts, dashboard, export.
+
 ---
 
 ## Decisions
