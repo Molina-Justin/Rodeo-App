@@ -14,6 +14,7 @@ colors:
   ink-subtle: "#8A8F98"
   ink-tertiary: "#62666D"
   canvas: "#08090A"
+  frame: "#0C0D0E"
   surface-1: "#0F1011"
   surface-2: "#141516"
   surface-3: "#18191A"
@@ -50,7 +51,8 @@ components:
   segmented:        { backgroundColor: "{colors.surface-1}", selectedBackground: "{colors.surface-3}", textColor: "{colors.ink-subtle}", selectedText: "{colors.ink}", rounded: "{rounded.md}", height: 32px }
   panel:            { backgroundColor: "{colors.surface-1}", border: "1px {colors.hairline}", rounded: "{rounded.lg}", padding: 20px }
   table-row:        { backgroundColor: transparent, hoverBackground: "{colors.surface-1}", border-bottom: "1px {colors.hairline}", typography: "{typography.body}", height: 40px }
-  sidebar:          { backgroundColor: "{colors.canvas}", border-right: "1px {colors.hairline}", width: 220px, itemHeight: 28px, itemRounded: "{rounded.sm}", activeBackground: "{colors.surface-2}" }
+  sidebar:          { backgroundColor: "{colors.canvas}", width: 220px, itemHeight: 32px, itemRounded: "{rounded.md}", itemIcon: 16px, activeBackground: "{colors.surface-2}" }
+  frame:            { backgroundColor: "{colors.frame}", border: "1px {colors.hairline}", rounded: "{rounded.lg}", inset: 8px }
   difficulty-tag:   { dot: 6px, typography: "{typography.caption}", textColor: "{colors.ink-muted}" }
   status-badge:     { backgroundColor: "{colors.surface-2}", textColor: "{colors.ink-muted}", typography: "{typography.caption}", rounded: "{rounded.pill}", padding: 2px 8px }
   dialog:           { backgroundColor: "{colors.surface-2}", border: "1px {colors.hairline-strong}", rounded: "{rounded.lg}", shadow: "0 16px 48px #00000080" }
@@ -71,7 +73,7 @@ Defined as CSS variables in `frontend/src/styles/tokens.css` and exposed as Tail
 
 **Blue is scarce.** `primary` appears only on: the primary action on a screen (one per view), focus rings, selected state, links, the running timer, and the topic-map mastery ramp. Never as a section or card fill.
 
-**Surface ladder carries hierarchy.** `canvas` → `surface-1` (panels, inputs) → `surface-2` (hover, selected rows, dialogs) → `surface-3` (menus, segmented selection) → `surface-4` (rare). Don't skip levels.
+**Surface ladder carries hierarchy.** `canvas` (sidebar, around the frame) → `frame` (page content) → `surface-1` (panels, inputs) → `surface-2` (hover, selected rows, dialogs) → `surface-3` (menus, segmented selection) → `surface-4` (rare). Don't skip levels.
 
 **Text ladder.** `ink` for titles and primary content · `ink-muted` for secondary content · `ink-subtle` for labels and metadata · `ink-tertiary` for disabled and placeholders.
 
@@ -93,19 +95,20 @@ Defined as CSS variables in `frontend/src/styles/tokens.css` and exposed as Tail
 Built in `frontend/src/components/ui/` on headless Radix primitives where behaviour is non-trivial (dialog, select, popover, tabs, tooltip). Styling is ours, from tokens above.
 
 - **Buttons** — 32px high, 8px radius, never pill. Hover: `primary` → `primary-hover`; secondary → `surface-3`. One `button-primary` per view.
-- **Inputs** — `surface-1` with `hairline`; hover `hairline-strong`; focus 2px `primary` ring at 50% opacity, no glow.
+- **Inputs** — `surface-1` with `hairline`; hover `hairline-strong`; focus 2px `primary` ring at 50% opacity, no glow. Date inputs keep the platform picker with its icon at 50% opacity.
 - **Segmented control** — for questionnaire answers (Solved · Help · Feel). Selection is a surface lift, not blue.
 - **Menu button** — toolbar dropdown (Filter · Sort · Columns), right of the search at `lg`; below it they share an even three-column row under a full-width search. Each trigger leads with a 16px `ink-subtle` icon; phones drop the chevron. Menu items get an icon only when it carries meaning (difficulty dot, sort-direction arrow), never decoration. Input-styled trigger, label plus current value in `ink-subtle`; an active-selection count sits in a 4px-radius box, `primary` at 25% with `primary-hover` text (selected state, so blue is allowed). Menu on `surface-3`; sections are single (check on the chosen one) or multi-select, and stay open while toggling.
-- **Table** — 40px rows on canvas, hairline separators, sticky header in `ink-subtle` `label` type. Row hover `surface-1`. Whole row clickable.
+- **Section** — a titled block: `section` heading with an optional action on the right (32px row, 16px to content). Sections sit 48px apart.
+- **Table** — 40px rows on the frame, hairline separators, sticky header in `ink-subtle` `label` type. Row hover `surface-1`. Whole row clickable.
 - **Difficulty tag** — colored dot + word ("Medium") in `ink-muted`.
 - **Stat** — number in `stat` type, label in `caption` `ink-subtle` beneath. No icons or trend arrows unless the data says so.
 - **Status line** — inline `caption` text for async work ("Transcribing · 0:42 of audio"). No full-page spinners; skeletons only for tables.
-- **Empty state** — one sentence saying what to do + one button. No illustrations. A load error reads "Couldn't load <thing>: <reason>" with "Try again"; a 5xx without detail becomes "The backend didn't respond. Make sure it's running (make dev)."
+- **Empty state** — one sentence saying what to do + one button, centered in a dashed `hairline-strong` well (12px radius, 48px tall padding). No illustrations. A load error reads "Couldn't load <thing>: <reason>" with "Try again"; a 5xx without detail becomes "The backend didn't respond. Make sure it's running (make dev)."
 - **Keyboard shortcuts** — single keys, no modifier: `/` search problems, `S` start attempt, `F` finish attempt. Shown in the control's `title` and `aria-keyshortcuts`; ignored while typing, in a dialog or in a menu.
 - **Toast** — bottom-right, `surface-3`, 8px radius, auto-dismiss 4s.
 - **Live attempt pill** — in sidebar footer while timing: pulsing 6px `primary` dot + mono time + problem title, click returns to the attempt. On mobile a compact pill (dot + time) sits in the top bar. Stopped timer: dot turns `ink-tertiary` and stops pulsing.
 - **Attempt timer** — `timer` type with an 8px dot; one primary action beside it ("Finish attempt", then "Log attempt" in the form below).
-- **Recording** — "Record audio" secondary button with a mic icon beside "Finish attempt"; while recording it becomes a ghost "Recording, stop" with a pulsing 6px `hard` dot (red is the universal recording signal, the one place `hard` means something other than difficulty or danger). The remembered "Record audio" checkbox (native, `accent-primary`) sits beside every Start attempt. Errors are inline `caption` in `hard`.
+- **Recording** — "Record audio" secondary button with a mic icon beside "Finish attempt"; while recording it becomes a ghost "Recording, stop" with a pulsing 6px `hard` dot (red is the universal recording signal, the one place `hard` means something other than difficulty or danger). Beside Start attempt on the problem page, a remembered "Record audio" toggle: ghost button with the mic icon; pressed = `surface-2`, `ink` text, mic in `primary`. Errors are inline `caption` in `hard`.
 - **Audio player** — native `<audio controls>` (dark via `color-scheme`), max 576px wide.
 - **Transcript** — plain text in a `panel` (max 384px tall, scrolls), `body-prose` in `ink-muted`, 68ch, a paragraph wherever the speaker paused. Never show timestamps; those are for the LLM export. While pending: a status line ("Transcribing 20s of audio…"); on failure: the error in `hard` + "Try again".
 - **Code editor** — CodeMirror on `surface-1`, hairline border, mono 13px, line numbers in `ink-tertiary`. No autocomplete or folding. Syntax stays in the ink ladder plus the accent: keywords `primary-hover`, strings and numbers `ink-muted`, comments `ink-tertiary` italic, definitions `ink` 500.
@@ -149,7 +152,9 @@ Recharts, styled from tokens.
 ```
 
 - 4px base grid; spacing tokens only.
-- Sidebar 220px on `canvas`, hairline right edge. Page header 56px with hairline bottom; when the title needs the whole row, the actions wrap beneath it and the title clamps at two lines.
+- Sidebar 220px on `canvas`, no border: a wordmark with a 20px `ink` mark, then 32px nav items with 16px icons.
+- Content floats in the **frame**: `frame` surface, `hairline` border, 12px radius, inset 8px from the window, and it scrolls on its own (a new page starts at its top). Below 768px it is full-bleed under the top bar.
+- Page header 64px with hairline bottom; when the title needs the whole row, the actions wrap beneath it and the title clamps at two lines.
 - Content padding 32px desktop, 16px mobile; left-aligned.
 - **Group with hairlines and whitespace first.** A `panel` only for a distinct object (attempt form, editor, transcript, dialog). Never grids of identical cards.
 - Forms: label above field, 16px between fields, 32px between groups.
@@ -158,7 +163,8 @@ Recharts, styled from tokens.
 
 | Level | Treatment | Use |
 |---|---|---|
-| 0 | canvas, no border | page, tables, lists |
+| 0 | canvas, no border | sidebar, around the frame |
+| frame | `frame` + `hairline`, 12px radius | page content, tables, lists |
 | 1 | `surface-1` + `hairline` | panels, inputs, editors, map nodes |
 | 2 | `surface-2` + `hairline` | hover, selected, dialogs |
 | 3 | `surface-3` + `hairline-strong` | menus, popovers, tooltips |
