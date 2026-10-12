@@ -79,7 +79,7 @@ Defined as CSS variables in `frontend/src/styles/tokens.css` and exposed as Tail
 
 **Text ladder.** `ink` for titles and primary content · `ink-muted` for secondary content · `ink-subtle` for labels and metadata · `ink-tertiary` for disabled and placeholders.
 
-**Difficulty** — `easy`, `medium`, `hard` — appear only as a 6px dot or a thin bar, never as fills or text color on large areas. `hard` doubles as destructive.
+**Difficulty** — `easy`, `medium`, `hard` — appear only as a 6px dot, a thin bar or a chart series, never as solid fills or text color on large areas. `hard` doubles as destructive.
 
 **Mastery ramp** (topic map): `primary` at 30% → 50% → 75% → 100% via `color-mix` for Learning → Practicing → Solid → Interview-ready; Unstarted stays `hairline-strong`. No extra hues.
 
@@ -141,7 +141,7 @@ Dashboard hero. The 18 categories as a dependency graph (NeetCode roadmap shape,
 ### Charts
 
 Recharts, styled from tokens.
-- 1.5px lines with 2px dots, `primary` for the main series, `ink-subtle` for comparison; time to solve uses the difficulty colors. Bars are `primary` at 55%, max 12px wide. No area gradients, no pies, no 3D.
+- Area charts: a 2px smoothed line over a gradient fading to transparent, from 28% (one series) or 10% (overlapping series). No dots; the hovered week gets a 3.5px dot ringed in `frame`. `primary` for the main series; time to solve uses the difficulty colors, as a 4-week rolling median so one slow solve doesn't spike it. No bars, no pies, no 3D.
 - Score axes tick at the rating thresholds (0, 40, 65, 85, 100).
 - Horizontal gridlines only, `hairline`. Axis text `caption` `ink-tertiary`.
 - Label series at the line end instead of a legend when ≤3 series.
