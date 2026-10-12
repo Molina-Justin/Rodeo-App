@@ -14,7 +14,7 @@ import { RecordToggle } from './record-toggle'
 import { Button } from './ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog'
 import { Badge } from './ui/badge'
-import { DifficultyDot } from './ui/difficulty-tag'
+import { DifficultyBars } from './ui/difficulty-tag'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu'
 import { EmptyState } from './ui/empty-state'
 import { BackIcon, ChevronRightIcon, CloseIcon, ExternalIcon, MoreIcon } from './ui/icons'
@@ -172,7 +172,7 @@ function ProblemView({ id }: { id: number }) {
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-3">
           <Badge>
-            <DifficultyDot difficulty={p.difficulty} />
+            <DifficultyBars difficulty={p.difficulty} />
             {DIFFICULTY_LABEL[p.difficulty]}
           </Badge>
           {p.categories.map((c) => (

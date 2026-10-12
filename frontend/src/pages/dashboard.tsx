@@ -6,7 +6,7 @@ import { Page } from '../components/layout/page'
 import { Section } from '../components/layout/section'
 import { RatingLegend, TopicGrid, TopicMap } from '../components/topic-map'
 import { Button } from '../components/ui/button'
-import { DifficultyDot } from '../components/ui/difficulty-tag'
+import { DifficultyBars } from '../components/ui/difficulty-tag'
 import { EmptyState } from '../components/ui/empty-state'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
 import { Stat } from '../components/ui/stat'
@@ -128,7 +128,7 @@ function Totals({ stats }: { stats: Stats }) {
           value={stats.counts[d].solved}
           label={
             <span className="inline-flex items-center gap-1.5">
-              <DifficultyDot difficulty={d} />
+              <DifficultyBars difficulty={d} />
               {DIFFICULTY_LABEL[d]}
             </span>
           }

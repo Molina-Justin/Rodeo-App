@@ -5,7 +5,7 @@ import { useSyncProblems } from '../api/catalog'
 import { api, type Schemas } from '../api/client'
 import { Page } from '../components/layout/page'
 import { Button } from '../components/ui/button'
-import { DifficultyDot, DifficultyTag } from '../components/ui/difficulty-tag'
+import { DifficultyBars, DifficultyTag } from '../components/ui/difficulty-tag'
 import { EmptyState } from '../components/ui/empty-state'
 import { Input } from '../components/ui/input'
 import { ArrowDownIcon, ArrowUpIcon, ColumnsIcon, FilterIcon, SortIcon } from '../components/ui/icons'
@@ -22,9 +22,9 @@ const FILTERS = ['q', ...MENU_FILTERS]
 const HIDDEN_COLUMNS = 'rodeo.hiddenColumns'
 
 const difficulties = [
-  { value: 'easy', label: 'Easy', icon: <DifficultyDot difficulty="easy" /> },
-  { value: 'medium', label: 'Medium', icon: <DifficultyDot difficulty="medium" /> },
-  { value: 'hard', label: 'Hard', icon: <DifficultyDot difficulty="hard" /> },
+  { value: 'easy', label: 'Easy', icon: <DifficultyBars difficulty="easy" /> },
+  { value: 'medium', label: 'Medium', icon: <DifficultyBars difficulty="medium" /> },
+  { value: 'hard', label: 'Hard', icon: <DifficultyBars difficulty="hard" /> },
 ]
 const statuses = [
   { value: 'attempted', label: 'Attempted' },

@@ -17,7 +17,7 @@ import { AttemptForm, type AttemptValues } from './attempt-form'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog'
-import { DifficultyDot } from './ui/difficulty-tag'
+import { DifficultyBars } from './ui/difficulty-tag'
 import { CloseIcon, ExternalIcon } from './ui/icons'
 import { Sheet, SheetClose, SheetContent } from './ui/sheet'
 import { Tip } from './ui/tooltip'
@@ -99,7 +99,7 @@ function LogAttempt({ attempt, finishedAt, onDone }: { attempt: Attempt; finishe
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <Badge>
-            <DifficultyDot difficulty={attempt.problem.difficulty} />
+            <DifficultyBars difficulty={attempt.problem.difficulty} />
             {DIFFICULTY_LABEL[attempt.problem.difficulty]}
           </Badge>
           <span className="text-caption text-ink-subtle">Started {clockTime(attempt.started_at)}</span>

@@ -7,7 +7,7 @@ import { CopyForLlm } from '../components/copy-for-llm'
 import { Page } from '../components/layout/page'
 import { Section } from '../components/layout/section'
 import { Button } from '../components/ui/button'
-import { DifficultyDot, DifficultyTag } from '../components/ui/difficulty-tag'
+import { DifficultyBars, DifficultyTag } from '../components/ui/difficulty-tag'
 import { EmptyState } from '../components/ui/empty-state'
 import { Stat } from '../components/ui/stat'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table'
@@ -66,7 +66,7 @@ export default function CategoryPage() {
               }
               label={
                 <span className="inline-flex items-center gap-1.5">
-                  <DifficultyDot difficulty={d} />
+                  <DifficultyBars difficulty={d} />
                   {DIFFICULTY_LABEL[d]} solved
                 </span>
               }
