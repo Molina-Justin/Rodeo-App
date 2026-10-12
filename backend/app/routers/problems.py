@@ -8,7 +8,7 @@ from sqlalchemy.orm import selectinload
 from app.db import DbSession
 from app.models import Attempt, AttemptStatus, Difficulty, Problem, Tag
 from app.problems import categories_for, in_category, load_categories
-from app.schemas import CategoryRef, ProblemCreate, ProblemOut, ProblemPage
+from app.schemas import CatalogOut, CategoryRef, ProblemCreate, ProblemOut, ProblemPage
 from app.sync import LeetCodeUnavailable, sync_problems
 
 router = APIRouter(prefix="/api/problems")
@@ -112,6 +112,13 @@ def list_problems(
         .offset(offset)
     )
     return ProblemPage(total=total, items=[_out(row, categories) for row in rows])
+
+
+@router.get("/catalog")
+def catalog(session: DbSession) -> CatalogOut:
+    """How many problems are loaded and when LeetCode was last synced."""
+    problems, synced_at = session.execute(select(func.count(), func.max(Problem.synced_at))).one()
+    return CatalogOut(problems=problems, synced_at=synced_at)
 
 
 @router.get("/{problem_id}")

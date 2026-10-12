@@ -158,6 +158,11 @@ class BackupOut(BaseModel):
     recordings: int
 
 
+class CatalogOut(BaseModel):
+    problems: int
+    synced_at: datetime | None
+
+
 class ExportOut(BaseModel):
     markdown: str
     attempts: int

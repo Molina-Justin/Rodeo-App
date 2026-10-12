@@ -109,3 +109,9 @@ def test_sort():
     for order in ("asc", "desc"):
         assert slugs(sort="best_score", order=order)[0] == "two-sum"
     assert client.get("/api/problems", params={"sort": "nope"}).status_code == 422
+
+
+def test_catalog_reports_size_and_last_sync():
+    catalog = client.get("/api/problems/catalog").json()
+    assert catalog["problems"] == 4
+    assert catalog["synced_at"] is not None
