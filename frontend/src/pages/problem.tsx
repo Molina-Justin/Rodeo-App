@@ -18,7 +18,7 @@ import { Panel } from '../components/ui/panel'
 import { ChevronDownIcon } from '../components/ui/icons'
 import { Stat } from '../components/ui/stat'
 import { useToast } from '../components/ui/use-toast'
-import { FEELS, HELPS, RESULTS, labelOf } from '../lib/answers'
+import { HELPS, RESULTS, labelOf } from '../lib/answers'
 import { LANGUAGES } from '../components/editors/languages'
 import { useShortcut } from '../lib/shortcut'
 import { formatDate, formatDateTime, formatDuration } from '../lib/time'
@@ -40,6 +40,9 @@ export default function ProblemPage() {
   })
   const current = useCurrentAttempt().data
   const startAttempt = useStartAttempt()
+  // one primary action per view: Save changes takes it while an attempt is being edited
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const primary = editingId === null ? 'primary' : 'secondary'
   const loaded = problem.data
   useShortcut(
     's',
@@ -89,12 +92,12 @@ export default function ProblemPage() {
           )}
           {!runningHere && <RecordToggle />}
           {runningHere ? (
-            <Button asChild variant="primary">
+            <Button asChild variant={primary}>
               <Link to="/attempt">Continue attempt</Link>
             </Button>
           ) : (
             <Button
-              variant="primary"
+              variant={primary}
               disabled={startAttempt.isPending}
               onClick={() => startAttempt.start(p)}
               aria-keyshortcuts="S"
@@ -131,7 +134,13 @@ export default function ProblemPage() {
         ) : (
           <div className="border-t border-hairline">
             {attempts.data?.map((attempt, index) => (
-              <AttemptRow key={attempt.id} attempt={attempt} defaultOpen={index === 0} />
+              <AttemptRow
+                key={attempt.id}
+                attempt={attempt}
+                defaultOpen={index === 0}
+                editing={editingId === attempt.id}
+                onEditingChange={(on) => setEditingId(on ? attempt.id : null)}
+              />
             ))}
           </div>
         )}
@@ -144,7 +153,7 @@ function Summary({ attempts, bestScore }: { attempts?: Attempt[]; bestScore: num
   if (!attempts?.length) return null
   const averageSec = attempts.reduce((sum, a) => sum + (a.duration_sec ?? 0), 0) / attempts.length
   return (
-    <div className="mt-8 flex flex-wrap gap-x-12 gap-y-6">
+    <div className="mt-8 grid grid-cols-2 gap-6 sm:flex sm:flex-wrap sm:gap-x-12">
       <Stat value={attempts.length} label={attempts.length === 1 ? 'Attempt' : 'Attempts'} />
       <Stat value={bestScore ?? '—'} label="Best score" />
       <Stat value={formatDuration(averageSec)} label="Average time" />
@@ -153,8 +162,17 @@ function Summary({ attempts, bestScore }: { attempts?: Attempt[]; bestScore: num
   )
 }
 
-function AttemptRow({ attempt, defaultOpen }: { attempt: Attempt; defaultOpen: boolean }) {
-  const [editing, setEditing] = useState(false)
+function AttemptRow({
+  attempt,
+  defaultOpen,
+  editing,
+  onEditingChange: setEditing,
+}: {
+  attempt: Attempt
+  defaultOpen: boolean
+  editing: boolean
+  onEditingChange: (editing: boolean) => void
+}) {
   const [deleteOpen, setDeleteOpen] = useState(false)
   const toast = useToast()
   const queryClient = useQueryClient()
@@ -181,10 +199,13 @@ function AttemptRow({ attempt, defaultOpen }: { attempt: Attempt; defaultOpen: b
   return (
     <details open={defaultOpen} className="group border-b border-hairline">
       <summary className="-mx-3 flex cursor-pointer list-none items-center gap-x-6 gap-y-1 rounded-sm px-3 py-3 transition-colors duration-120 ease-out hover:bg-surface-1 max-md:flex-wrap [&::-webkit-details-marker]:hidden">
-        <span className="text-body text-ink max-md:w-full md:w-52">{formatDateTime(attempt.started_at)}</span>
-        <span className="text-body text-ink-muted">{labelOf(RESULTS, attempt.result)}</span>
-        <span className="text-body text-ink-subtle">{labelOf(HELPS, attempt.help)}</span>
-        <span className="text-body text-ink-subtle">{formatDuration(attempt.duration_sec ?? 0)}</span>
+        <span className="text-body text-ink max-md:w-full md:w-40">{formatDateTime(attempt.started_at)}</span>
+        <span className="text-body text-ink-muted md:w-24">{labelOf(RESULTS, attempt.result)}</span>
+        <span className="text-body text-ink-subtle md:w-28">{labelOf(HELPS, attempt.help)}</span>
+        <span className="text-body text-ink-subtle md:w-14">{formatDuration(attempt.duration_sec ?? 0)}</span>
+        {attempt.feel && (
+          <span className="text-body text-ink-subtle">Felt {attempt.feel === 'ok' ? 'OK' : attempt.feel}</span>
+        )}
         <span className="ml-auto text-body text-ink" aria-label={`Score ${attempt.score}`}>
           {attempt.score}
         </span>
@@ -239,22 +260,8 @@ function AttemptRow({ attempt, defaultOpen }: { attempt: Attempt; defaultOpen: b
 }
 
 function AttemptDetails({ attempt, onEdit, onDelete }: { attempt: Attempt; onEdit: () => void; onDelete: () => void }) {
-  const answers = [
-    ['Result', labelOf(RESULTS, attempt.result)],
-    ['Help', labelOf(HELPS, attempt.help)],
-    ['Feel', labelOf(FEELS, attempt.feel)],
-    ['Time', formatDuration(attempt.duration_sec ?? 0)],
-  ]
   return (
     <div className="grid max-w-3xl gap-6">
-      <dl className="flex flex-wrap gap-x-10 gap-y-3">
-        {answers.map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-caption text-ink-subtle">{label}</dt>
-            <dd className="mt-0.5 text-body text-ink">{value}</dd>
-          </div>
-        ))}
-      </dl>
 
       {attempt.struggle && (
         <div>

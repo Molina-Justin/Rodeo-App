@@ -8,6 +8,7 @@ import { LANGUAGES } from './editors/languages'
 import { NotesEditor } from './editors/notes-editor'
 import { Button } from './ui/button'
 import { Field, Input, Textarea } from './ui/field'
+import { Panel } from './ui/panel'
 import { Segmented } from './ui/segmented'
 import { Select } from './ui/select'
 
@@ -84,88 +85,90 @@ export function AttemptForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid max-w-3xl gap-8">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Started" error={shown('startedAt')}>
-          {(props) => (
-            <Input {...props} type="datetime-local" value={startedAt} onChange={(e) => setStartedAt(e.target.value)} />
-          )}
-        </Field>
-        <Field
-          label="Minutes"
-          hint={minutes === null && initial.fromTimer ? `From the timer, ${formatClock(initial.durationSec)}.` : undefined}
-          error={shown('minutes')}
-        >
-          {(props) => (
-            <Input
-              {...props}
-              type="number"
-              inputMode="numeric"
-              min={1}
-              value={minutes ?? String(Math.max(1, Math.round(initial.durationSec / 60)))}
-              onChange={(e) => setMinutes(e.target.value)}
-            />
-          )}
-        </Field>
-      </div>
-
-      <div className="grid gap-4">
-        <Field label="Result" error={shown('result')}>
-          {(props) => <Segmented {...props} options={RESULTS} value={result} onValueChange={setResult} />}
-        </Field>
-        <Field label="Help" error={shown('help')}>
-          {(props) => <Segmented {...props} options={HELPS} value={help} onValueChange={setHelp} />}
-        </Field>
-        <Field label="Feel" error={shown('feel')}>
-          {(props) => <Segmented {...props} options={FEELS} value={feel} onValueChange={setFeel} />}
-        </Field>
-        <Field label="Where did you struggle?" hint="Optional.">
-          {(props) => (
-            <Textarea
-              {...props}
-              value={struggle}
-              onChange={(e) => setStruggle(e.target.value)}
-              placeholder="Shrinking the window when a character repeats"
-            />
-          )}
-        </Field>
-      </div>
-
-      <section className="grid gap-1.5">
-        <div className="flex items-end justify-between gap-4">
-          <h2 className="text-label text-ink-muted">Code</h2>
-          <div className="w-36">
-            <Select
-              aria-label="Language"
-              options={LANGUAGES}
-              value={language}
-              onValueChange={(value) => {
-                setLanguage(value)
-                writeStorage('rodeo.language', value)
-              }}
-            />
-          </div>
+    <Panel className="max-w-3xl p-6">
+      <form onSubmit={submit} noValidate className="grid gap-8">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Started" error={shown('startedAt')}>
+            {(props) => (
+              <Input {...props} type="datetime-local" value={startedAt} onChange={(e) => setStartedAt(e.target.value)} />
+            )}
+          </Field>
+          <Field
+            label="Minutes"
+            hint={minutes === null && initial.fromTimer ? `From the timer, ${formatClock(initial.durationSec)}.` : undefined}
+            error={shown('minutes')}
+          >
+            {(props) => (
+              <Input
+                {...props}
+                type="number"
+                inputMode="numeric"
+                min={1}
+                value={minutes ?? String(Math.max(1, Math.round(initial.durationSec / 60)))}
+                onChange={(e) => setMinutes(e.target.value)}
+              />
+            )}
+          </Field>
         </div>
-        <CodeEditor initialValue={initial.code ?? ''} onChange={setCode} language={language} label="Code" />
-      </section>
 
-      <section className="grid gap-1.5">
-        <h2 className="text-label text-ink-muted">Notes</h2>
-        <NotesEditor initialValue={initial.notesMd ?? ''} onChange={setNotes} label="Notes" />
-      </section>
+        <div className="grid gap-4">
+          <Field label="Result" error={shown('result')}>
+            {(props) => <Segmented {...props} options={RESULTS} value={result} onValueChange={setResult} />}
+          </Field>
+          <Field label="Help" error={shown('help')}>
+            {(props) => <Segmented {...props} options={HELPS} value={help} onValueChange={setHelp} />}
+          </Field>
+          <Field label="Feel" error={shown('feel')}>
+            {(props) => <Segmented {...props} options={FEELS} value={feel} onValueChange={setFeel} />}
+          </Field>
+          <Field label="Where did you struggle?" hint="Optional.">
+            {(props) => (
+              <Textarea
+                {...props}
+                value={struggle}
+                onChange={(e) => setStruggle(e.target.value)}
+                placeholder="Shrinking the window when a character repeats"
+              />
+            )}
+          </Field>
+        </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Button type="submit" variant="primary" disabled={pending}>
-          {submitLabel}
-        </Button>
-        {onCancel && (
-          <Button variant="ghost" onClick={onCancel}>
-            Cancel
+        <section className="grid gap-1.5">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-label text-ink-muted">Code</h2>
+            <div className="w-36">
+              <Select
+                aria-label="Language"
+                options={LANGUAGES}
+                value={language}
+                onValueChange={(value) => {
+                  setLanguage(value)
+                  writeStorage('rodeo.language', value)
+                }}
+              />
+            </div>
+          </div>
+          <CodeEditor initialValue={initial.code ?? ''} onChange={setCode} language={language} label="Code" />
+        </section>
+
+        <section className="grid gap-1.5">
+          <h2 className="text-label text-ink-muted">Notes</h2>
+          <NotesEditor initialValue={initial.notesMd ?? ''} onChange={setNotes} label="Notes" />
+        </section>
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Button type="submit" variant="primary" disabled={pending}>
+            {submitLabel}
           </Button>
-        )}
-        {error && <span className="text-caption text-hard">{error}</span>}
-        {submitted && invalid && <span className="text-caption text-hard">Fill in the highlighted fields.</span>}
-      </div>
-    </form>
+          {onCancel && (
+            <Button variant="ghost" onClick={onCancel}>
+              Cancel
+            </Button>
+          )}
+          {error && <span className="text-caption text-hard">{error}</span>}
+          {submitted && invalid && <span className="text-caption text-hard">Fill in the highlighted fields.</span>}
+        </div>
+      </form>
+    </Panel>
   )
 }
