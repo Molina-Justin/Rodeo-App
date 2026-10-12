@@ -16,9 +16,8 @@ import { Button } from './ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog'
 import { Badge } from './ui/badge'
 import { DifficultyBars } from './ui/difficulty-tag'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu'
 import { EmptyState } from './ui/empty-state'
-import { BackIcon, ChevronRightIcon, CloseIcon, ExternalIcon, MoreIcon } from './ui/icons'
+import { BackIcon, ChevronRightIcon, CloseIcon, CopyIcon, DeleteIcon, EditIcon, ExternalIcon } from './ui/icons'
 import { Panel } from './ui/panel'
 import { Sheet, SheetClose, SheetContent } from './ui/sheet'
 import { SolveStatus } from './ui/solve-status'
@@ -375,26 +374,37 @@ function AttemptView({
     <article aria-label={`Attempt on ${formatDateTime(attempt.started_at)}`}>
       <div className="flex items-center gap-3">
         <h3 className="min-w-0 flex-1 text-section text-ink">{formatDateTime(attempt.started_at)}</h3>
-        {/* not modal: Delete opens a dialog straight from the menu */}
-        <DropdownMenu modal={false}>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Attempt actions" className="-mr-2 shrink-0">
-              <MoreIcon />
+        <div className="-mr-2 flex shrink-0 items-center gap-1">
+          {!editing && (
+            <Tip label="Edit">
+              <Button variant="ghost" size="icon" aria-label="Edit" onClick={() => setEditing(true)}>
+                <EditIcon />
+              </Button>
+            </Tip>
+          )}
+          <Tip label="Copy for LLM">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Copy for LLM"
+              disabled={copying}
+              onClick={() => void copy(`attempt=${attempt.id}`)}
+            >
+              <CopyIcon />
             </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuItem disabled={editing} onSelect={() => setEditing(true)}>
-              Edit
-            </DropdownMenuItem>
-            <DropdownMenuItem disabled={copying} onSelect={() => void copy(`attempt=${attempt.id}`)}>
-              Copy for LLM
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => setDeleteOpen(true)} className="text-hard data-highlighted:text-hard">
-              Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+          </Tip>
+          <Tip label="Delete">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Delete"
+              onClick={() => setDeleteOpen(true)}
+              className="hover:text-hard"
+            >
+              <DeleteIcon />
+            </Button>
+          </Tip>
+        </div>
       </div>
 
       {editing ? (
