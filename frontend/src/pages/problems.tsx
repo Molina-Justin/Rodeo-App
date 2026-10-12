@@ -101,7 +101,7 @@ const columns: Column[] = [
   {
     key: 'acceptance',
     label: 'Acceptance',
-    className: 'w-28 text-right max-md:hidden',
+    className: 'w-28 text-right max-lg:hidden',
     cellClassName: 'text-ink-subtle',
     bar: 'ml-auto w-10',
     cell: (p) => (p.ac_rate == null ? '—' : `${p.ac_rate.toFixed(1)}%`),
