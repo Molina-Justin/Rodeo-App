@@ -65,7 +65,7 @@ Rodeo is a training log for interview practice, built in Linear's product langua
 
 The one place the UI gets expressive is the **topic map** on the dashboard (§4). Everything else is quiet so it carries the identity.
 
-Dark by default, with a light theme on the same roles (§2). The navbar's toggle switches them; the first visit follows the system setting.
+Dark by default, with a light theme on the same roles (§2). The theme toggle in every title row switches them; the first visit follows the system setting.
 
 ## 2. Color palette & roles
 
@@ -108,9 +108,9 @@ Built on **shadcn/ui** in `frontend/src/components/ui/`: Radix primitives, Tailw
 - **Empty state** — one sentence saying what to do + one button, centered in a dashed `hairline-strong` well (12px radius, 48px tall padding). No illustrations. A load error reads "Couldn't load <thing>: <reason>" with "Try again"; a 5xx without detail becomes "The backend didn't respond. Make sure it's running (make dev)."
 - **Keyboard shortcuts** — single keys, no modifier: `/` search problems, `S` start attempt, `F` finish attempt, `L` log attempt, `[` collapse or expand the sidebar. Shown in the control's `title` and `aria-keyshortcuts`; ignored while typing, in a dialog or in a menu.
 - **Toast** — bottom-right, `surface-3`, 8px radius, auto-dismiss 4s.
-- **Live attempt pill** — while an attempt runs it takes Log attempt's place at the right end of the navbar: pulsing 6px `primary` dot + mono time + problem title (title hidden on phones), click returns to the attempt to finish and log it. Stopped timer: dot turns `ink-tertiary` and stops pulsing.
-- **Navbar** — 48px strip on `canvas` above the frame (the 56px top bar on phones): sidebar toggle on the left; on the right Export (ghost, icon only on phones), the theme toggle (sun / moon icon button) and Log attempt (secondary, so a page's own primary stays the only blue button).
-- **Log attempt** — opens a command-palette dialog 15vh from the top, max 576px: a borderless search field, up to 8 problems (recently attempted ones while the field is empty), the highlighted row on `surface-4`, Record audio and a hint in the footer. Arrow keys move, Enter or a click starts the attempt (LeetCode tab + timer).
+- **Live attempt pill** — while an attempt runs it sits just left of Log attempt in the title row: pulsing 6px `primary` dot + mono time + problem title (title hidden on phones), click returns to the attempt to finish and log it. Hidden on the attempt page, which is the timer. Stopped timer: dot turns `ink-tertiary` and stops pulsing.
+- **Title row** — the only bar: one per page, 64px, hairline bottom. Left: the sidebar toggle (the menu on phones), then the title. Right: the page's own actions, a 20px hairline, then the app's: Export (ghost), the theme toggle (sun / moon icon button), the live attempt pill when one runs, and Log attempt, always (secondary with a plus icon, so a page's own primary stays the only blue button). On phones Export and the theme move into the menu, Log attempt shrinks to its icon and sits beside the title, and the page's actions wrap beneath.
+- **Log attempt** — opens a command-palette dialog 15vh from the top, max 576px: a borderless search field, up to 8 problems (recently attempted ones while the field is empty), the highlighted row on `surface-4`, Record audio and a hint in the footer. Arrow keys move, Enter or a click starts the attempt (LeetCode tab + timer). While another attempt runs, a note above the list names it and links to it, since only one runs at a time.
 - **Tooltip** — for icon-only controls and the collapsed rail: `surface-3`, `hairline-strong`, `caption`, 400ms delay; a key hint sits in a 4px-radius bordered `kbd`.
 - **Attempt timer** — in a `panel`: `timer` type with an 8px dot, difficulty and start time beneath, actions on the right ("Finish attempt", then "Log attempt" in the form below). The hint sits under the panel in `caption`.
 - **Attempt form** — always in a `panel`, max 768px wide. While an attempt is being edited, the page header's Start attempt drops to secondary so Save changes is the one primary action.
@@ -148,19 +148,19 @@ Recharts, styled from tokens.
 
 ```
 ┌──────────┬──────────────────────────────────────────┐
-│ R Rodeo  │ ◫              Export  ☀  [Log attempt]  │
-│          │ ┌──────────────────────────────────────┐ │
-│ Dashboard│ │ Page title                    action │ │
-│ Problems │ │──────────────────────────────────────│ │
-│          │ │ content, left-aligned, max 1200px    │ │
+│ R Rodeo  │ ┌──────────────────────────────────────┐ │
+│          │ │ ◫ Page title   action │ Export ☀ [Log] │ │
+│ Dashboard│ │──────────────────────────────────────│ │
+│ Problems │ │ content, full width                  │ │
+│          │ │                                      │ │
 │          │ └──────────────────────────────────────┘ │
 └──────────┴──────────────────────────────────────────┘
 ```
 
 - 4px base grid; spacing tokens only.
-- Sidebar 220px on `canvas`, no border: a wordmark row level with the navbar, then 32px nav items with 16px icons (Dashboard, which also owns category pages, and Problems). It collapses to a 56px icon rail with tooltips; icons stay put and labels fade (180ms). The choice is remembered; without one it starts collapsed below 1024px.
-- Content floats in the **frame**: `frame` surface, `hairline` border, 12px radius, inset 8px from the window, and it scrolls on its own (a new page starts at its top). Below 768px it is full-bleed under the top bar.
-- Page header 64px with hairline bottom; when the title needs the whole row, the actions wrap beneath it and the title clamps at two lines.
+- Sidebar 220px on `canvas`, no border: a wordmark row level with the title row, then 32px nav items with 16px icons (Dashboard, which also owns category pages, and Problems). It collapses to a 56px icon rail with tooltips; icons stay put and labels fade (180ms). The choice is remembered; without one it starts collapsed below 1024px. Below 768px it is replaced by the title row's menu.
+- Content floats in the **frame**: `frame` surface, `hairline` border, 12px radius, inset 8px from the window, and it scrolls on its own (a new page starts at its top). Below 768px it is full-bleed.
+- Content spans the frame's full width; only reading text (68ch), forms (768px) and dialogs keep a measure.
 - Content padding 32px desktop, 16px mobile; left-aligned.
 - **Group with hairlines and whitespace first.** A `panel` only for a distinct object (attempt form, editor, transcript, dialog). Never grids of identical cards.
 - Forms: label above field, 16px between fields, 32px between groups.
@@ -200,7 +200,7 @@ Shadow only on dialogs and popovers. Lifted panels get a 1px top inner highlight
 | ≥1280 | default |
 | 1024 | topic map below this becomes a list; chart grid 2-up → 1-up; stat rows become a 3-column grid |
 | 1024 | sidebar starts as the icon rail unless you expanded it |
-| 768 | sidebar becomes the top bar's menu; tables drop low-priority columns (acceptance, categories) |
+| 768 | sidebar becomes the title row's menu; tables drop low-priority columns (acceptance, categories) |
 | 375 | single column |
 
 Touch targets ≥40px below 768px. Motion: 120ms hover/press, 180ms open/close, ease-out; respect `prefers-reduced-motion`.
