@@ -78,6 +78,13 @@ export const CodeBlockIcon = () => (
   </Icon>
 )
 
+export const MicIcon = () => (
+  <Icon>
+    <rect x="5.75" y="2" width="4.5" height="8" rx="2.25" />
+    <path d="M3.5 7.5a4.5 4.5 0 009 0M8 12v2" />
+  </Icon>
+)
+
 export const FilterIcon = () => (
   <Icon>
     <path d="M2.5 4.5h11M4.5 8h7M6.5 11.5h3" />

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router'
 import { useToast } from '../components/ui/use-toast'
+import { recordsByDefault, startRecording } from '../lib/recorder'
 import { readStorage, writeStorage } from '../lib/storage'
 import { api, type Schemas } from './client'
 
@@ -39,6 +40,7 @@ export function useStartAttempt() {
     mutation.mutate(problem.id, {
       onSuccess: (attempt) => {
         queryClient.setQueryData(currentAttemptKey, attempt)
+        if (recordsByDefault()) void startRecording(attempt.id)
         navigate('/attempt')
       },
       onError: (error) => toast(error.message),

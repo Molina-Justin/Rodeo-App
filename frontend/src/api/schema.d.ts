@@ -73,6 +73,43 @@ export interface paths {
         patch: operations["update_attempt_api_attempts__attempt_id__patch"];
         trace?: never;
     };
+    "/api/attempts/{attempt_id}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Audio
+         * @description Append one MediaRecorder chunk; uploading every few seconds means a refresh loses little.
+         */
+        post: operations["upload_audio_api_attempts__attempt_id__audio_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recordings/{recording_id}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recording Audio */
+        get: operations["recording_audio_api_recordings__recording_id__audio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/problems/{problem_id}/attempts": {
         parameters: {
             query?: never;
@@ -226,6 +263,8 @@ export interface components {
             notes_md: string | null;
             /** Score */
             score: number | null;
+            /** Recordings */
+            recordings: components["schemas"]["RecordingOut"][];
         };
         /** AttemptStart */
         AttemptStart: {
@@ -342,6 +381,21 @@ export interface components {
             url: string;
             difficulty: components["schemas"]["Difficulty"];
         };
+        /** RecordingOut */
+        RecordingOut: {
+            /** Id */
+            id: number;
+            /** Mime */
+            mime: string;
+            /** Duration Sec */
+            duration_sec: number | null;
+            status: components["schemas"]["RecordingStatus"];
+        };
+        /**
+         * RecordingStatus
+         * @enum {string}
+         */
+        RecordingStatus: "queued" | "processing" | "done" | "failed";
         /**
          * Result
          * @enum {string}
@@ -508,6 +562,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AttemptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_audio_api_attempts__attempt_id__audio_post: {
+        parameters: {
+            query: {
+                session_id: string;
+                seq: number;
+                mime: string;
+            };
+            header?: never;
+            path: {
+                attempt_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recording_audio_api_recordings__recording_id__audio_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recording_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

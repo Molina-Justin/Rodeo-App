@@ -10,7 +10,9 @@ import { Dialog } from '../components/ui/dialog'
 import { DifficultyTag } from '../components/ui/difficulty-tag'
 import { EmptyState } from '../components/ui/empty-state'
 import { useToast } from '../components/ui/use-toast'
+import { MicIcon } from '../components/ui/icons'
 import { cx } from '../lib/cx'
+import { startRecording, stopRecording, useRecorder } from '../lib/recorder'
 import { formatClock, useNow } from '../lib/time'
 
 export default function AttemptPage() {
@@ -53,7 +55,10 @@ function RunningAttempt({ attempt }: { attempt: Attempt }) {
   const queryClient = useQueryClient()
 
   const discard = useMutation({
-    mutationFn: () => api(`/attempts/${attempt.id}`, { method: 'DELETE' }),
+    mutationFn: async () => {
+      await stopRecording() // no chunk may land after the delete
+      return api(`/attempts/${attempt.id}`, { method: 'DELETE' })
+    },
     onSuccess: () => {
       setFinishedAt(attempt.id, null)
       queryClient.setQueryData(currentAttemptKey, null)
@@ -92,7 +97,7 @@ function RunningAttempt({ attempt }: { attempt: Attempt }) {
               {formatClock(elapsed)}
             </span>
           </div>
-          <div className="mt-2 flex items-center gap-4">
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
             <DifficultyTag difficulty={attempt.problem.difficulty} />
             <span className="text-caption text-ink-subtle">
               {finishedAt ? 'Stopped' : 'Started'}{' '}
@@ -100,15 +105,24 @@ function RunningAttempt({ attempt }: { attempt: Attempt }) {
             </span>
           </div>
         </div>
-        {finishedAt ? (
-          <Button variant="ghost" onClick={() => setFinishedAt(attempt.id, null)}>
-            Resume timer
-          </Button>
-        ) : (
-          <Button variant="primary" onClick={() => setFinishedAt(attempt.id, Date.now())}>
-            Finish attempt
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {!finishedAt && <RecordingControl attemptId={attempt.id} />}
+          {finishedAt ? (
+            <Button variant="ghost" onClick={() => setFinishedAt(attempt.id, null)}>
+              Resume timer
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              onClick={() => {
+                setFinishedAt(attempt.id, Date.now())
+                void stopRecording()
+              }}
+            >
+              Finish attempt
+            </Button>
+          )}
+        </div>
       </div>
 
       {finishedAt ? (
@@ -145,8 +159,10 @@ function LogForm({ attempt, elapsedSeconds }: { attempt: Attempt; elapsedSeconds
   const toast = useToast()
   const queryClient = useQueryClient()
   const log = useMutation({
-    mutationFn: (values: AttemptValues) =>
-      api<Attempt>(`/attempts/${attempt.id}/log`, { method: 'POST', body: JSON.stringify(values) }),
+    mutationFn: async (values: AttemptValues) => {
+      await stopRecording() // every audio chunk must be on the server before it's attached
+      return api<Attempt>(`/attempts/${attempt.id}/log`, { method: 'POST', body: JSON.stringify(values) })
+    },
     onSuccess: () => {
       setFinishedAt(attempt.id, null)
       queryClient.setQueryData(currentAttemptKey, null)
@@ -165,6 +181,32 @@ function LogForm({ attempt, elapsedSeconds }: { attempt: Attempt; elapsedSeconds
         error={log.isError ? `Couldn't log it: ${log.error.message}` : undefined}
         onSubmit={(values) => log.mutate(values)}
       />
+    </div>
+  )
+}
+
+function RecordingControl({ attemptId }: { attemptId: number }) {
+  const recorder = useRecorder()
+  const mine = recorder.status !== 'idle' && recorder.attemptId === attemptId
+
+  if (mine && recorder.status === 'recording')
+    return (
+      <Button variant="ghost" onClick={() => void stopRecording()}>
+        <span aria-hidden className="size-1.5 animate-pulse-dot rounded-full bg-hard" />
+        Recording, stop
+      </Button>
+    )
+  return (
+    <div className="flex items-center gap-3">
+      {mine && recorder.status === 'error' && (
+        <span role="alert" className="max-w-72 text-caption text-hard">
+          {recorder.message}
+        </span>
+      )}
+      <Button disabled={mine && recorder.status === 'starting'} onClick={() => void startRecording(attemptId)}>
+        <MicIcon />
+        {mine && recorder.status === 'starting' ? 'Starting…' : 'Record audio'}
+      </Button>
     </div>
   )
 }

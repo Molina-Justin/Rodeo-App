@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { useStartAttempt } from '../api/attempts'
 import { api, type Schemas } from '../api/client'
 import { Page } from '../components/layout/page'
+import { RecordToggle } from '../components/record-toggle'
 import { Button } from '../components/ui/button'
 import { DifficultyDot, DifficultyTag } from '../components/ui/difficulty-tag'
 import { EmptyState } from '../components/ui/empty-state'
@@ -222,6 +223,7 @@ export default function Problems() {
       actions={
         !catalogEmpty && (
           <>
+            <RecordToggle />
             {sync.isPending && <span className="text-caption text-ink-subtle max-md:hidden">Syncing, about 20 seconds…</span>}
             {sync.isError && <span className="text-caption text-hard max-md:hidden">Sync failed: {sync.error.message}</span>}
             <Button onClick={() => sync.mutate()} disabled={sync.isPending}>
