@@ -461,7 +461,8 @@ function AttemptDetails({ attempt }: { attempt: Attempt }) {
   if (!attempt.tripped.length && !attempt.code && !attempt.recordings.length && !attempt.notes_md)
     return <p className="text-body text-ink-subtle">No notes, code or recording for this attempt.</p>
   return (
-    <div className="grid gap-6">
+    // minmax(0, 1fr): a long code line scrolls inside the editor instead of widening the sheet
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       {attempt.tripped.length > 0 && (
         <div>
           <h3 className="text-label text-ink-muted">What tripped you up</h3>
