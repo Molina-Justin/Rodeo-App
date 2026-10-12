@@ -17,7 +17,7 @@ export function ToggleGroupItem({ className, ...props }: ComponentProps<typeof T
   return (
     <ToggleGroupPrimitive.Item
       data-slot="toggle-group-item"
-      className={cn(segment, 'data-[state=on]:bg-surface-3 data-[state=on]:text-ink', className)}
+      className={cn(segment, 'data-[state=on]:bg-primary-tint data-[state=on]:text-primary', className)}
       {...props}
     />
   )
