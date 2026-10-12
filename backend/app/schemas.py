@@ -1,8 +1,9 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.models import AttemptStatus, Difficulty, Feel, Help, RecordingStatus, Result
+from app.scoring import Rating
 
 
 class CategoryRef(BaseModel):
@@ -113,3 +114,33 @@ class AttemptUpdate(BaseModel):
             if name in self.model_fields_set and getattr(self, name) is None:
                 raise ValueError(f"{name} can't be empty")
         return self
+
+
+class SolvedCount(BaseModel):
+    solved: int
+    total: int
+
+
+class WeekStats(BaseModel):
+    start: date
+    attempts: int
+    # median seconds to solve, None when nothing of that difficulty was solved that week
+    solve_sec: dict[Difficulty, int | None]
+
+
+class CategoryStats(BaseModel):
+    slug: str
+    name: str
+    counts: dict[Difficulty, SolvedCount]
+    score: int | None
+    rating: Rating
+    # score at the end of each week in Stats.weeks
+    trend: list[int | None]
+
+
+class Stats(BaseModel):
+    counts: dict[Difficulty, SolvedCount]
+    attempts: int
+    streak: int
+    weeks: list[WeekStats]
+    categories: list[CategoryStats]
