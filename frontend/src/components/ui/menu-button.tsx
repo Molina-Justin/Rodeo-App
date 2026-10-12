@@ -27,6 +27,7 @@ export function MenuButton({
   badge,
   sections,
   onClear,
+  align = 'end',
   className,
 }: {
   icon: ReactNode
@@ -36,6 +37,8 @@ export function MenuButton({
   badge?: ReactNode
   sections: MenuSection[]
   onClear?: () => void
+  /** menu edge that lines up with the button */
+  align?: 'start' | 'end'
   className?: string
 }) {
   const separator = <M.Separator className="-mx-1 my-1 h-px bg-hairline" />
@@ -55,7 +58,7 @@ export function MenuButton({
       </M.Trigger>
       <M.Portal>
         <M.Content
-          align="end"
+          align={align}
           sideOffset={4}
           collisionPadding={8}
           className={cx(menu, 'max-h-(--radix-dropdown-menu-content-available-height) w-60 overflow-y-auto')}
