@@ -232,6 +232,13 @@ Rules and docs only.
 
 **Done when:** dashboard looks right with no data, a little and a lot.
 
+### 22 · navigation
+- Sidebar: Dashboard and Problems only, collapsible to an icon rail (`[`), remembered
+- Navbar above the frame on every page: Export, light / dark theme toggle, Log attempt (problem search that starts an attempt, `L`); the live timer takes its place while an attempt runs
+- Light theme on the same tokens
+
+**Done when:** the navbar and both sidebar states work at 375 / 768 / 1280 in both themes.
+
 ---
 
 ## Decisions
