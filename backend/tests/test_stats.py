@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.db import Session
 from app.main import app
-from app.models import Attempt, AttemptStatus, Outcome, Problem, Trip
+from app.models import Attempt, AttemptStatus, Confidence, Outcome, Problem, Trip
 from app.scoring import attempt_score
 from app.seed import seed_categories
 from app.stats import build_stats
@@ -133,6 +133,48 @@ def test_category_without_attempts_is_unstarted():
 def test_tripped_counts_tags_from_the_last_30_days():
     assert stats().tripped == {"bugs": 2, "approach": 1}
     assert stats(NOW + timedelta(days=40)).tripped == {}
+
+
+def test_newly_solved_counts_first_solves_in_the_last_30_days():
+    assert stats().newly_solved == 2
+    assert stats(NOW + timedelta(days=1)).newly_solved == 1
+
+
+def test_days_count_attempts_per_day_for_26_weeks():
+    assert stats().days == {
+        date(2026, 9, 14): 1,
+        date(2026, 10, 12): 1,
+        date(2026, 10, 13): 1,
+        date(2026, 10, 14): 1,
+    }
+    assert date(2026, 9, 14) not in stats(NOW + timedelta(weeks=26)).days
+
+
+def test_readiness_averages_started_topics_each_week():
+    s = stats()
+    started = [c.score for c in s.categories if c.score is not None]
+    assert s.readiness[-1] == round(sum(started) / len(started))
+    assert s.readiness[0] is None
+
+
+def test_solve_time_is_the_recent_median_against_the_target():
+    s = stats()
+    assert s.solve_sec == {"easy": 600, "medium": 1200, "hard": None}
+    assert s.target_min == {"easy": 15, "medium": 25, "hard": 40}
+
+
+def test_redo_lists_problems_last_marked_not_yet_oldest_first():
+    with Session() as session:
+        for a in session.query(Attempt).filter_by(status=AttemptStatus.logged):
+            a.confidence = Confidence.not_yet
+        # a later attempt that went fine takes add-two-numbers off the list
+        session.query(Attempt).filter_by(
+            started_at=datetime(2026, 10, 13, 9)
+        ).one().confidence = Confidence.yes
+        session.commit()
+    redo = stats().redo
+    assert [r.title for r in redo] == ["Kth Largest Element in an Array", "Two Sum"]
+    assert redo[0].outcome == "hint"
 
 
 def test_stats_endpoint():

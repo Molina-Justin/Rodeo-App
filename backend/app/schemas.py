@@ -143,13 +143,34 @@ class CategoryStats(BaseModel):
     trend: list[int | None]
 
 
+class RedoItem(BaseModel):
+    problem_id: int
+    leetcode_id: int | None
+    title: str
+    url: str
+    difficulty: Difficulty
+    outcome: Outcome | None
+    attempted_at: datetime
+
+
 class Stats(BaseModel):
     counts: dict[Difficulty, SolvedCount]
+    # problems solved for the first time in the last 30 days
+    newly_solved: int
     # how often each tag was picked over the last 30 days
     tripped: dict[Trip, int]
     attempts: int
     streak: int
+    # attempts per local day over the last 26 weeks; days without any are left out
+    days: dict[date, int]
     weeks: list[WeekStats]
+    # average score of the started topics at the end of each week in `weeks`
+    readiness: list[int | None]
+    # median seconds to solve over the last 30 days, against the target time
+    solve_sec: dict[Difficulty, int | None]
+    target_min: dict[Difficulty, int]
+    # problems whose latest attempt said "Not yet", longest waiting first
+    redo: list[RedoItem]
     categories: list[CategoryStats]
 
 

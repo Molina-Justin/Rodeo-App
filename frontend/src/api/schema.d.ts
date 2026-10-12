@@ -569,6 +569,24 @@ export interface components {
          * @enum {string}
          */
         RecordingStatus: "queued" | "processing" | "done" | "failed";
+        /** RedoItem */
+        RedoItem: {
+            /** Problem Id */
+            problem_id: number;
+            /** Leetcode Id */
+            leetcode_id: number | null;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            difficulty: components["schemas"]["Difficulty"];
+            outcome: components["schemas"]["Outcome"] | null;
+            /**
+             * Attempted At
+             * Format: date-time
+             */
+            attempted_at: string;
+        };
         /** SolvedCount */
         SolvedCount: {
             /** Solved */
@@ -582,6 +600,8 @@ export interface components {
             counts: {
                 [key: string]: components["schemas"]["SolvedCount"];
             };
+            /** Newly Solved */
+            newly_solved: number;
             /** Tripped */
             tripped: {
                 [key: string]: number;
@@ -590,8 +610,24 @@ export interface components {
             attempts: number;
             /** Streak */
             streak: number;
+            /** Days */
+            days: {
+                [key: string]: number;
+            };
             /** Weeks */
             weeks: components["schemas"]["WeekStats"][];
+            /** Readiness */
+            readiness: (number | null)[];
+            /** Solve Sec */
+            solve_sec: {
+                [key: string]: number | null;
+            };
+            /** Target Min */
+            target_min: {
+                [key: string]: number;
+            };
+            /** Redo */
+            redo: components["schemas"]["RedoItem"][];
             /** Categories */
             categories: components["schemas"]["CategoryStats"][];
         };
