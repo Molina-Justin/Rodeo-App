@@ -9,7 +9,6 @@ import { Button } from '../components/ui/button'
 import { DifficultyBars } from '../components/ui/difficulty-tag'
 import { EmptyState } from '../components/ui/empty-state'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
-import { Stat } from '../components/ui/stat'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { TRIPS } from '../lib/answers'
 import { DIFFICULTIES, DIFFICULTY_LABEL } from '../lib/difficulty'
@@ -112,25 +111,33 @@ function Topics({ categories }: { categories: CategoryStats[] }) {
   )
 }
 
+const FILL = { easy: 'bg-easy', medium: 'bg-medium', hard: 'bg-hard' }
+
+/** How much is solved: the total, a bar split by difficulty, then each difficulty's count. */
 function Totals({ stats }: { stats: Stats }) {
   const solved = DIFFICULTIES.reduce((n, d) => n + stats.counts[d].solved, 0)
   return (
-    <div className="grid grid-cols-3 gap-6 lg:flex lg:gap-x-12">
-      <Stat value={solved} label="Solved" />
-      {DIFFICULTIES.map((d) => (
-        <Stat
-          key={d}
-          value={stats.counts[d].solved}
-          label={
-            <span className="inline-flex items-center gap-1.5">
-              <DifficultyBars difficulty={d} />
-              {DIFFICULTY_LABEL[d]}
-            </span>
-          }
-        />
-      ))}
-      <Stat value={stats.attempts} label="Attempts" />
-      <Stat value={stats.streak} label="Day streak" />
+    <div className="grid gap-2 sm:max-w-2xl">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <p className="text-section text-ink">{solved} solved</p>
+        <p className="text-caption text-ink-subtle">
+          {stats.attempts} attempts · {stats.streak}-day streak
+        </p>
+      </div>
+      <div aria-hidden className="flex h-0.75 gap-0.5 overflow-hidden rounded-full bg-hairline-strong">
+        {DIFFICULTIES.map((d) => (
+          <span key={d} className={FILL[d]} style={{ flexGrow: stats.counts[d].solved }} />
+        ))}
+      </div>
+      <p className="flex flex-wrap gap-x-5 gap-y-1 text-caption text-ink-subtle">
+        {DIFFICULTIES.map((d) => (
+          <span key={d} className="inline-flex items-center gap-1.5">
+            <DifficultyBars difficulty={d} />
+            <span className="text-label text-ink tabular-nums">{stats.counts[d].solved}</span>
+            {DIFFICULTY_LABEL[d].toLowerCase()}
+          </span>
+        ))}
+      </p>
     </div>
   )
 }

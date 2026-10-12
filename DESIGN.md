@@ -135,6 +135,8 @@ Built on **shadcn/ui** in `frontend/src/components/ui/`: Radix primitives, Tailw
 
 ### Topics (signature)
 
+Above it, the dashboard's totals as one progress line (672px max): "99 solved" in `section` with "240 attempts · 5-day streak" in `caption` `ink-subtle` on the right, a 3px bar split by difficulty (each solved count's share in its difficulty color, 2px gaps), then each difficulty's signal bars, count in `label` `ink` and name in `caption`.
+
 Dashboard hero: the 18 categories in two views, tabbed right of the "Topics" heading: Map and Grid. The Map shows from 1280px; below that the Grid shows alone, without tabs.
 
 **Map.** The categories as a dependency graph (NeetCode roadmap shape, Arrays & Hashing at the root), capped at 1152px and centred so edges stay short.
