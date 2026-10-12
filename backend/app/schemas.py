@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.models import AttemptStatus, Difficulty, Feel, Help, Result
+from app.models import AttemptStatus, Difficulty, Feel, Help, RecordingStatus, Result
 
 
 class CategoryRef(BaseModel):
@@ -48,6 +48,15 @@ class ProblemRef(BaseModel):
     difficulty: Difficulty
 
 
+class RecordingOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    mime: str
+    duration_sec: float | None
+    status: RecordingStatus
+
+
 class AttemptOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -65,6 +74,7 @@ class AttemptOut(BaseModel):
     language: str | None
     notes_md: str | None
     score: int | None
+    recordings: list[RecordingOut]
 
 
 class AttemptStart(BaseModel):
