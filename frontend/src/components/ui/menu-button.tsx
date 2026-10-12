@@ -5,9 +5,11 @@ import { CheckIcon, ChevronDownIcon } from './icons'
 import type { Option } from './select'
 import { control, menu, menuItem } from './styles'
 
+export type MenuOption = Option & { icon?: ReactNode }
+
 export type MenuSection = {
   label?: string
-  options: Option[]
+  options: MenuOption[]
   selected: string[]
   onSelect: (value: string) => void
   /** checkboxes instead of a single choice */
@@ -19,6 +21,7 @@ const keepOpen = (event: Event) => event.preventDefault()
 
 /** Toolbar button opening a menu of single- or multi-select sections. */
 export function MenuButton({
+  icon,
   label,
   count,
   badge,
@@ -26,6 +29,7 @@ export function MenuButton({
   onClear,
   className,
 }: {
+  icon: ReactNode
   label: string
   /** active selections, boxed in the accent */
   count?: number
@@ -37,13 +41,15 @@ export function MenuButton({
   const separator = <M.Separator className="-mx-1 my-1 h-px bg-hairline" />
   return (
     <M.Root>
-      <M.Trigger className={cx(control, 'flex h-8 min-w-0 items-center gap-2 px-2.5 whitespace-nowrap max-md:h-10', className)}>
+      <M.Trigger className={cx(control, 'flex h-8 min-w-0 items-center gap-2 px-2.5 whitespace-nowrap max-md:h-10 max-md:justify-center', className)}>
+        <span className="text-ink-subtle">{icon}</span>
         {label}
         {!!count && (
           <span className="shrink-0 rounded-sm bg-primary/25 px-1.5 text-caption text-primary-hover tabular-nums">{count}</span>
         )}
         {badge && <span className="min-w-0 truncate text-ink-subtle">{badge}</span>}
-        <span className="ml-auto text-ink-subtle">
+        {/* no room for the chevron on phones, where three buttons share a row */}
+        <span className="ml-auto text-ink-subtle max-md:hidden">
           <ChevronDownIcon />
         </span>
       </M.Trigger>
@@ -58,7 +64,10 @@ export function MenuButton({
             const items = section.options.map((option) => {
               const content = (
                 <>
-                  {option.label}
+                  <span className="flex items-center gap-2">
+                    {option.icon && <span className="flex text-ink-subtle">{option.icon}</span>}
+                    {option.label}
+                  </span>
                   <M.ItemIndicator className="text-ink-subtle">
                     <CheckIcon />
                   </M.ItemIndicator>

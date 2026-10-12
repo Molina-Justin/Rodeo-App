@@ -4,11 +4,11 @@ import { Link, useSearchParams } from 'react-router'
 import { api, type Schemas } from '../api/client'
 import { Page } from '../components/layout/page'
 import { Button } from '../components/ui/button'
-import { DifficultyTag } from '../components/ui/difficulty-tag'
+import { DifficultyDot, DifficultyTag } from '../components/ui/difficulty-tag'
 import { EmptyState } from '../components/ui/empty-state'
 import { Input } from '../components/ui/field'
-import { MenuButton, type MenuSection } from '../components/ui/menu-button'
-import type { Option } from '../components/ui/select'
+import { ArrowDownIcon, ArrowUpIcon, ColumnsIcon, FilterIcon, SortIcon } from '../components/ui/icons'
+import { MenuButton, type MenuOption, type MenuSection } from '../components/ui/menu-button'
 import { Table, Td, Th, Tr } from '../components/ui/table'
 import { useToast } from '../components/ui/use-toast'
 import { cx } from '../lib/cx'
@@ -20,9 +20,9 @@ const FILTERS = ['q', ...MENU_FILTERS]
 const HIDDEN_COLUMNS = 'rodeo.hiddenColumns'
 
 const difficulties = [
-  { value: 'easy', label: 'Easy' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'hard', label: 'Hard' },
+  { value: 'easy', label: 'Easy', icon: <DifficultyDot difficulty="easy" /> },
+  { value: 'medium', label: 'Medium', icon: <DifficultyDot difficulty="medium" /> },
+  { value: 'hard', label: 'Hard', icon: <DifficultyDot difficulty="hard" /> },
 ]
 const statuses = [
   { value: 'attempted', label: 'Attempted' },
@@ -38,8 +38,8 @@ const sorts = [
   { value: 'last_attempted', label: 'Last attempted' },
 ]
 const orders = [
-  { value: 'asc', label: 'Ascending' },
-  { value: 'desc', label: 'Descending' },
+  { value: 'asc', label: 'Ascending', icon: <ArrowUpIcon /> },
+  { value: 'desc', label: 'Descending', icon: <ArrowDownIcon /> },
 ]
 
 type Problem = Schemas['ProblemOut']
@@ -156,7 +156,7 @@ export default function Problems() {
       else next.delete(key)
     })
   const clearParams = (keys: string[]) => editParams((next) => keys.forEach((key) => next.delete(key)))
-  const filterSection = (key: string, label: string, options: Option[]): MenuSection => ({
+  const filterSection = (key: string, label: string, options: MenuOption[]): MenuSection => ({
     label,
     options,
     multiple: true,
@@ -256,6 +256,7 @@ export default function Problems() {
             />
             <div className="grid grid-cols-3 gap-2 lg:flex">
               <MenuButton
+                icon={<FilterIcon />}
                 label="Filter"
                 count={filterCount}
                 sections={[
@@ -267,6 +268,7 @@ export default function Problems() {
                 className="lg:w-auto"
               />
               <MenuButton
+                icon={<SortIcon />}
                 label="Sort"
                 badge={
                   (params.has('sort') || params.has('order')) && (
@@ -284,6 +286,7 @@ export default function Problems() {
                 className="lg:w-auto"
               />
               <MenuButton
+                icon={<ColumnsIcon />}
                 label="Columns"
                 sections={[
                   {
