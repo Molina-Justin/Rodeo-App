@@ -129,27 +129,28 @@ export function AttemptForm({
 
   return (
     <form onSubmit={submit} noValidate className="grid gap-8">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Started" error={shown('startedAt')}>
-          {(props) => (
-            <div className="flex gap-2">
-              <DatePicker
-                {...props}
-                required
-                value={startedAt.slice(0, 10)}
-                onChange={(day) => setStartedAt(`${day}T${startedAt.slice(11)}`)}
-                className="min-w-0 flex-1"
-              />
-              <Input
-                type="time"
-                aria-label="Start time"
-                value={startedAt.slice(11)}
-                onChange={(e) => setStartedAt(`${startedAt.slice(0, 10)}T${e.target.value}`)}
-                className="w-28 shrink-0"
-              />
-            </div>
-          )}
-        </Field>
+      {/* three equal columns: the start's day and time, then time taken */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="sm:col-span-2">
+          <Field label="Started" error={shown('startedAt')}>
+            {(props) => (
+              <div className="grid grid-cols-2 gap-4">
+                <DatePicker
+                  {...props}
+                  required
+                  value={startedAt.slice(0, 10)}
+                  onChange={(day) => setStartedAt(`${day}T${startedAt.slice(11)}`)}
+                />
+                <Input
+                  type="time"
+                  aria-label="Start time"
+                  value={startedAt.slice(11)}
+                  onChange={(e) => setStartedAt(`${startedAt.slice(0, 10)}T${e.target.value}`)}
+                />
+              </div>
+            )}
+          </Field>
+        </div>
         <Field
           label="Time taken"
           hint={duration === null && initial.fromTimer ? 'From the timer.' : undefined}
