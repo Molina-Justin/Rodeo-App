@@ -1,7 +1,8 @@
 import re
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import selectinload
 
 from app.db import DbSession
@@ -23,6 +24,16 @@ stats = (
     .group_by(Attempt.problem_id)
     .subquery()
 )
+
+SORTS = {
+    "number": Problem.leetcode_id,
+    "title": func.lower(Problem.title),
+    "difficulty": case({d: i for i, d in enumerate(Difficulty)}, value=Problem.difficulty),
+    "acceptance": Problem.ac_rate,
+    "attempts": func.coalesce(stats.c.attempt_count, 0),
+    "best_score": stats.c.best_score,
+    "last_attempted": stats.c.last_attempt_at,
+}
 
 
 def _select():
@@ -58,22 +69,24 @@ def _out(row, categories) -> ProblemOut:
 @router.get("")
 def list_problems(
     session: DbSession,
-    category: str | None = None,
-    difficulty: Difficulty | None = None,
+    category: Annotated[list[str] | None, Query()] = None,
+    difficulty: Annotated[list[Difficulty] | None, Query()] = None,
     attempted: bool | None = None,
     q: str | None = None,
+    sort: Literal[tuple(SORTS)] = "number",
+    order: Literal["asc", "desc"] = "asc",
     limit: int = Query(50, ge=1, le=500),
     offset: int = Query(0, ge=0),
 ) -> ProblemPage:
     categories = load_categories(session)
     query = _select()
     if category:
-        match = next((c for c in categories if c.slug == category), None)
-        if not match:
-            raise HTTPException(404, f"Unknown category '{category}'")
-        query = query.where(in_category(match, categories))
+        by_slug = {c.slug: c for c in categories}
+        if unknown := [slug for slug in category if slug not in by_slug]:
+            raise HTTPException(404, f"Unknown category '{unknown[0]}'")
+        query = query.where(or_(*(in_category(by_slug[slug], categories) for slug in category)))
     if difficulty:
-        query = query.where(Problem.difficulty == difficulty)
+        query = query.where(Problem.difficulty.in_(difficulty))
     if attempted is not None:
         has_attempts = stats.c.attempt_count.is_not(None)
         query = query.where(has_attempts if attempted else ~has_attempts)
@@ -84,9 +97,17 @@ def list_problems(
             conditions.append(Problem.leetcode_id == int(term))
         query = query.where(or_(*conditions))
 
+    column = SORTS[sort]
     total = session.scalar(select(func.count()).select_from(query.subquery()))
     rows = session.execute(
-        query.order_by(Problem.leetcode_id.is_(None), Problem.leetcode_id, Problem.id)
+        # blanks sort last either way; leetcode number breaks ties
+        query.order_by(
+            column.is_(None),
+            column.desc() if order == "desc" else column,
+            Problem.leetcode_id.is_(None),
+            Problem.leetcode_id,
+            Problem.id,
+        )
         .limit(limit)
         .offset(offset)
     )

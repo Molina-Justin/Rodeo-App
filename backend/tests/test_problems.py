@@ -63,6 +63,11 @@ def test_override_category_replaces_tag_categories():
 def test_filters():
     assert slugs(category="heap") == ["kth-largest-element-in-an-array"]
     assert slugs(difficulty="easy") == ["two-sum"]
+    assert slugs(category=["heap", "intervals"]) == [
+        "merge-intervals",
+        "kth-largest-element-in-an-array",
+    ]
+    assert slugs(difficulty=["easy", "medium"], q="two") == ["two-sum", "add-two-numbers"]
     assert slugs(attempted=True) == ["two-sum"]
     assert "two-sum" not in slugs(attempted=False)
     assert slugs(q="two numbers") == ["add-two-numbers"]
@@ -82,3 +87,25 @@ def test_get_and_create_custom_problem():
     assert client.post("/api/problems", json=body).status_code == 409
     bad_tag = {**body, "title": "Other", "tag_slugs": ["nope"]}
     assert client.post("/api/problems", json=bad_tag).status_code == 422
+
+
+def test_sort():
+    assert slugs(sort="title") == [
+        "add-two-numbers",
+        "kth-largest-element-in-an-array",
+        "merge-intervals",
+        "two-sum",
+    ]
+    assert slugs(sort="difficulty", order="desc") == [
+        "add-two-numbers",
+        "merge-intervals",
+        "kth-largest-element-in-an-array",
+        "two-sum",
+    ]
+    assert slugs(sort="acceptance", order="desc")[:2] == [
+        "kth-largest-element-in-an-array",
+        "two-sum",
+    ]
+    for order in ("asc", "desc"):
+        assert slugs(sort="best_score", order=order)[0] == "two-sum"
+    assert client.get("/api/problems", params={"sort": "nope"}).status_code == 422

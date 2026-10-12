@@ -206,10 +206,12 @@ export interface operations {
     list_problems_api_problems_get: {
         parameters: {
             query?: {
-                category?: string | null;
-                difficulty?: components["schemas"]["Difficulty"] | null;
+                category?: string[] | null;
+                difficulty?: components["schemas"]["Difficulty"][] | null;
                 attempted?: boolean | null;
                 q?: string | null;
+                sort?: "number" | "title" | "difficulty" | "acceptance" | "attempts" | "best_score" | "last_attempted";
+                order?: "asc" | "desc";
                 limit?: number;
                 offset?: number;
             };
