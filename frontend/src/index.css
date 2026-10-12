@@ -34,6 +34,13 @@
     appearance: none;
   }
 
+  /* lucide icons, ours and shadcn's: 16px with 1.5px strokes to sit with Inter; size utilities still win */
+  svg.lucide {
+    width: 1rem;
+    height: 1rem;
+    stroke-width: 1.5;
+  }
+
   :focus-visible {
     outline: 2px solid color-mix(in srgb, var(--color-primary) 50%, transparent);
     outline-offset: 2px;
