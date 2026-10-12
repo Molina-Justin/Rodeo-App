@@ -1,7 +1,7 @@
 import pytest
 
 from app.models import Difficulty, Help, Result
-from app.scoring import attempt_score
+from app.scoring import attempt_score, rating
 
 FAST = 60  # well under every target
 
@@ -43,3 +43,21 @@ def test_time_penalty_edges(difficulty, minutes, expected):
 
 def test_score_never_goes_below_zero():
     assert attempt_score(Difficulty.easy, Result.unsolved, Help.none, 60 * 60) == 0
+
+
+@pytest.mark.parametrize(
+    ("score", "expected"),
+    [
+        (None, "unstarted"),
+        (0, "learning"),
+        (39, "learning"),
+        (40, "practicing"),
+        (64, "practicing"),
+        (65, "solid"),
+        (84, "solid"),
+        (85, "interview_ready"),
+        (100, "interview_ready"),
+    ],
+)
+def test_rating_thresholds(score, expected):
+    assert rating(score) == expected
