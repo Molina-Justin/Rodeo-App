@@ -216,6 +216,6 @@ Rules and docs only.
 
 ---
 
-## Open decisions
+## Decisions
 
-- **Whisper model size:** `small.en` default — trade speed vs. accuracy on your Mac.
+- **Whisper model:** `small.en` (CPU, int8), downloaded to `data/models` on first use. Override with `RODEO_WHISPER_MODEL=medium.en` for more accuracy at ~2–3x the time.
