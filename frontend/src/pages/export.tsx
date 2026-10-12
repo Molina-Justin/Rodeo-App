@@ -4,8 +4,8 @@ import { api, type Schemas } from '../api/client'
 import { CopyForLlm } from '../components/copy-for-llm'
 import { Page } from '../components/layout/page'
 import { Button } from '../components/ui/button'
+import { DatePicker } from '../components/ui/date-picker'
 import { EmptyState } from '../components/ui/empty-state'
-import { Input } from '../components/ui/input'
 import { FilterIcon } from '../components/ui/icons'
 import { MenuButton } from '../components/ui/menu-button'
 import { Panel } from '../components/ui/panel'
@@ -71,16 +71,16 @@ export default function Export() {
         </div>
         <div className="flex items-center gap-2 max-md:w-full">
           <div className="w-40 max-md:flex-1">
-            <Input type="date" aria-label="From" value={since} onChange={(e) => update('since', () => (e.target.value ? [e.target.value] : []))} />
+            <DatePicker aria-label="From" placeholder="Start date" value={since} onChange={(day) => update('since', () => (day ? [day] : []))} />
           </div>
           <span className="text-caption text-ink-subtle">to</span>
           <div className="w-40 max-md:flex-1">
-            <Input
-              type="date"
+            <DatePicker
               aria-label="To"
+              placeholder="End date"
               aria-invalid={backwards || undefined}
               value={until}
-              onChange={(e) => update('until', () => (e.target.value ? [e.target.value] : []))}
+              onChange={(day) => update('until', () => (day ? [day] : []))}
             />
           </div>
         </div>

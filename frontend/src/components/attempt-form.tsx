@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import type { Schemas } from '../api/client'
 import { CONFIDENCES, OUTCOMES, TRIPS, describe, type Confidence, type Outcome, type Trip } from '../lib/answers'
 import { readStorage, writeStorage } from '../lib/storage'
-import { formatClock, toLocalInput } from '../lib/time'
+import { parseDuration, toHms, toLocalInput } from '../lib/time'
 import { CodeEditor } from './editors/code-editor'
 import { LANGUAGES } from './editors/languages'
 import { NotesEditor } from './editors/notes-editor'
@@ -10,6 +10,7 @@ import { Button } from './ui/button'
 import { Chips } from './ui/chips'
 import { Field } from './ui/field'
 import { PlusIcon } from './ui/icons'
+import { DatePicker } from './ui/date-picker'
 import { Input } from './ui/input'
 import { Segmented } from './ui/segmented'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
@@ -34,7 +35,7 @@ const TRIP_CHOICES = [...TRIPS, { value: NOTHING, label: 'Nothing' }]
 
 type Draft = {
   startedAt: string
-  minutes: string | null
+  duration: string | null
   outcome?: Outcome
   confidence?: Confidence
   tripped: Trip[] | null
@@ -73,8 +74,9 @@ export function AttemptForm({
   const initialStart = toLocalInput(initial.startedAt)
   const [draft] = useState(() => readDraft(draftKey))
   const [startedAt, setStartedAt] = useState(draft.startedAt ?? initialStart)
-  // null: keep the exact initial duration
-  const [minutes, setMinutes] = useState<string | null>(draft.minutes ?? null)
+  // null: keep the initial duration
+  const [duration, setDuration] = useState<string | null>(draft.duration ?? null)
+  const durationSec = duration === null ? initial.durationSec : parseDuration(duration)
   const [outcome, setOutcome] = useState(draft.outcome ?? initial.outcome ?? undefined)
   const [confidence, setConfidence] = useState(draft.confidence ?? initial.confidence ?? undefined)
   // null: not answered yet; []: Nothing
@@ -88,12 +90,12 @@ export function AttemptForm({
 
   useEffect(() => {
     if (draftKey)
-      writeStorage(draftKey, JSON.stringify({ startedAt, minutes, outcome, confidence, tripped, code, language, notes }))
-  }, [draftKey, startedAt, minutes, outcome, confidence, tripped, code, language, notes])
+      writeStorage(draftKey, JSON.stringify({ startedAt, duration, outcome, confidence, tripped, code, language, notes }))
+  }, [draftKey, startedAt, duration, outcome, confidence, tripped, code, language, notes])
 
   const errors = {
-    minutes: minutes !== null && !(Number(minutes) >= 1) ? 'Enter at least 1 minute.' : undefined,
-    startedAt: !startedAt ? 'Pick when you started.' : undefined,
+    duration: !durationSec || durationSec > 24 * 3600 ? 'Enter a time like 0:25:00, up to 24 hours.' : undefined,
+    startedAt: Number.isNaN(Date.parse(startedAt)) ? 'Pick when you started.' : undefined,
     outcome: !outcome ? 'Pick how it went.' : undefined,
     confidence: !confidence ? 'Pick whether you could redo it.' : undefined,
     tripped: !tripped ? 'Pick what tripped you up, or Nothing.' : undefined,
@@ -111,11 +113,11 @@ export function AttemptForm({
   function submit(event: FormEvent) {
     event.preventDefault()
     setSubmitted(true)
-    if (invalid || !outcome || !confidence || !tripped) return
+    if (invalid || !durationSec || !outcome || !confidence || !tripped) return
     onSubmit({
       // the input has minute precision; only send a start time when it was edited
       started_at: startedAt === initialStart ? undefined : new Date(startedAt).toISOString(),
-      duration_sec: minutes === null ? initial.durationSec : Math.round(Number(minutes) * 60),
+      duration_sec: durationSec,
       outcome,
       confidence,
       tripped,
@@ -130,22 +132,40 @@ export function AttemptForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Started" error={shown('startedAt')}>
           {(props) => (
-            <Input {...props} type="datetime-local" value={startedAt} onChange={(e) => setStartedAt(e.target.value)} />
+            <div className="flex gap-2">
+              <DatePicker
+                {...props}
+                required
+                value={startedAt.slice(0, 10)}
+                onChange={(day) => setStartedAt(`${day}T${startedAt.slice(11)}`)}
+                className="min-w-0 flex-1"
+              />
+              <Input
+                type="time"
+                aria-label="Start time"
+                value={startedAt.slice(11)}
+                onChange={(e) => setStartedAt(`${startedAt.slice(0, 10)}T${e.target.value}`)}
+                className="w-28 shrink-0"
+              />
+            </div>
           )}
         </Field>
         <Field
-          label="Minutes"
-          hint={minutes === null && initial.fromTimer ? `From the timer, ${formatClock(initial.durationSec)}.` : undefined}
-          error={shown('minutes')}
+          label="Time taken"
+          hint={duration === null && initial.fromTimer ? 'From the timer.' : undefined}
+          error={shown('duration')}
         >
           {(props) => (
             <Input
               {...props}
-              type="number"
-              inputMode="numeric"
-              min={1}
-              value={minutes ?? String(Math.max(1, Math.round(initial.durationSec / 60)))}
-              onChange={(e) => setMinutes(e.target.value)}
+              spellCheck={false}
+              autoComplete="off"
+              placeholder="0:25:00"
+              value={duration ?? toHms(initial.durationSec)}
+              onChange={(e) => setDuration(e.target.value)}
+              // tidy "25" or "25:30" into h:mm:ss once typing is done
+              onBlur={() => duration && durationSec && setDuration(toHms(durationSec))}
+              className="tabular-nums"
             />
           )}
         </Field>

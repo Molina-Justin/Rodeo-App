@@ -20,13 +20,9 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* native date pickers: the calendar icon can't take our colors, so quiet it to match the ink ladder */
+  /* days come from the Calendar and times are typed, so the native picker icon goes */
   ::-webkit-calendar-picker-indicator {
-    cursor: pointer;
-    opacity: 0.5;
-  }
-  ::-webkit-calendar-picker-indicator:hover {
-    opacity: 0.9;
+    display: none;
   }
 
   /* native clear button can't take our colors */

@@ -5,6 +5,7 @@ export {
   ArrowUp as ArrowUpIcon,
   ArrowUpRight as ExternalIcon,
   Bold as BoldIcon,
+  Calendar as CalendarIcon,
   Check as CheckIcon,
   ChevronDown as ChevronDownIcon,
   ChevronLeft as BackIcon,
