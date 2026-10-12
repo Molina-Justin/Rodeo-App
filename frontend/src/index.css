@@ -14,6 +14,15 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* native date pickers: the calendar icon can't take our colors, so quiet it to match the ink ladder */
+  ::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.5;
+  }
+  ::-webkit-calendar-picker-indicator:hover {
+    opacity: 0.9;
+  }
+
   /* native clear button can't take our colors */
   input[type='search']::-webkit-search-cancel-button {
     appearance: none;

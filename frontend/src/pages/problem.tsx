@@ -82,7 +82,8 @@ export default function ProblemPage() {
           {p.url && (
             <Button asChild>
               <a href={p.url} target="_blank" rel="noreferrer">
-                <span className="max-md:hidden">Open in</span>LeetCode
+                <span className="max-md:hidden">Open in LeetCode</span>
+                <span className="md:hidden">LeetCode</span>
               </a>
             </Button>
           )}
