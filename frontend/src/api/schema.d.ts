@@ -213,6 +213,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Stats */
+        get: operations["get_stats_api_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -318,6 +335,22 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** CategoryStats */
+        CategoryStats: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Counts */
+            counts: {
+                [key: string]: components["schemas"]["SolvedCount"];
+            };
+            /** Score */
+            score: number | null;
+            rating: components["schemas"]["Rating"];
+            /** Trend */
+            trend: (number | null)[];
+        };
         /**
          * Difficulty
          * @enum {string}
@@ -398,6 +431,11 @@ export interface components {
             url: string;
             difficulty: components["schemas"]["Difficulty"];
         };
+        /**
+         * Rating
+         * @enum {string}
+         */
+        Rating: "unstarted" | "learning" | "practicing" | "solid" | "interview_ready";
         /** RecordingOut */
         RecordingOut: {
             /** Id */
@@ -422,6 +460,28 @@ export interface components {
          * @enum {string}
          */
         Result: "solved" | "partial" | "unsolved";
+        /** SolvedCount */
+        SolvedCount: {
+            /** Solved */
+            solved: number;
+            /** Total */
+            total: number;
+        };
+        /** Stats */
+        Stats: {
+            /** Counts */
+            counts: {
+                [key: string]: components["schemas"]["SolvedCount"];
+            };
+            /** Attempts */
+            attempts: number;
+            /** Streak */
+            streak: number;
+            /** Weeks */
+            weeks: components["schemas"]["WeekStats"][];
+            /** Categories */
+            categories: components["schemas"]["CategoryStats"][];
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -434,6 +494,20 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** WeekStats */
+        WeekStats: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Attempts */
+            attempts: number;
+            /** Solve Sec */
+            solve_sec: {
+                [key: string]: number | null;
+            };
         };
     };
     responses: never;
@@ -860,6 +934,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_stats_api_stats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stats"];
                 };
             };
         };
