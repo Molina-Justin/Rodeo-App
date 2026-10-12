@@ -1,40 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { currentAttemptKey, setFinishedAt, useCurrentAttempt, useFinishedAt, type Attempt } from '../api/attempts'
-import { api, type Schemas } from '../api/client'
-import { CodeEditor } from '../components/editors/code-editor'
-import { LANGUAGES } from '../components/editors/languages'
-import { NotesEditor } from '../components/editors/notes-editor'
+import { api } from '../api/client'
+import { AttemptForm, type AttemptValues } from '../components/attempt-form'
 import { Page } from '../components/layout/page'
 import { Button } from '../components/ui/button'
 import { Dialog } from '../components/ui/dialog'
 import { DifficultyTag } from '../components/ui/difficulty-tag'
 import { EmptyState } from '../components/ui/empty-state'
-import { Field, Input, Textarea } from '../components/ui/field'
-import { Segmented } from '../components/ui/segmented'
-import { Select } from '../components/ui/select'
 import { useToast } from '../components/ui/use-toast'
 import { cx } from '../lib/cx'
-import { readStorage, writeStorage } from '../lib/storage'
-import { formatClock, toLocalInput, useNow } from '../lib/time'
-
-const results = [
-  { value: 'solved', label: 'Solved' },
-  { value: 'partial', label: 'Partly' },
-  { value: 'unsolved', label: "Didn't solve" },
-] as const
-const helps = [
-  { value: 'none', label: 'None' },
-  { value: 'hint', label: 'Hint or notes' },
-  { value: 'ai', label: 'AI' },
-  { value: 'solution', label: 'Solution' },
-] as const
-const feels = [
-  { value: 'easy', label: 'Easy' },
-  { value: 'ok', label: 'OK' },
-  { value: 'hard', label: 'Hard' },
-] as const
+import { formatClock, useNow } from '../lib/time'
 
 export default function AttemptPage() {
   const current = useCurrentAttempt()
@@ -97,7 +74,7 @@ function RunningAttempt({ attempt }: { attempt: Attempt }) {
           {attempt.problem.url && (
             <Button asChild>
               <a href={attempt.problem.url} target="_blank" rel="noreferrer">
-                <span className="max-md:hidden">Open in</span> LeetCode
+                <span className="max-md:hidden">Open in</span>LeetCode
               </a>
             </Button>
           )}
@@ -163,143 +140,31 @@ function RunningAttempt({ attempt }: { attempt: Attempt }) {
   )
 }
 
-type Answers = Pick<Schemas['AttemptLog'], 'result' | 'help' | 'feel'>
-
 function LogForm({ attempt, elapsedSeconds }: { attempt: Attempt; elapsedSeconds: number }) {
-  const [startedAt, setStartedAt] = useState(() => toLocalInput(attempt.started_at))
-  const [minutes, setMinutes] = useState<string | null>(null) // null: use the timer
-  const [answers, setAnswers] = useState<Partial<Answers>>({})
-  const [struggle, setStruggle] = useState('')
-  const [code, setCode] = useState('')
-  const [language, setLanguage] = useState(() => readStorage('rodeo.language') ?? 'python')
-  const [notes, setNotes] = useState('')
-  const [submitted, setSubmitted] = useState(false)
   const navigate = useNavigate()
   const toast = useToast()
   const queryClient = useQueryClient()
-
-  const durationSec = minutes === null ? elapsedSeconds : Math.round(Number(minutes) * 60)
-  const errors = {
-    minutes: minutes !== null && !(Number(minutes) >= 1) ? 'Enter at least 1 minute.' : undefined,
-    startedAt: !startedAt ? 'Pick when you started.' : undefined,
-    result: !answers.result ? 'Pick how it went.' : undefined,
-    help: !answers.help ? 'Pick the most help you used.' : undefined,
-    feel: !answers.feel ? 'Pick how it felt.' : undefined,
-  }
-  const shown = (key: keyof typeof errors) => (submitted ? errors[key] : undefined)
-
   const log = useMutation({
-    mutationFn: () =>
-      api<Attempt>(`/attempts/${attempt.id}/log`, {
-        method: 'POST',
-        body: JSON.stringify({
-          // the input has minute precision; only override the real start when it was edited
-          started_at: startedAt === toLocalInput(attempt.started_at) ? null : new Date(startedAt).toISOString(),
-          duration_sec: durationSec,
-          ...answers,
-          struggle: struggle.trim() || null,
-          code: code.trim() ? code : null,
-          language: code.trim() ? language : null,
-          notes_md: notes.trim() || null,
-        }),
-      }),
+    mutationFn: (values: AttemptValues) =>
+      api<Attempt>(`/attempts/${attempt.id}/log`, { method: 'POST', body: JSON.stringify(values) }),
     onSuccess: () => {
       setFinishedAt(attempt.id, null)
       queryClient.setQueryData(currentAttemptKey, null)
       queryClient.invalidateQueries({ queryKey: ['problems'] })
       toast('Attempt logged')
-      navigate('/problems')
+      navigate(`/problems/${attempt.problem.id}`)
     },
   })
 
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    setSubmitted(true)
-    if (Object.values(errors).some(Boolean)) return
-    log.mutate()
-  }
-
   return (
-    <form onSubmit={submit} noValidate className="grid max-w-3xl gap-8 pt-6">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Started" error={shown('startedAt')}>
-          {(props) => (
-            <Input {...props} type="datetime-local" value={startedAt} onChange={(e) => setStartedAt(e.target.value)} />
-          )}
-        </Field>
-        <Field
-          label="Minutes"
-          hint={minutes === null ? `From the timer, ${formatClock(elapsedSeconds)}.` : undefined}
-          error={shown('minutes')}
-        >
-          {(props) => (
-            <Input
-              {...props}
-              type="number"
-              inputMode="numeric"
-              min={1}
-              value={minutes ?? String(Math.max(1, Math.round(elapsedSeconds / 60)))}
-              onChange={(e) => setMinutes(e.target.value)}
-            />
-          )}
-        </Field>
-      </div>
-
-      <div className="grid gap-4">
-        <Field label="Result" error={shown('result')}>
-          {(props) => (
-            <Segmented {...props} options={[...results]} value={answers.result} onValueChange={(result) => setAnswers((a) => ({ ...a, result }))} />
-          )}
-        </Field>
-        <Field label="Help" error={shown('help')}>
-          {(props) => (
-            <Segmented {...props} options={[...helps]} value={answers.help} onValueChange={(help) => setAnswers((a) => ({ ...a, help }))} />
-          )}
-        </Field>
-        <Field label="Feel" error={shown('feel')}>
-          {(props) => (
-            <Segmented {...props} options={[...feels]} value={answers.feel} onValueChange={(feel) => setAnswers((a) => ({ ...a, feel }))} />
-          )}
-        </Field>
-        <Field label="Where did you struggle?" hint="Optional.">
-          {(props) => (
-            <Textarea {...props} value={struggle} onChange={(e) => setStruggle(e.target.value)} placeholder="Shrinking the window when a character repeats" />
-          )}
-        </Field>
-      </div>
-
-      <section className="grid gap-1.5">
-        <div className="flex items-end justify-between gap-4">
-          <h2 className="text-label text-ink-muted">Code</h2>
-          <div className="w-36">
-            <Select
-              aria-label="Language"
-              options={LANGUAGES}
-              value={language}
-              onValueChange={(value) => {
-                setLanguage(value)
-                writeStorage('rodeo.language', value)
-              }}
-            />
-          </div>
-        </div>
-        <CodeEditor initialValue="" onChange={setCode} language={language} label="Code" />
-      </section>
-
-      <section className="grid gap-1.5">
-        <h2 className="text-label text-ink-muted">Notes</h2>
-        <NotesEditor initialValue="" onChange={setNotes} label="Notes" />
-      </section>
-
-      <div className="flex items-center gap-4">
-        <Button type="submit" variant="primary" disabled={log.isPending}>
-          {log.isPending ? 'Logging…' : 'Log attempt'}
-        </Button>
-        {log.isError && <span className="text-caption text-hard">Couldn't log it: {log.error.message}</span>}
-        {submitted && Object.values(errors).some(Boolean) && (
-          <span className="text-caption text-hard">Fill in the highlighted fields.</span>
-        )}
-      </div>
-    </form>
+    <div className="pt-6">
+      <AttemptForm
+        initial={{ startedAt: attempt.started_at, durationSec: elapsedSeconds, fromTimer: true }}
+        submitLabel={log.isPending ? 'Logging…' : 'Log attempt'}
+        pending={log.isPending}
+        error={log.isError ? `Couldn't log it: ${log.error.message}` : undefined}
+        onSubmit={(values) => log.mutate(values)}
+      />
+    </div>
   )
 }
