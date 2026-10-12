@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useCurrentAttempt, useStartAttempt, type Attempt } from '../api/attempts'
 import { api, type Schemas } from '../api/client'
 import { AttemptForm, type AttemptValues } from './attempt-form'
+import { AudioPlayer } from './audio-player'
 import { CopyForLlm } from './copy-for-llm'
 import { CodeEditor } from './editors/code-editor'
 import { LANGUAGES } from './editors/languages'
@@ -516,7 +517,7 @@ function RecordingView({ recording }: { recording: Attempt['recordings'][number]
 
   return (
     <div className="grid gap-2">
-      <audio controls preload="metadata" src={`/api/recordings/${recording.id}/audio`} className="h-10 w-full max-w-xl" />
+      <AudioPlayer src={`/api/recordings/${recording.id}/audio`} duration={recording.duration_sec} />
       {(recording.status === 'queued' || recording.status === 'processing') && (
         <p role="status" className="text-caption text-ink-subtle">
           Transcribing{recording.duration_sec ? ` ${formatDuration(recording.duration_sec)} of audio` : ''}… long

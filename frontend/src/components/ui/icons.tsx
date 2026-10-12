@@ -22,6 +22,8 @@ export {
   Menu as MenuIcon,
   Mic as MicIcon,
   Moon as MoonIcon,
+  Pause as PauseIcon,
+  Play as PlayIcon,
   PanelLeft as SidebarIcon,
   Settings as SettingsIcon,
   Plus as PlusIcon,
