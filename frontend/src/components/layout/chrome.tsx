@@ -106,19 +106,20 @@ function AttemptPill({ attempt }: { attempt: Attempt }) {
   )
 }
 
-/** Right end of every page title row: Export, theme, the running attempt, and Log attempt, always. */
+/** Right end of every page title row: theme and Export, a hairline, then the running attempt and Log attempt, always. */
 export function GlobalActions() {
   const { openLog } = useChrome()
   const attempt = useCurrentAttempt().data
   return (
     <div className="flex items-center gap-1">
+      <ThemeToggle className="max-md:hidden" />
       <Button asChild variant="ghost" className="max-md:hidden">
         <NavLink to="/export" aria-label="Export" className="aria-[current=page]:bg-surface-2 aria-[current=page]:text-ink">
           <ExportIcon />
           Export
         </NavLink>
       </Button>
-      <ThemeToggle className="max-md:hidden" />
+      <span aria-hidden className="mx-3 h-5 w-px bg-hairline max-md:hidden" />
       {attempt && <AttemptPill attempt={attempt} />}
       <Tip
         label={
