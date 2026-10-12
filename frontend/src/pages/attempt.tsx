@@ -11,6 +11,7 @@ import { DifficultyTag } from '../components/ui/difficulty-tag'
 import { EmptyState } from '../components/ui/empty-state'
 import { useToast } from '../components/ui/use-toast'
 import { MicIcon } from '../components/ui/icons'
+import { Panel } from '../components/ui/panel'
 import { cx } from '../lib/cx'
 import { startRecording, stopRecording, useRecorder } from '../lib/recorder'
 import { useShortcut } from '../lib/shortcut'
@@ -93,7 +94,7 @@ function RunningAttempt({ attempt }: { attempt: Attempt }) {
         </>
       }
     >
-      <div className="flex flex-wrap items-end justify-between gap-6 border-b border-hairline pb-6">
+      <Panel className="flex flex-wrap items-center justify-between gap-6 p-6">
         <div>
           <div className="flex items-center gap-3">
             <span
@@ -124,12 +125,12 @@ function RunningAttempt({ attempt }: { attempt: Attempt }) {
             </Button>
           )}
         </div>
-      </div>
+      </Panel>
 
       {finishedAt ? (
         <LogForm attempt={attempt} elapsedSeconds={Math.max(1, Math.round(elapsed))} />
       ) : (
-        <p className="pt-6 text-body text-ink-subtle">
+        <p className="mt-3 text-caption text-ink-subtle">
           Solve it in LeetCode, then come back and press Finish attempt. The timer keeps running if you leave
           or refresh.
         </p>
@@ -174,7 +175,7 @@ function LogForm({ attempt, elapsedSeconds }: { attempt: Attempt; elapsedSeconds
   })
 
   return (
-    <div className="pt-6">
+    <div className="pt-10">
       <AttemptForm
         initial={{ startedAt: attempt.started_at, durationSec: elapsedSeconds, fromTimer: true }}
         submitLabel={log.isPending ? 'Logging…' : 'Log attempt'}
