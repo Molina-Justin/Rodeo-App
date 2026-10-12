@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-/** Every screen: 56px header with title + actions, then left-aligned content. */
+/** Every screen: 64px header with title + actions, then left-aligned content. */
 export function Page({
   title,
   actions,
@@ -12,7 +12,7 @@ export function Page({
 }) {
   return (
     <>
-      <header className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-hairline px-4 py-2 md:px-8">
+      <header className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-hairline px-4 py-3 md:px-8">
         <h1 className="text-page-title text-ink line-clamp-2">{title}</h1>
         {/* actions wrap under a title that needs the whole row */}
         {actions && <div className="flex items-center gap-2">{actions}</div>}

@@ -10,7 +10,7 @@ export function Th({ className, ...props }: ThHTMLAttributes<HTMLTableCellElemen
   return (
     <th
       className={cx(
-        'sticky top-0 z-10 h-10 border-b border-hairline bg-canvas px-3 text-left text-label text-ink-subtle max-md:top-14',
+        'sticky top-0 z-10 h-10 border-b border-hairline bg-frame px-3 text-left text-label text-ink-subtle max-md:top-14',
         className,
       )}
       {...props}
