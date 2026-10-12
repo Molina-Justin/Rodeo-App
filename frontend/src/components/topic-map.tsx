@@ -4,8 +4,6 @@ import type { CategoryStats } from '../api/stats'
 import { DIFFICULTIES } from '../lib/difficulty'
 import { RATINGS } from '../lib/rating'
 
-const fill = { easy: 'bg-easy', medium: 'bg-medium', hard: 'bg-hard' }
-
 // Roadmap position as [column, row]. Presentation only: edges come from each category's parents.
 const PLACES: Record<string, [number, number]> = {
   'arrays-hashing': [2, 0],
@@ -28,7 +26,7 @@ const PLACES: Record<string, [number, number]> = {
   'math-geometry': [3, 7],
 }
 const COLUMNS = 4.5
-const NODE = 60
+const NODE = 76
 const CHANNEL = 28
 const PITCH = NODE + CHANNEL
 const GAP = 12
@@ -56,92 +54,98 @@ export function TopicMap({ categories }: { categories: CategoryStats[] }) {
   const rows = Math.max(0, ...placed.map((c) => PLACES[c.slug][1])) + 1
 
   return (
-    <>
-      <div className="relative max-lg:hidden" style={{ height: rows * PITCH - CHANNEL }}>
-        <svg aria-hidden className="absolute inset-0 size-full overflow-visible" shapeRendering="crispEdges">
-          {edges.map(({ from, to, lit }) => {
-            const [fromColumn, fromRow] = PLACES[from]
-            const [toColumn, toRow] = PLACES[to]
-            const turn = toRow * PITCH - CHANNEL / 2
-            return (
-              <g
-                key={`${from}-${to}`}
-                className="transition-[stroke] duration-120 ease-out"
-                style={{ stroke: lit ? 'var(--color-ink-subtle)' : 'var(--color-hairline-strong)' }}
-              >
-                <line x1={centre(fromColumn)} x2={centre(fromColumn)} y1={fromRow * PITCH + NODE} y2={turn} />
-                <line x1={centre(fromColumn)} x2={centre(toColumn)} y1={turn} y2={turn} />
-                <line x1={centre(toColumn)} x2={centre(toColumn)} y1={turn} y2={toRow * PITCH} />
-              </g>
-            )
-          })}
-        </svg>
-        {placed.map((c) => {
-          const [column, row] = PLACES[c.slug]
-          const ramp = RATINGS[c.rating].color
+    // capped, so edges stay short on wide screens
+    <div className="relative mx-auto max-w-6xl" style={{ height: rows * PITCH - CHANNEL }}>
+      <svg aria-hidden className="absolute inset-0 size-full overflow-visible" shapeRendering="crispEdges">
+        {edges.map(({ from, to, lit }) => {
+          const [fromColumn, fromRow] = PLACES[from]
+          const [toColumn, toRow] = PLACES[to]
+          const turn = toRow * PITCH - CHANNEL / 2
           return (
-            <Link
-              key={c.slug}
-              to={`/categories/${c.slug}`}
-              aria-label={label(c)}
-              onMouseEnter={() => setActive(c.slug)}
-              onMouseLeave={() => setActive(null)}
-              onFocus={() => setActive(c.slug)}
-              onBlur={() => setActive(null)}
-              className="absolute flex flex-col justify-center gap-2 overflow-hidden rounded-lg border bg-surface-1 py-2 pr-3 pl-4 shadow-lift transition-colors duration-120 ease-out hover:bg-surface-2 focus-visible:bg-surface-2"
-              style={{
-                left: `calc(${(column / COLUMNS) * 100}% + ${GAP / 2}px)`,
-                width: `calc(${100 / COLUMNS}% - ${GAP}px)`,
-                top: row * PITCH,
-                height: NODE,
-                // half strength, so the left edge leads and a ready node doesn't read as selected
-                borderColor: `color-mix(in srgb, ${ramp} 50%, var(--color-hairline))`,
-              }}
+            <g
+              key={`${from}-${to}`}
+              className="transition-[stroke] duration-120 ease-out"
+              style={{ stroke: lit ? 'var(--color-ink-subtle)' : 'var(--color-hairline-strong)' }}
             >
-              <span aria-hidden className="absolute inset-y-0 left-0 w-0.75" style={{ background: ramp }} />
-              <span className="line-clamp-2 text-label text-ink">{c.name}</span>
-              <Bars counts={c.counts} />
-            </Link>
+              <line x1={centre(fromColumn)} x2={centre(fromColumn)} y1={fromRow * PITCH + NODE} y2={turn} />
+              <line x1={centre(fromColumn)} x2={centre(toColumn)} y1={turn} y2={turn} />
+              <line x1={centre(toColumn)} x2={centre(toColumn)} y1={turn} y2={toRow * PITCH} />
+            </g>
           )
         })}
-      </div>
-
-      <ul className="border-t border-hairline lg:hidden">
-        {categories.map((c) => (
-          <li key={c.slug} className="border-b border-hairline">
-            <Link
-              to={`/categories/${c.slug}`}
-              aria-label={label(c)}
-              className="relative flex min-h-14 flex-col justify-center gap-2 py-2 pr-1 pl-4 transition-colors duration-120 ease-out active:bg-surface-1"
-            >
-              <span aria-hidden className="absolute inset-y-3 left-0 w-0.75 rounded-full" style={{ background: RATINGS[c.rating].color }} />
-              <span className="flex items-baseline justify-between gap-4">
-                <span className="text-label text-ink">{c.name}</span>
-                <span className="text-caption text-ink-subtle">{RATINGS[c.rating].label}</span>
-              </span>
-              <Bars counts={c.counts} />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </>
+      </svg>
+      {placed.map((c) => {
+        const [column, row] = PLACES[c.slug]
+        const ramp = RATINGS[c.rating].color
+        return (
+          <Link
+            key={c.slug}
+            to={`/categories/${c.slug}`}
+            aria-label={label(c)}
+            onMouseEnter={() => setActive(c.slug)}
+            onMouseLeave={() => setActive(null)}
+            onFocus={() => setActive(c.slug)}
+            onBlur={() => setActive(null)}
+            className="absolute flex flex-col justify-center gap-1.5 overflow-hidden rounded-lg border bg-surface-1 py-3 pr-3 pl-4 shadow-lift transition-colors duration-120 ease-out hover:bg-surface-2 focus-visible:bg-surface-2"
+            style={{
+              left: `calc(${(column / COLUMNS) * 100}% + ${GAP / 2}px)`,
+              width: `calc(${100 / COLUMNS}% - ${GAP}px)`,
+              top: row * PITCH,
+              height: NODE,
+              // half strength, so the left edge leads and a ready node doesn't read as selected
+              borderColor: `color-mix(in srgb, ${ramp} 50%, var(--color-hairline))`,
+            }}
+          >
+            <span aria-hidden className="absolute inset-y-0 left-0 w-0.75" style={{ background: ramp }} />
+            <span className="truncate text-label text-ink">{c.name}</span>
+            <Progress category={c} />
+          </Link>
+        )
+      })}
+    </div>
   )
 }
 
-/** Easy, medium and hard: solved out of all problems in the category. */
-function Bars({ counts }: { counts: CategoryStats['counts'] }) {
+/** Every topic in roadmap order, two columns from tablets up. */
+export function TopicGrid({ categories }: { categories: CategoryStats[] }) {
   return (
-    <span aria-hidden className="flex gap-1">
-      {DIFFICULTIES.map((d) => {
-        const { solved, total } = counts[d]
-        return (
-          <span key={d} className="h-0.5 flex-1 overflow-hidden rounded-full bg-hairline-strong">
-            {/* at least 2px, so a first solve shows */}
-            <span className={`block h-full ${fill[d]}`} style={{ width: solved ? `max(2px, ${(solved / total) * 100}%)` : 0 }} />
-          </span>
-        )
-      })}
-    </span>
+    <ul className="grid md:grid-cols-2 md:gap-x-8">
+      {categories.map((c) => (
+        <li key={c.slug} className="border-b border-hairline first:border-t md:nth-2:border-t">
+          <Link
+            to={`/categories/${c.slug}`}
+            aria-label={label(c)}
+            className="relative flex min-h-16 flex-col justify-center gap-1.5 py-3 pr-1 pl-4 transition-colors duration-120 ease-out hover:bg-surface-1 focus-visible:bg-surface-1"
+          >
+            <span aria-hidden className="absolute inset-y-3 left-0 w-0.75 rounded-full" style={{ background: RATINGS[c.rating].color }} />
+            <span className="flex items-baseline justify-between gap-4">
+              <span className="text-label text-ink">{c.name}</span>
+              <span className="text-caption text-ink-subtle">{RATINGS[c.rating].label}</span>
+            </span>
+            <Progress category={c} />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** The topic's score as a bar in its rating color, then how many of its problems are solved and the score. */
+function Progress({ category }: { category: CategoryStats }) {
+  const solved = DIFFICULTIES.reduce((n, d) => n + category.counts[d].solved, 0)
+  return (
+    <>
+      <span aria-hidden className="h-0.75 overflow-hidden rounded-full bg-hairline-strong">
+        <span
+          className="block h-full rounded-full"
+          style={{ width: `${category.score ?? 0}%`, background: RATINGS[category.rating].color }}
+        />
+      </span>
+      <span className="flex items-baseline justify-between gap-2 text-caption text-ink-subtle">
+        {category.score == null ? 'Not started' : `${solved} solved`}
+        {category.score != null && <span className="text-label text-ink tabular-nums">{category.score}</span>}
+      </span>
+    </>
   )
 }
 
