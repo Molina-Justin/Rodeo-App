@@ -96,11 +96,13 @@ export function AppLayout() {
             )}
           >
             {/* level with the page title row in the frame */}
-            <div className="mt-2 flex h-16 items-center pl-2.5">
-              <Link to="/" aria-label="Rodeo, dashboard" className="flex items-center gap-2 text-body font-semibold text-ink">
-                <span aria-hidden className="grid size-5 shrink-0 place-items-center rounded-sm bg-ink text-caption font-semibold text-canvas">
-                  R
-                </span>
+            <div className="mt-2 flex h-16 items-center pl-1.5">
+              <Link to="/" aria-label="Rodeo, dashboard" className="flex items-center gap-1 text-body font-semibold text-ink">
+                {/* the logo as a mask, so it takes the ink color of whichever theme is on */}
+                <span
+                  aria-hidden
+                  className="size-7 shrink-0 bg-ink mask-[url(/rodeo-logo.svg)] mask-contain mask-center mask-no-repeat"
+                />
                 <span className={cn('transition-opacity duration-180 ease-out', collapsed && 'opacity-0')}>Rodeo</span>
               </Link>
             </div>

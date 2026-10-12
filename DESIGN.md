@@ -175,7 +175,7 @@ Recharts, styled from tokens.
 ```
 
 - 4px base grid; spacing tokens only.
-- Sidebar 220px on `canvas`, no border: a wordmark row level with the title row, then 32px nav items with 16px icons (Dashboard, which also owns category pages, and Problems). It collapses to a 56px icon rail with tooltips, its items 32px squares; icons stay put and labels fade (180ms). The choice is remembered; without one it starts collapsed below 1024px. Below 768px it is replaced by the title row's menu.
+- Sidebar 220px on `canvas`, no border: a wordmark row level with the title row (the logo, a rider on a bucking horse, 28px in `ink` via a mask so it follows the theme, then "Rodeo"; the logo file is also the favicon, following the system theme), then 32px nav items with 16px icons (Dashboard, which also owns category pages, and Problems). It collapses to a 56px icon rail with tooltips, its items 32px squares; icons stay put and labels fade (180ms). The choice is remembered; without one it starts collapsed below 1024px. Below 768px it is replaced by the title row's menu.
 - Content floats in the **frame**: `frame` surface, `hairline` border, 12px radius, inset 8px from the window, and it scrolls on its own (a new page starts at its top). Below 768px it is full-bleed.
 - Content spans the frame's full width; only reading text (68ch), forms (768px) and dialogs keep a measure.
 - Content padding 32px desktop, 16px mobile; left-aligned.
