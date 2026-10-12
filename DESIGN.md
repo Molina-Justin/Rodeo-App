@@ -100,7 +100,8 @@ Built in `frontend/src/components/ui/` on headless Radix primitives where behavi
 - **Difficulty tag** — colored dot + word ("Medium") in `ink-muted`.
 - **Stat** — number in `stat` type, label in `caption` `ink-subtle` beneath. No icons or trend arrows unless the data says so.
 - **Status line** — inline `caption` text for async work ("Transcribing · 0:42 of audio"). No full-page spinners; skeletons only for tables.
-- **Empty state** — one sentence saying what to do + one button. No illustrations.
+- **Empty state** — one sentence saying what to do + one button. No illustrations. A load error reads "Couldn't load <thing>: <reason>" with "Try again"; a 5xx without detail becomes "The backend didn't respond. Make sure it's running (make dev)."
+- **Keyboard shortcuts** — single keys, no modifier: `/` search problems, `S` start attempt, `F` finish attempt. Shown in the control's `title` and `aria-keyshortcuts`; ignored while typing, in a dialog or in a menu.
 - **Toast** — bottom-right, `surface-3`, 8px radius, auto-dismiss 4s.
 - **Live attempt pill** — in sidebar footer while timing: pulsing 6px `primary` dot + mono time + problem title, click returns to the attempt. On mobile a compact pill (dot + time) sits in the top bar. Stopped timer: dot turns `ink-tertiary` and stops pulsing.
 - **Attempt timer** — `timer` type with an 8px dot; one primary action beside it ("Finish attempt", then "Log attempt" in the form below).
@@ -148,7 +149,7 @@ Recharts, styled from tokens.
 ```
 
 - 4px base grid; spacing tokens only.
-- Sidebar 220px on `canvas`, hairline right edge. Page header 56px with hairline bottom.
+- Sidebar 220px on `canvas`, hairline right edge. Page header 56px with hairline bottom; when the title needs the whole row, the actions wrap beneath it and the title clamps at two lines.
 - Content padding 32px desktop, 16px mobile; left-aligned.
 - **Group with hairlines and whitespace first.** A `panel` only for a distinct object (attempt form, editor, transcript, dialog). Never grids of identical cards.
 - Forms: label above field, 16px between fields, 32px between groups.
