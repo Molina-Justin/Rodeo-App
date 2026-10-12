@@ -102,7 +102,8 @@ export function NotesView({ markdown }: { markdown: string }) {
     content: markdown,
     contentType: 'markdown',
     editable: false,
-    editorProps: { attributes: { class: 'notes outline-none' } },
+    // framed like the read-only code block above it
+    editorProps: { attributes: { class: 'notes rounded-md border border-hairline bg-surface-1 px-3 py-2.5 outline-none' } },
   })
   return <EditorContent editor={editor} />
 }

@@ -131,7 +131,7 @@ Built on **shadcn/ui** in `frontend/src/components/ui/`: Radix primitives, Tailw
 - **Settings** — pinned to the bottom of the sidebar (and in the phone menu). Sections: Backups, Problem catalog.
 - **Backups** — a one-line explanation, then a table: when it was taken, kind (Daily / Before restore; under the date on phones), attempts, recordings, size, and a secondary Restore per row. Restore asks first ("Everything goes back to …; what you have now is saved as a backup first"), then the dialog turns into a spinner with "Restoring backup…" and can't be dismissed; the page reloads and a toast confirms. The one place a spinner stands in for content, because every screen's data is being replaced.
 - **Problem catalog** — count and last sync in `body` `ink-subtle`, Sync from LeetCode on the section's right; while syncing the button shows a spinner. The Problems page keeps Sync only in its empty state.
-- **Notes editor** — Tiptap on `surface-1` with a 28px icon toolbar (bold, italic, inline code · bulleted, numbered list, code block); active tool lifts to `surface-3`. Stores markdown. The `.notes` class styles both editing and read-only rendering.
+- **Notes editor** — Tiptap on `surface-1` with a 28px icon toolbar (bold, italic, inline code · bulleted, numbered list, code block); active tool lifts to `surface-3`. Stores markdown. The `.notes` class styles both editing and read-only rendering. Read-only notes sit in the same frame as read-only code: `surface-1`, `hairline` border, 8px radius.
 
 ### Topics (signature)
 

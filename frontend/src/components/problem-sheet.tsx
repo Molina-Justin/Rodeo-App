@@ -480,7 +480,7 @@ function AttemptDetails({ attempt }: { attempt: Attempt }) {
       {attempt.notes_md && (
         <div>
           <h3 className="text-label text-ink-muted">Notes</h3>
-          <div className="mt-1.5 max-w-[68ch]">
+          <div className="mt-1.5">
             <NotesView key={attempt.notes_md} markdown={attempt.notes_md} />
           </div>
         </div>
