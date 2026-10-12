@@ -91,3 +91,15 @@ function Tool({ label, active, onClick, children }: { label: string; active: boo
     </button>
   )
 }
+
+/** Read-only rendering of stored markdown with the same typography as the editor. */
+export function NotesView({ markdown }: { markdown: string }) {
+  const editor = useEditor({
+    extensions,
+    content: markdown,
+    contentType: 'markdown',
+    editable: false,
+    editorProps: { attributes: { class: 'notes outline-none' } },
+  })
+  return <EditorContent editor={editor} />
+}

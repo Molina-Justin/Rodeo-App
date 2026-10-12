@@ -62,17 +62,21 @@ const theme = EditorView.theme(
   { dark: true },
 )
 
+const readOnlyTheme = EditorView.theme({ '.cm-content': { minHeight: '0' } })
+
 /** Uncontrolled after mount: `initialValue` seeds the doc, `onChange` reports edits. */
 export function CodeEditor({
   initialValue,
   onChange,
   language,
   label,
+  readOnly,
 }: {
   initialValue: string
-  onChange: (value: string) => void
+  onChange?: (value: string) => void
   language: string
   label: string
+  readOnly?: boolean
 }) {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
@@ -96,14 +100,15 @@ export function CodeEditor({
           indentOnInput(),
           bracketMatching(),
           closeBrackets(),
-          highlightActiveLine(),
-          keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
+          readOnly
+            ? [EditorState.readOnly.of(true), EditorView.editable.of(false), readOnlyTheme]
+            : [highlightActiveLine(), keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab])],
           theme,
           syntaxHighlighting(highlight),
           languageSlot.current.of(languageSupport[language]()),
           EditorView.contentAttributes.of({ 'aria-label': label }),
           EditorView.updateListener.of((update) => {
-            if (update.docChanged) onChangeRef.current(update.state.doc.toString())
+            if (update.docChanged) onChangeRef.current?.(update.state.doc.toString())
           }),
         ],
       }),
