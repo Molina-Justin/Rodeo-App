@@ -1,17 +1,20 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { type Stats, useStats } from '../api/stats'
-import { type Series, type WeekRow, WeeklyChart } from '../components/charts'
+import { type CategoryStats, type Stats, useStats } from '../api/stats'
+import { type Series, TopicRadar, type WeekRow, WeeklyChart } from '../components/charts'
 import { Page } from '../components/layout/page'
 import { Section } from '../components/layout/section'
-import { RatingLegend, TopicMap } from '../components/topic-map'
+import { RatingLegend, TopicGrid, TopicMap } from '../components/topic-map'
 import { Button } from '../components/ui/button'
 import { DifficultyDot } from '../components/ui/difficulty-tag'
 import { EmptyState } from '../components/ui/empty-state'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
 import { Stat } from '../components/ui/stat'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { DIFFICULTIES, DIFFICULTY_LABEL } from '../lib/difficulty'
 import { SCORE_TICKS } from '../lib/rating'
+import { useMedia } from '../lib/media'
+import { readStorage, writeStorage } from '../lib/storage'
 import { formatDay } from '../lib/time'
 
 // four-week window: one slow solve shouldn't spike the line
@@ -57,11 +60,59 @@ function Overview({ stats }: { stats: Stats }) {
           }
         />
       )}
-      <Section title="Topics" action={<RatingLegend />}>
-        <TopicMap categories={stats.categories} />
-      </Section>
+      <Topics categories={stats.categories} />
       {started && <Charts stats={stats} />}
     </div>
+  )
+}
+
+const VIEW_KEY = 'rodeo.topicView'
+const VIEW_LABEL = { map: 'Map', grid: 'Grid', radar: 'Radar' }
+
+function Topics({ categories }: { categories: CategoryStats[] }) {
+  // the map needs a wide frame and the radar's labels a tablet; phones get the grid alone
+  const wide = useMedia('(min-width: 1280px)')
+  const roomy = useMedia('(min-width: 768px)')
+  const fits = { map: wide, grid: true, radar: roomy }
+  const views = (['map', 'grid', 'radar'] as const).filter((v) => fits[v])
+  const [saved, setSaved] = useState(() => readStorage(VIEW_KEY))
+  const view = views.find((v) => v === saved) ?? views[0]
+
+  function choose(next: string) {
+    writeStorage(VIEW_KEY, next)
+    setSaved(next)
+  }
+
+  return (
+    <Tabs value={view} onValueChange={choose}>
+      <Section
+        title="Topics"
+        action={
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            {view !== 'radar' && <RatingLegend />}
+            {views.length > 1 && (
+              <TabsList aria-label="Topic view">
+                {views.map((v) => (
+                  <TabsTrigger key={v} value={v}>
+                    {VIEW_LABEL[v]}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            )}
+          </div>
+        }
+      >
+        <TabsContent value="map">
+          <TopicMap categories={categories} />
+        </TabsContent>
+        <TabsContent value="grid">
+          <TopicGrid categories={categories} />
+        </TabsContent>
+        <TabsContent value="radar">
+          <TopicRadar categories={categories} />
+        </TabsContent>
+      </Section>
+    </Tabs>
   )
 }
 
