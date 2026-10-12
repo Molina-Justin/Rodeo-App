@@ -264,6 +264,12 @@ Rules and docs only.
 
 **Done when:** each tab reads well with no data, a little and a lot.
 
+### 27 · attempt-sheet
+- Starting an attempt keeps you on your page; the title-row pill (or `F`) opens a right-hand sheet with the timer and the log form; the attempt page goes
+- Answers in the sheet survive closing it and a refresh
+
+**Done when:** start, finish, log and discard all work from any page without leaving it.
+
 ---
 
 ## Decisions
