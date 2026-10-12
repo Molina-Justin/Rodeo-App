@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router'
 import { useCurrentAttempt, useStartAttempt, type Attempt } from '../api/attempts'
 import { api, type Schemas } from '../api/client'
 import { AttemptForm, type AttemptValues } from '../components/attempt-form'
+import { CopyForLlm } from '../components/copy-for-llm'
 import { CodeEditor } from '../components/editors/code-editor'
 import { NotesView } from '../components/editors/notes-editor'
 import { Page } from '../components/layout/page'
@@ -96,7 +97,10 @@ export default function ProblemPage() {
       <Summary attempts={attempts.data} bestScore={p.best_score} />
 
       <section className="mt-10">
-        <h2 className="text-section text-ink">Attempts</h2>
+        <div className="flex min-h-8 items-center justify-between gap-4">
+          <h2 className="text-section text-ink">Attempts</h2>
+          {!!attempts.data?.length && <CopyForLlm query={`problem=${p.id}`} />}
+        </div>
         {attempts.isError ? (
           <EmptyState
             message={`Couldn't load attempts: ${attempts.error.message}.`}
@@ -273,6 +277,7 @@ function AttemptDetails({ attempt, onEdit, onDelete }: { attempt: Attempt; onEdi
 
       <div className="flex gap-2">
         <Button onClick={onEdit}>Edit</Button>
+        <CopyForLlm query={`attempt=${attempt.id}`} />
         <Button variant="ghost" onClick={onDelete}>
           Delete
         </Button>

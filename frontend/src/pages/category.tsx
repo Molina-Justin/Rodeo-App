@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { api, type Schemas } from '../api/client'
 import { useStats } from '../api/stats'
 import { WeeklyLines } from '../components/charts'
+import { CopyForLlm } from '../components/copy-for-llm'
 import { Page } from '../components/layout/page'
 import { Button } from '../components/ui/button'
 import { DifficultyDot, DifficultyTag } from '../components/ui/difficulty-tag'
@@ -85,7 +86,10 @@ export default function CategoryPage() {
         )}
 
         <section>
-          <h2 className="mb-3 text-section text-ink">Your problems</h2>
+          <div className="mb-3 flex min-h-8 items-center justify-between gap-4">
+            <h2 className="text-section text-ink">Your problems</h2>
+            {!!problems.data?.items.length && <CopyForLlm query={`category=${encodeURIComponent(slug)}`} />}
+          </div>
           {problems.isError ? (
             <EmptyState
               message={`Your problems didn't load: ${problems.error.message}`}
