@@ -341,6 +341,8 @@ export interface components {
             slug: string;
             /** Name */
             name: string;
+            /** Parents */
+            parents: string[];
             /** Counts */
             counts: {
                 [key: string]: components["schemas"]["SolvedCount"];
