@@ -101,6 +101,39 @@
   }
 }
 
+/* shadcn/ui's semantic names mapped onto ours, so components added with `shadcn add` match without edits.
+   `inline` keeps the var() references, so they follow the light theme too. */
+@theme inline {
+  --color-background: var(--color-frame);
+  --color-foreground: var(--color-ink);
+  --color-card: var(--color-surface-1);
+  --color-card-foreground: var(--color-ink);
+  --color-popover: var(--color-surface-3);
+  --color-popover-foreground: var(--color-ink);
+  --color-primary-foreground: var(--color-on-primary);
+  --color-secondary: var(--color-surface-2);
+  --color-secondary-foreground: var(--color-ink);
+  --color-muted: var(--color-surface-2);
+  --color-muted-foreground: var(--color-ink-subtle);
+  --color-accent: var(--color-surface-4);
+  --color-accent-foreground: var(--color-ink);
+  --color-destructive: var(--color-hard);
+  --color-border: var(--color-hairline);
+  --color-input: var(--color-hairline);
+  --color-ring: var(--color-primary);
+  --text-xs: 12px;
+  --text-xs--line-height: 1.4;
+  --text-sm: 14px;
+  --text-sm--line-height: 1.5;
+  --text-base: 15px;
+  --text-base--line-height: 1.6;
+  --radius-xl: 12px;
+  --shadow-xs: var(--shadow-lift);
+  --shadow-sm: var(--shadow-lift);
+  --shadow-md: var(--shadow-pop);
+  --shadow-lg: var(--shadow-pop);
+}
+
 /* Light theme: same roles, light values. index.html sets data-theme before first paint. */
 :root[data-theme='light'] {
   --color-primary: #3d6ae0;
