@@ -10,7 +10,7 @@ export function Th({ className, ...props }: ThHTMLAttributes<HTMLTableCellElemen
   return (
     <th
       className={cx(
-        'sticky top-0 z-10 h-10 border-b border-hairline bg-frame px-3 text-left text-label text-ink-subtle max-md:top-14',
+        'sticky top-0 z-10 h-11 border-b border-hairline bg-frame px-3 text-left text-label text-ink-subtle max-md:top-14',
         className,
       )}
       {...props}
@@ -19,7 +19,7 @@ export function Th({ className, ...props }: ThHTMLAttributes<HTMLTableCellElemen
 }
 
 export function Td({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cx('h-10 border-b border-hairline px-3', className)} {...props} />
+  return <td className={cx('h-11 border-b border-hairline px-3', className)} {...props} />
 }
 
 /** `interactive` rows highlight on hover; pair with a stretched link (`after:absolute after:inset-0`) in a cell. */

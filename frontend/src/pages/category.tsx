@@ -120,9 +120,9 @@ export default function CategoryPage() {
                         <DifficultyTag difficulty={p.difficulty} />
                       </Td>
                       <Td className="text-right text-ink-muted max-md:hidden">{p.attempt_count}</Td>
-                      <Td className="text-right text-ink-muted">{p.best_score ?? '—'}</Td>
+                      <Td className="text-right text-ink-muted">{p.best_score}</Td>
                       <Td className="text-right text-ink-subtle max-md:hidden">
-                        {p.last_attempt_at ? formatDate(p.last_attempt_at) : '—'}
+                        {p.last_attempt_at && formatDate(p.last_attempt_at)}
                       </Td>
                     </Tr>
                   ))}

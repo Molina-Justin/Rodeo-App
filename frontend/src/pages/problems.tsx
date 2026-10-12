@@ -64,11 +64,13 @@ const columns: Column[] = [
     className: 'w-16 max-md:w-12',
     cellClassName: 'text-ink-subtle',
     bar: 'w-6',
-    cell: (p) => p.leetcode_id ?? '—',
+    cell: (p) => p.leetcode_id,
   },
   {
     key: 'title',
     label: 'Title',
+    // one line from md up keeps every row the same height; phones wrap instead
+    className: 'md:w-full md:max-w-0 md:truncate',
     bar: 'w-3/4 max-w-48',
     cell: (p) => (
       <>
@@ -93,8 +95,15 @@ const columns: Column[] = [
     cellClassName: 'text-ink-subtle',
     bar: 'w-32',
     cell: (p) => {
-      const names = p.categories.map((c) => c.name).join(', ')
-      return <span title={names}>{names || '—'}</span>
+      const [first, ...rest] = p.categories.map((c) => c.name)
+      return (
+        first && (
+          <span title={[first, ...rest].join(', ')}>
+            {first}
+            {rest.length > 0 && <span className="text-ink-tertiary"> +{rest.length}</span>}
+          </span>
+        )
+      )
     },
   },
   {
@@ -103,7 +112,7 @@ const columns: Column[] = [
     className: 'w-28 text-right max-lg:hidden',
     cellClassName: 'text-ink-subtle',
     bar: 'ml-auto w-10',
-    cell: (p) => (p.ac_rate == null ? '—' : `${p.ac_rate.toFixed(1)}%`),
+    cell: (p) => p.ac_rate != null && `${p.ac_rate.toFixed(1)}%`,
   },
   {
     key: 'attempts',
@@ -111,7 +120,7 @@ const columns: Column[] = [
     className: 'w-24 text-right max-md:hidden',
     cellClassName: 'text-ink-muted',
     bar: 'ml-auto w-4',
-    cell: (p) => p.attempt_count || '—',
+    cell: (p) => p.attempt_count || null,
   },
   {
     key: 'best',
@@ -120,7 +129,7 @@ const columns: Column[] = [
     className: 'w-20 text-right',
     cellClassName: 'text-ink-muted',
     bar: 'ml-auto w-6',
-    cell: (p) => p.best_score ?? '—',
+    cell: (p) => p.best_score,
   },
 ]
 
