@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { api, type Schemas } from '../api/client'
 import { useStats } from '../api/stats'
-import { WeeklyLines } from '../components/charts'
+import { WeeklyChart } from '../components/charts'
 import { CopyForLlm } from '../components/copy-for-llm'
 import { Page } from '../components/layout/page'
 import { Section } from '../components/layout/section'
@@ -75,7 +75,7 @@ export default function CategoryPage() {
 
         {category.score != null && (
           <Section title="Score trend">
-            <WeeklyLines
+            <WeeklyChart
               data={stats.data.weeks.map((w, i) => ({ week: formatDay(w.start), score: category.trend[i] }))}
               series={[{ key: 'score', name: 'Score', color: 'var(--color-primary)' }]}
               format={String}

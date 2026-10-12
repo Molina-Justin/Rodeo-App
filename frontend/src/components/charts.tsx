@@ -1,28 +1,16 @@
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  type TooltipContentProps,
-  XAxis,
-  YAxis,
-} from 'recharts'
+import { useId } from 'react'
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, type TooltipContentProps, XAxis, YAxis } from 'recharts'
 
 /** One row per week; `week` is the axis label, other keys are series values. */
 export type WeekRow = { week: string } & Record<string, string | number | null>
 export type Series = { key: string; name: string; color: string }
 
-const HEIGHT = 200
+const HEIGHT = 220
 const axis = {
   tick: { fill: 'var(--color-ink-tertiary)', fontSize: 12 },
   tickLine: false,
   axisLine: false,
 } as const
-const grid = <CartesianGrid vertical={false} stroke="var(--color-hairline)" />
-const xAxis = <XAxis dataKey="week" {...axis} minTickGap={24} tickMargin={8} />
 
 function ChartTooltip({
   active,
@@ -46,32 +34,7 @@ function ChartTooltip({
   )
 }
 
-export function WeeklyBars({ data, series, format }: { data: WeekRow[]; series: Series; format: (value: number) => string }) {
-  return (
-    <ResponsiveContainer width="100%" height={HEIGHT}>
-      <BarChart data={data} margin={{ top: 8, right: 0, bottom: 0, left: 0 }}>
-        {grid}
-        {xAxis}
-        <YAxis {...axis} width={28} allowDecimals={false} />
-        <Tooltip
-          cursor={{ fill: 'var(--color-surface-1)' }}
-          isAnimationActive={false}
-          content={(props) => <ChartTooltip {...props} format={format} />}
-        />
-        <Bar
-          dataKey={series.key}
-          name={series.name}
-          fill={series.color}
-          radius={[2, 2, 0, 0]}
-          maxBarSize={12}
-          isAnimationActive={false}
-        />
-      </BarChart>
-    </ResponsiveContainer>
-  )
-}
-
-export function WeeklyLines({
+export function WeeklyChart({
   data,
   series,
   format,
@@ -84,14 +47,25 @@ export function WeeklyLines({
   domain?: [number, number]
   ticks?: number[]
 }) {
+  // useId's colons would break the url(#…) reference
+  const id = useId().replace(/\W/g, '')
   // up to three series are named at their last point instead of in a legend
   const named = series.length > 1
   return (
     <ResponsiveContainer width="100%" height={HEIGHT}>
-      <LineChart data={data} margin={{ top: 8, right: named ? 56 : 8, bottom: 0, left: 0 }}>
-        {grid}
-        {xAxis}
-        <YAxis {...axis} width={36} domain={domain} ticks={ticks} tickFormatter={format} />
+      <AreaChart data={data} margin={{ top: 8, right: named ? 56 : 8, bottom: 0, left: 0 }}>
+        <defs>
+          {series.map((s) => (
+            <linearGradient key={s.key} id={`${id}-${s.key}`} x1="0" y1="0" x2="0" y2="1">
+              {/* fainter when several areas overlap */}
+              <stop offset="0%" stopColor={s.color} stopOpacity={named ? 0.1 : 0.28} />
+              <stop offset="100%" stopColor={s.color} stopOpacity={0} />
+            </linearGradient>
+          ))}
+        </defs>
+        <CartesianGrid vertical={false} stroke="var(--color-hairline)" />
+        <XAxis dataKey="week" {...axis} minTickGap={24} tickMargin={8} />
+        <YAxis {...axis} width={36} allowDecimals={false} domain={domain} ticks={ticks} tickFormatter={format} />
         <Tooltip
           cursor={{ stroke: 'var(--color-hairline-strong)' }}
           isAnimationActive={false}
@@ -99,15 +73,20 @@ export function WeeklyLines({
         />
         {series.map((s) => {
           const last = data.findLastIndex((row) => row[s.key] != null)
+          // a lone point has no line to draw, so it keeps its dot
+          const lone = data.filter((row) => row[s.key] != null).length === 1
           return (
-            <Line
+            <Area
               key={s.key}
               dataKey={s.key}
               name={s.name}
+              type="monotone"
               stroke={s.color}
-              strokeWidth={1.5}
-              dot={{ r: 2, fill: s.color, stroke: 'none' }}
-              activeDot={{ r: 3, fill: s.color, stroke: 'none' }}
+              strokeWidth={2}
+              strokeLinecap="round"
+              fill={`url(#${id}-${s.key})`}
+              dot={lone && { r: 2.5, fill: s.color, stroke: 'none' }}
+              activeDot={{ r: 3.5, fill: s.color, stroke: 'var(--color-frame)', strokeWidth: 2 }}
               connectNulls
               isAnimationActive={false}
               label={
@@ -125,7 +104,7 @@ export function WeeklyLines({
             />
           )
         })}
-      </LineChart>
+      </AreaChart>
     </ResponsiveContainer>
   )
 }

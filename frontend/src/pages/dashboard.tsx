@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { type Stats, useStats } from '../api/stats'
-import { type Series, type WeekRow, WeeklyBars, WeeklyLines } from '../components/charts'
+import { type Series, type WeekRow, WeeklyChart } from '../components/charts'
 import { Page } from '../components/layout/page'
 import { Section } from '../components/layout/section'
 import { RatingLegend, TopicMap } from '../components/topic-map'
@@ -13,6 +13,15 @@ import { Stat } from '../components/ui/stat'
 import { DIFFICULTIES, DIFFICULTY_LABEL } from '../lib/difficulty'
 import { SCORE_TICKS } from '../lib/rating'
 import { formatDay } from '../lib/time'
+
+// four-week window: one slow solve shouldn't spike the line
+const WINDOW = 4
+function rollingMedian(values: (number | null)[], i: number) {
+  const seen = values.slice(Math.max(0, i - WINDOW + 1), i + 1).filter((v) => v != null).sort((a, b) => a - b)
+  if (!seen.length) return null
+  const mid = seen.length >> 1
+  return seen.length % 2 ? seen[mid] : (seen[mid - 1] + seen[mid]) / 2
+}
 
 const SOLVE_SERIES: Series[] = DIFFICULTIES.map((d) => ({ key: d, name: DIFFICULTY_LABEL[d], color: `var(--color-${d})` }))
 
@@ -84,24 +93,25 @@ function Charts({ stats }: { stats: Stats }) {
   const [slug, setSlug] = useState(scored[0]?.slug)
   const category = scored.find((c) => c.slug === slug) ?? scored[0]
   const minutes = (seconds: number | null) => (seconds == null ? null : Math.round(seconds / 60))
+  const solve = Object.fromEntries(DIFFICULTIES.map((d) => [d, stats.weeks.map((w) => w.solve_sec[d])]))
   const rows: WeekRow[] = stats.weeks.map((w, i) => ({
     week: formatDay(w.start),
     attempts: w.attempts,
-    ...Object.fromEntries(DIFFICULTIES.map((d) => [d, minutes(w.solve_sec[d])])),
+    ...Object.fromEntries(DIFFICULTIES.map((d) => [d, minutes(rollingMedian(solve[d], i))])),
     score: category?.trend[i] ?? null,
   }))
 
   return (
     <div className="grid gap-12 lg:grid-cols-2">
       <Section title="Attempts per week">
-        <WeeklyBars
+        <WeeklyChart
           data={rows}
-          series={{ key: 'attempts', name: 'Attempts', color: 'color-mix(in srgb, var(--color-primary) 55%, transparent)' }}
+          series={[{ key: 'attempts', name: 'Attempts', color: 'var(--color-primary)' }]}
           format={String}
         />
       </Section>
-      <Section title="Time to solve">
-        <WeeklyLines data={rows} series={SOLVE_SERIES} format={(m) => `${m}m`} />
+      <Section title="Time to solve" action={<span className="text-caption text-ink-subtle">Median of the last 4 weeks</span>}>
+        <WeeklyChart data={rows} series={SOLVE_SERIES} format={(m) => `${m}m`} />
       </Section>
       {category && (
         <Section
@@ -124,7 +134,7 @@ function Charts({ stats }: { stats: Stats }) {
             </div>
           }
         >
-          <WeeklyLines
+          <WeeklyChart
             data={rows}
             series={[{ key: 'score', name: 'Score', color: 'var(--color-primary)' }]}
             format={String}
