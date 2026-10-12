@@ -283,6 +283,15 @@ Rules and docs only.
 
 **Done when:** logging, editing, export and stats use the new answers; old attempts survive the migration with their recordings.
 
+### 30 · attempt-detail
+- The problem sheet's attempts become a list beside the selected attempt (latest first and selected); no more expanding rows
+- Phones: the list, then a tapped attempt in place with a back to the list
+- Problem tables: a solve-status icon per problem (its best result); the hover Start column goes
+- Difficulty shows as 1–3 signal bars; collapsed sidebar items are 32px squares; Discard is red
+- Log form: the start day comes from a Calendar popover (also the export's From/To), time taken is typed as h:mm:ss, picked answers turn blue
+
+**Done when:** picking, editing and deleting attempts work at every width without rows expanding; statuses, dates and durations round-trip.
+
 ---
 
 ## Decisions
