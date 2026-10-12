@@ -77,7 +77,7 @@ Defined as CSS variables in `frontend/src/styles/tokens.css` and exposed as Tail
 
 **Difficulty** — `easy`, `medium`, `hard` — appear only as a 6px dot or a thin bar, never as fills or text color on large areas. `hard` doubles as destructive.
 
-**Mastery ramp** (topic map, heat): `primary` at 12% → 30% → 50% → 75% → 100% via `color-mix`. No extra hues.
+**Mastery ramp** (topic map): `primary` at 30% → 50% → 75% → 100% via `color-mix` for Learning → Practicing → Solid → Interview-ready; Unstarted stays `hairline-strong`. No extra hues.
 
 ## 3. Typography rules
 
@@ -114,15 +114,19 @@ Built in `frontend/src/components/ui/` on headless Radix primitives where behavi
 
 Dashboard hero. The 18 categories as a dependency graph (NeetCode roadmap shape, Arrays & Hashing at the root).
 
-- Node: `surface-1` tile, 12px radius, hairline border; category name in `label`; three 2px bars (easy/medium/hard solved vs. available) in difficulty colors; node border and a 3px left edge take the mastery ramp color.
-- Edges: 1px `hairline-strong`, orthogonal routing.
-- Hover: node lifts to `surface-2`, its path to the root brightens to `ink-subtle`. Click opens the category.
+- Node: `surface-1` tile, 12px radius, 60px tall; category name in `label` (wraps to two lines); one row of three 2px bars side by side (easy/medium/hard solved vs. available, a solved bar is at least 2px) in difficulty colors on `hairline-strong` tracks. The 3px left edge takes the mastery ramp color; the border takes it at half strength, so a ready node never reads as selected.
+- Layout: hand-placed roadmap grid (4.5 columns, nodes at half-column steps); edges come from each category's parents.
+- Edges: 1px `hairline-strong`, orthogonal routing, turning in the channel just above the child.
+- Hover or focus: node lifts to `surface-2`, its path to the root brightens to `ink-subtle`. Click opens the category.
+- A rating legend (8px swatches, `caption` `ink-subtle`) sits right of the "Topics" heading.
+- Below 1024px the map becomes a list in roadmap order: left edge, name, rating, bars.
 - No icons, no gradients, no glow.
 
 ### Charts
 
 Recharts, styled from tokens.
-- 1.5px lines, `primary` for the main series, `ink-subtle` for comparison. No area gradients, no pies, no 3D.
+- 1.5px lines with 2px dots, `primary` for the main series, `ink-subtle` for comparison; time to solve uses the difficulty colors. Bars are `primary` at 55%, max 12px wide. No area gradients, no pies, no 3D.
+- Score axes tick at the rating thresholds (0, 40, 65, 85, 100).
 - Horizontal gridlines only, `hairline`. Axis text `caption` `ink-tertiary`.
 - Label series at the line end instead of a legend when ≤3 series.
 - Tooltip uses the dialog surface.
@@ -179,9 +183,9 @@ Shadow only on dialogs and popovers. Lifted panels get a 1px top inner highlight
 | Width | Change |
 |---|---|
 | ≥1280 | default |
-| 1024 | topic map scales to fit; chart grid 2-up → 1-up |
+| 1024 | topic map below this becomes a list; chart grid 2-up → 1-up; stat rows become a 3-column grid |
 | 768 | sidebar collapses to top bar + menu; tables drop low-priority columns (acceptance, categories) |
-| 375 | single column; topic map becomes a scrollable list ordered by roadmap |
+| 375 | single column |
 
 Touch targets ≥40px below 768px. Motion: 120ms hover/press, 180ms open/close, ease-out; respect `prefers-reduced-motion`.
 
