@@ -1,4 +1,4 @@
-.PHONY: dev dev-backend dev-frontend check sync-problems api-types
+.PHONY: dev dev-backend dev-frontend demo check sync-problems api-types
 
 dev:
 	$(MAKE) -j2 dev-backend dev-frontend
@@ -8,6 +8,11 @@ dev-backend:
 
 dev-frontend:
 	cd frontend && pnpm dev
+
+# the app on made-up attempts, in data/demo; your own data is untouched
+demo:
+	cd backend && RODEO_DATA_DIR=$(CURDIR)/data/demo uv run python -m app.demo $(CURDIR)/data/rodeo.db
+	RODEO_DATA_DIR=$(CURDIR)/data/demo $(MAKE) dev
 
 check:
 	cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q
