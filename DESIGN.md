@@ -73,7 +73,7 @@ Dark by default, with a light theme on the same roles (§2). The theme toggle in
 
 Defined as CSS variables in `frontend/src/styles/tokens.css` and exposed as Tailwind theme colors. Components use tokens only — no raw hex, no Tailwind palette colors.
 
-**Blue is scarce.** `primary` appears only on: the primary action on a screen (one per view), focus rings, selected state, links, the running timer, and the topic-map mastery ramp. Never as a section or card fill.
+**Blue is scarce.** `primary` appears only on: the primary action on a screen (one per view), solve-status icons, focus rings, selected state, links, the running timer, and the topic-map mastery ramp. Never as a section or card fill.
 
 **Surface ladder carries hierarchy.** `canvas` (sidebar, around the frame) → `frame` (page content) → `surface-1` (panels, inputs) → `surface-2` (hover, selected rows, dialogs) → `surface-3` (menus, popovers) → `surface-4` (rare). Don't skip levels.
 
@@ -106,7 +106,7 @@ Built on **shadcn/ui** in `frontend/src/components/ui/`: Radix primitives, Tailw
 - **Section** — a titled block: `section` heading with an optional action on the right (32px row, 16px to content). Sections sit 48px apart.
 - **Table** — 44px rows on the frame, hairline separators, sticky header in `ink-subtle` `label` type. Row hover `surface-1`. Whole row clickable. Titles stay on one line from 768px up (phones wrap). Empty cells stay blank, no dashes. A list column shows its first item plus `+N` in `ink-tertiary`, the full list on hover.
 - **Difficulty tag** — signal bars + word ("Medium") in `ink-muted`.
-- **Solve status** — a problem's best result as a 16px Linear-style circle, first in problem tables (no header text): a `primary` disc with a check for solved on my own, then an `ink-muted` ring with a ¾ pie (with help), a ½ pie (used a solution) or nothing inside (didn't finish). Blank until an attempt is logged; the label is its tooltip.
+- **Solve status** — a problem's best result as a 16px Linear-style circle, first in problem tables (no header text): a `primary` disc with a check for solved on my own, then a `primary` ring with a ¾ pie (with help), a ½ pie (used a solution) or nothing inside (didn't finish). Blank until an attempt is logged; the label is its tooltip.
 - **Badge** — a 24px pill on `surface-2` for facts about a thing (difficulty, topics, Premium). As a link it lifts to `surface-3` with `ink` text on hover. The one pill shape besides the live attempt pill; buttons stay 8px.
 - **Stat** — number in `stat` type, label in `caption` `ink-subtle` beneath. No icons or trend arrows unless the data says so.
 - **Status line** — inline `caption` text for async work ("Transcribing · 0:42 of audio"). No full-page spinners; skeletons only for tables.
