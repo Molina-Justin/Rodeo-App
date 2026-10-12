@@ -104,6 +104,7 @@ def build_stats(session: Session, now: datetime) -> Stats:
             CategoryStats(
                 slug=category.slug,
                 name=category.name,
+                parents=category.parent_slugs,
                 counts=_counts(session, in_category(category, categories)),
                 score=trend[-1],
                 rating=rating(trend[-1]),

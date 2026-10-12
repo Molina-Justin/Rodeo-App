@@ -131,6 +131,8 @@ class WeekStats(BaseModel):
 class CategoryStats(BaseModel):
     slug: str
     name: str
+    # roadmap edges, for drawing the topic map
+    parents: list[str]
     counts: dict[Difficulty, SolvedCount]
     score: int | None
     rating: Rating

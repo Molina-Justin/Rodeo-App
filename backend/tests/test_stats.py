@@ -91,6 +91,7 @@ def test_streak_counts_back_from_today_or_yesterday():
 def test_category_score_weights_difficulty_and_recency():
     # two-sum 100 at weight 1, kth-largest 80 at weight 2 halved by 30 days
     arrays = category("arrays-hashing")
+    assert arrays.parents == []
     assert arrays.score == 90
     assert arrays.rating == "interview_ready"
     assert {d: (c.solved, c.total) for d, c in arrays.counts.items()} == {
@@ -102,6 +103,7 @@ def test_category_score_weights_difficulty_and_recency():
 
 def test_category_score_uses_each_problems_latest_attempt():
     linked = category("linked-list")
+    assert linked.parents == ["two-pointers"]
     assert (linked.score, linked.rating) == (10, "learning")
     assert linked.trend[-3:] == [None, None, 10]
 
