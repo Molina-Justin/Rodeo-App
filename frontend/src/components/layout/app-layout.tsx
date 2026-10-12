@@ -9,11 +9,11 @@ import { ChromeContext, nav } from './chrome-context'
 
 const COLLAPSED_KEY = 'rodeo.sidebarCollapsed'
 
-function NavItems({ collapsed }: { collapsed: boolean }) {
+function NavItems({ collapsed, items }: { collapsed: boolean; items: typeof nav }) {
   const { pathname } = useLocation()
   return (
-    <nav aria-label="Main" className="flex flex-col gap-px">
-      {nav.map(({ to, label, Icon, owns }) => {
+    <div className="flex flex-col gap-px">
+      {items.map(({ to, label, Icon, owns }) => {
         const link = (
           <Link
             key={to}
@@ -37,7 +37,7 @@ function NavItems({ collapsed }: { collapsed: boolean }) {
           link
         )
       })}
-    </nav>
+    </div>
   )
 }
 
@@ -81,7 +81,12 @@ export function AppLayout() {
                 <span className={cn('transition-opacity duration-180 ease-out', collapsed && 'opacity-0')}>Rodeo</span>
               </Link>
             </div>
-            <NavItems collapsed={collapsed} />
+            <nav aria-label="Main" className="flex flex-1 flex-col">
+              <NavItems collapsed={collapsed} items={nav.filter((item) => !item.footer)} />
+              <div className="mt-auto pb-3">
+                <NavItems collapsed={collapsed} items={nav.filter((item) => item.footer)} />
+              </div>
+            </nav>
           </aside>
 
           {/* the floating frame: inset beside the sidebar, scrolls its own content */}

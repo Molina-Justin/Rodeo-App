@@ -13,6 +13,7 @@ import DevUi from './pages/dev-ui'
 import Export from './pages/export'
 import NotFound from './pages/not-found'
 import ProblemPage from './pages/problem'
+import SettingsPage from './pages/settings'
 import Problems from './pages/problems'
 
 // local API: retry once for a hiccup, never for a 4xx (the answer won't change)
@@ -37,6 +38,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="categories/:slug" element={<CategoryPage />} />
               <Route path="export" element={<Export />} />
               <Route path="attempt" element={<AttemptPage />} />
+              <Route path="settings" element={<SettingsPage />} />
               {import.meta.env.DEV && <Route path="dev/ui" element={<DevUi />} />}
               <Route path="*" element={<NotFound />} />
             </Route>

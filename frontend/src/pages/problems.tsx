@@ -1,7 +1,8 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useStartAttempt } from '../api/attempts'
+import { useSyncProblems } from '../api/catalog'
 import { api, type Schemas } from '../api/client'
 import { Page } from '../components/layout/page'
 import { Button } from '../components/ui/button'
@@ -11,7 +12,6 @@ import { Input } from '../components/ui/input'
 import { ArrowDownIcon, ArrowUpIcon, ColumnsIcon, FilterIcon, SortIcon } from '../components/ui/icons'
 import { MenuButton, type MenuOption, type MenuSection } from '../components/ui/menu-button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table'
-import { useToast } from '../components/ui/use-toast'
 import { cn } from '../lib/utils'
 import { useShortcut } from '../lib/shortcut'
 import { readStorage, writeStorage } from '../lib/storage'
@@ -151,8 +151,6 @@ export default function Problems() {
   const [params, setParams] = useSearchParams()
   const page = Math.max(1, Number(params.get('page')) || 1)
   const hasFilters = FILTERS.some((key) => params.get(key))
-  const toast = useToast()
-  const queryClient = useQueryClient()
   const startAttempt = useStartAttempt()
 
   // start from the live URL: `params` lags while the router's transition renders, so quick clicks would drop changes
@@ -215,13 +213,7 @@ export default function Problems() {
     placeholderData: keepPreviousData,
   })
 
-  const sync = useMutation({
-    mutationFn: () => api<{ synced: number }>('/problems/sync', { method: 'POST' }),
-    onSuccess: ({ synced }) => {
-      toast(`Synced ${synced.toLocaleString()} problems`)
-      queryClient.invalidateQueries({ queryKey: ['problems'] })
-    },
-  })
+  const sync = useSyncProblems()
 
   const catalogEmpty = problems.data?.total === 0 && !hasFilters
   const total = problems.data?.total ?? 0
@@ -229,20 +221,7 @@ export default function Problems() {
   const last = Math.min(page * PAGE_SIZE, total)
 
   return (
-    <Page
-      title="Problems"
-      actions={
-        !catalogEmpty && (
-          <>
-            {sync.isPending && <span className="text-caption text-ink-subtle max-md:hidden">Syncing, about 20 seconds…</span>}
-            {sync.isError && <span className="text-caption text-hard max-md:hidden">Sync failed: {sync.error.message}</span>}
-            <Button onClick={() => sync.mutate()} disabled={sync.isPending}>
-              {sync.isPending ? 'Syncing…' : 'Sync from LeetCode'}
-            </Button>
-          </>
-        )
-      }
-    >
+    <Page title="Problems">
       {catalogEmpty ? (
         <EmptyState
           message={
