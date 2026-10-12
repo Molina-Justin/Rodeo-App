@@ -25,8 +25,11 @@ function NavItems({ collapsed, items }: { collapsed: boolean; items: typeof nav 
             to={to}
             aria-current={owns(pathname) ? 'page' : undefined}
             aria-label={collapsed ? label : undefined}
-            // a plain string: the tooltip trigger merges classes as strings
-            className="flex h-8 items-center gap-2.5 overflow-hidden rounded-md px-3 text-label whitespace-nowrap text-ink-subtle transition-colors duration-120 ease-out hover:bg-surface-2/50 hover:text-ink aria-[current=page]:bg-surface-2 aria-[current=page]:text-ink"
+            // collapsed: a 32px square; margin and padding trade off so the icon stays put
+            className={cn(
+              'flex h-8 items-center gap-2.5 overflow-hidden rounded-md text-label whitespace-nowrap text-ink-subtle transition-colors duration-120 ease-out hover:bg-surface-2/50 hover:text-ink aria-[current=page]:bg-surface-2 aria-[current=page]:text-ink',
+              collapsed ? 'mx-1 px-2' : 'px-3',
+            )}
           >
             <span className="shrink-0">
               <Icon />
