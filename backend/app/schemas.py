@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -146,6 +147,15 @@ class Stats(BaseModel):
     streak: int
     weeks: list[WeekStats]
     categories: list[CategoryStats]
+
+
+class BackupOut(BaseModel):
+    name: str
+    kind: Literal["daily", "before-restore"]
+    created_at: datetime
+    size_bytes: int
+    attempts: int
+    recordings: int
 
 
 class ExportOut(BaseModel):
