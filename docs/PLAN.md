@@ -27,8 +27,8 @@ problem_tags      problem_id, tag_id
 attempts          id, problem_id, status (in_progress|logged),
                   started_at, ended_at, duration_sec,
                   outcome (alone|hint|solution|unfinished), confidence (yes|probably|not_yet),
-                  tripped (JSON list of approach|edge_cases|bugs|complexity|time),
-                  note, code, language, notes_md, score
+                  tripped (JSON list of understanding|approach|edge_cases|bugs|complexity|time),
+                  code, language, notes_md, score
 recordings        id, attempt_id, path, mime, duration_sec,
                   status (queued|processing|done|failed), error
 transcript_segments id, recording_id, start, end, text, words_json
@@ -39,21 +39,21 @@ transcript_segments id, recording_id, start, end, text, words_json
 
 ## Score
 
-**Questionnaire** (2 taps, the rest optional; time and date auto-filled). Modelled on spaced-repetition raters (Anki, LeetSRS: "How did it go?") and interview rubrics (problem solving, coding, testing):
-- How did it go? Solved it alone / With a hint / Saw the solution / Didn't finish (a hint covers notes and an AI nudge)
-- Could you redo it cold, say next week? Yes / Probably / Not yet
-- What tripped you up? Any of: the approach / edge cases / bugs / complexity / ran out of time
-- A note (optional)
+**Questionnaire** (three answers; time and date auto-filled). Modelled on spaced-repetition raters (Anki, LeetSRS: "How did it go?") and interview rubrics (problem solving, coding, testing), then reworded after an outside review. The picked answer's explanation shows under Q1 and Q2:
+- How did it go? Solved on my own (no hints, notes or solution) / Solved with help (hints or reminders, not the full solution) / Used a solution (after seeing the full approach or code) / Didn't finish (no working solution)
+- Could you solve it again next week without help? Yes (from scratch) / Probably (approach remembered, details shaky) / Not yet (would need hints, notes or the solution)
+- What tripped you up? Any of: understanding the problem / finding the approach / edge cases / writing the code / time or space complexity / finishing in time; or Nothing, which rules the others out (stored as an empty list)
+- Notes stay optional, behind "Add a note"
 
 **Attempt score, 0–100** = the outcome's base, minus time penalty:
 
-| Solved it alone | With a hint | Saw the solution | Didn't finish |
+| Solved on my own | Solved with help | Used a solution | Didn't finish |
 |---|---|---|---|
 | 100 | 75 | 45 | 20 |
 
 - Time penalty: 0 under target (easy 15m, medium 25m, hard 40m), linear to −15 at 2× target. Floor 0.
 - Confidence doesn't affect score; "Not yet" flags problems to redo. Tags don't either; the dashboard counts them over the last 30 days.
-- Attempts logged before step 29 keep their scores; their answers were mapped (solved + no help → alone, solved + hint or AI → hint, saw the solution → solution, otherwise unfinished; feel easy/ok/hard → yes/probably/not yet).
+- Attempts logged before step 29 keep their scores; their answers were mapped (solved + no help → alone, solved + hint or AI → hint, saw the solution → solution, otherwise unfinished; feel easy/ok/hard → yes/probably/not yet). Their short notes were folded into the top of their notes.
 
 **Category score:** recency-weighted average of each problem's latest attempt score, weighted by difficulty (E1, M2, H3), halving weight every 30 days.
 
@@ -68,9 +68,8 @@ Markdown, one block per attempt, grouped by problem:
 Categories: Sliding Window · Acceptance: 36.2%
 
 ### Attempt 2 — 2026-10-12, 18m 40s
-Outcome: solved with a hint · Could redo cold: probably · Score: 75
+Outcome: solved with help · Could solve it again without help: probably · Score: 75
 Tripped up by: edge cases
-Note: shrinking the window
 
 ```python
 ...
@@ -161,7 +160,7 @@ Rules and docs only.
 ### 10 · attempt-flow-ui
 - "Start attempt" opens LeetCode in a new tab and starts the timer (from server `started_at`, survives refresh)
 - Live attempt pill in the rail
-- "Finish" → log form: duration/date (editable), outcome, confidence (segmented controls), what tripped you up (chips), a note, code (CodeMirror, language select), notes (Tiptap markdown)
+- "Finish" → log form: duration/date (editable), outcome, confidence (segmented controls), what tripped you up (chips), code (CodeMirror, language select), notes (Tiptap markdown, behind "Add a note")
 - "Log attempt" → toast, go to problem
 
 **Done when:** full flow works after a page refresh mid-attempt.
@@ -278,7 +277,8 @@ Rules and docs only.
 **Done when:** opening, editing and logging attempts, Back and direct links all work without leaving the list.
 
 ### 29 · attempt-questions
-- Questionnaire: How did it go? (4) · Could you redo it cold? (3) · What tripped you up? (chips) · a note; replaces result, help, feel and struggle
+- Questionnaire: How did it go? (4) · Could you solve it again next week without help? (3) · What tripped you up? (chips, required, Nothing rules out the rest); replaces result, help, feel and struggle
+- Wording reviewed: each Q1/Q2 answer explains itself; a new "Understanding the problem" tag; the short note folds into notes (one optional "Add a note")
 - Migration rebuilds `attempts` and maps old answers; score from the outcome; export and dashboard ("What trips you up", last 30 days) use the new answers
 
 **Done when:** logging, editing, export and stats use the new answers; old attempts survive the migration with their recordings.
