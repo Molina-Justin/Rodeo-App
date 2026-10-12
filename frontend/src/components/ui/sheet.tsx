@@ -13,7 +13,7 @@ export function SheetContent({ className, ...props }: ComponentProps<typeof Dial
       <DialogPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          'fixed inset-y-0 right-0 z-50 flex w-full flex-col overflow-hidden bg-frame shadow-pop data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in sm:max-w-xl sm:border-l sm:border-hairline-strong md:inset-y-2 md:right-2 md:rounded-lg md:border',
+          'fixed inset-y-0 right-0 z-50 flex w-full flex-col overflow-hidden bg-frame shadow-pop outline-none data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in sm:max-w-xl sm:border-l sm:border-hairline-strong md:inset-y-2 md:right-2 md:rounded-lg md:border',
           className,
         )}
         {...props}

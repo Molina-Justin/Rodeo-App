@@ -5,6 +5,7 @@ import { useShortcut } from '../../lib/shortcut'
 import { readStorage, writeStorage } from '../../lib/storage'
 import { AttemptSheet } from '../attempt-sheet'
 import { LogAttemptDialog } from '../log-attempt-dialog'
+import { ProblemSheet } from '../problem-sheet'
 import { Tip, TooltipProvider } from '../ui/tooltip'
 import { ChromeContext, nav } from './chrome-context'
 
@@ -101,6 +102,7 @@ export function AppLayout() {
           </main>
         </div>
         <LogAttemptDialog open={logOpen} onOpenChange={setLogOpen} />
+        <ProblemSheet />
         <AttemptSheet open={attemptOpen} onOpenChange={setAttemptOpen} />
       </TooltipProvider>
     </ChromeContext>

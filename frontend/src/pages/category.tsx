@@ -11,6 +11,7 @@ import { DifficultyDot, DifficultyTag } from '../components/ui/difficulty-tag'
 import { EmptyState } from '../components/ui/empty-state'
 import { Stat } from '../components/ui/stat'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table'
+import { ProblemLink } from '../components/problem-sheet'
 import { DIFFICULTIES, DIFFICULTY_LABEL } from '../lib/difficulty'
 import { RATINGS, SCORE_TICKS } from '../lib/rating'
 import { formatDate, formatDay } from '../lib/time'
@@ -112,9 +113,9 @@ export default function CategoryPage() {
                   {problems.data.items.map((p) => (
                     <TableRow key={p.id} interactive>
                       <TableCell>
-                        <Link to={`/problems/${p.id}`} className="text-ink after:absolute after:inset-0">
+                        <ProblemLink problemId={p.id} className="text-ink after:absolute after:inset-0">
                           {p.title}
-                        </Link>
+                        </ProblemLink>
                       </TableCell>
                       <TableCell>
                         <DifficultyTag difficulty={p.difficulty} />

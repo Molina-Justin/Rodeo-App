@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { useStartAttempt } from '../api/attempts'
 import { useSyncProblems } from '../api/catalog'
 import { api, type Schemas } from '../api/client'
@@ -12,6 +12,7 @@ import { Input } from '../components/ui/input'
 import { ArrowDownIcon, ArrowUpIcon, ColumnsIcon, FilterIcon, SortIcon } from '../components/ui/icons'
 import { MenuButton, type MenuOption, type MenuSection } from '../components/ui/menu-button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table'
+import { ProblemLink } from '../components/problem-sheet'
 import { cn } from '../lib/utils'
 import { useShortcut } from '../lib/shortcut'
 import { readStorage, writeStorage } from '../lib/storage'
@@ -74,9 +75,9 @@ const columns: Column[] = [
     bar: 'w-3/4 max-w-48',
     cell: (p) => (
       <>
-        <Link to={`/problems/${p.id}`} className="text-ink after:absolute after:inset-0">
+        <ProblemLink problemId={p.id} className="text-ink after:absolute after:inset-0">
           {p.title}
-        </Link>
+        </ProblemLink>
         {p.paid_only && <span className="ml-2 text-caption text-ink-tertiary">Premium</span>}
       </>
     ),
