@@ -300,6 +300,13 @@ Rules and docs only.
 
 **Done when:** every screen looks lived-in on demo data: tables, sheets with code, notes and transcripts, dashboard, export.
 
+### 32 · dashboard-overview
+- The dashboard is rebuilt as an overview: a headline panel (solved, readiness, attempts this week, streak, with sparklines), a 26-week activity heatmap beside an Up next list of problems marked "Not yet" (each with Redo), What trips you up beside time to solve vs target, then every topic in a table, weakest first, with the map as its second view
+- `/api/stats` adds attempts per day, newly solved, readiness per week, 30-day solve medians with their targets, and the redo list
+- The weekly area charts leave the dashboard (a category's score trend stays on its page); the topic grid gives way to the table
+
+**Done when:** the dashboard reads at a glance at 375 / 768 / 1280+ in both themes, with and without attempts, and Redo starts an attempt.
+
 ---
 
 ## Decisions
