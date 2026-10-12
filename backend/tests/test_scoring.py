@@ -1,30 +1,22 @@
 import pytest
 
-from app.models import Difficulty, Help, Result
+from app.models import Difficulty, Outcome
 from app.scoring import attempt_score, rating
 
 FAST = 60  # well under every target
 
 
 @pytest.mark.parametrize(
-    ("result", "help", "expected"),
+    ("outcome", "expected"),
     [
-        (Result.solved, Help.none, 100),
-        (Result.solved, Help.hint, 80),
-        (Result.solved, Help.ai, 65),
-        (Result.solved, Help.solution, 45),
-        (Result.partial, Help.none, 55),
-        (Result.partial, Help.hint, 45),
-        (Result.partial, Help.ai, 35),
-        (Result.partial, Help.solution, 25),
-        (Result.unsolved, Help.none, 10),
-        (Result.unsolved, Help.hint, 10),
-        (Result.unsolved, Help.ai, 10),
-        (Result.unsolved, Help.solution, 10),
+        (Outcome.alone, 100),
+        (Outcome.hint, 75),
+        (Outcome.solution, 45),
+        (Outcome.unfinished, 20),
     ],
 )
-def test_every_table_cell(result, help, expected):
-    assert attempt_score(Difficulty.medium, result, help, FAST) == expected
+def test_every_outcome(outcome, expected):
+    assert attempt_score(Difficulty.medium, outcome, FAST) == expected
 
 
 @pytest.mark.parametrize(
@@ -38,11 +30,11 @@ def test_every_table_cell(result, help, expected):
     ],
 )
 def test_time_penalty_edges(difficulty, minutes, expected):
-    assert attempt_score(difficulty, Result.solved, Help.none, int(minutes * 60)) == expected
+    assert attempt_score(difficulty, Outcome.alone, int(minutes * 60)) == expected
 
 
-def test_score_never_goes_below_zero():
-    assert attempt_score(Difficulty.easy, Result.unsolved, Help.none, 60 * 60) == 0
+def test_slowest_unfinished_attempt_keeps_a_little():
+    assert attempt_score(Difficulty.easy, Outcome.unfinished, 60 * 60) == 5
 
 
 @pytest.mark.parametrize(

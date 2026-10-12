@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.db import Session
 from app.main import app
-from app.models import Attempt, AttemptStatus, Help, Problem, Result
+from app.models import Attempt, AttemptStatus, Outcome, Problem, Trip
 from app.scoring import attempt_score
 from app.seed import seed_categories
 from app.stats import build_stats
@@ -17,12 +17,24 @@ QUESTIONS = json.loads((Path(__file__).parent / "fixtures" / "leetcode_page.json
     "data"
 ]["problemsetQuestionList"]["questions"]
 NOW = datetime(2026, 10, 14, 12, tzinfo=UTC)  # a Wednesday
-# (slug, started_at, result, help, duration_sec)
+# (slug, started_at, outcome, tripped, duration_sec)
 ATTEMPTS = [
-    ("two-sum", NOW, Result.solved, Help.none, 600),  # 100
-    ("kth-largest-element-in-an-array", NOW - timedelta(days=30), Result.solved, Help.hint, 1200),
-    ("add-two-numbers", datetime(2026, 10, 12, 9, tzinfo=UTC), Result.partial, Help.none, 1200),
-    ("add-two-numbers", datetime(2026, 10, 13, 9, tzinfo=UTC), Result.unsolved, Help.none, 600),
+    ("two-sum", NOW, Outcome.alone, [], 600),  # 100
+    ("kth-largest-element-in-an-array", NOW - timedelta(days=30), Outcome.hint, [], 1200),
+    (
+        "add-two-numbers",
+        datetime(2026, 10, 12, 9, tzinfo=UTC),
+        Outcome.unfinished,
+        [Trip.bugs],
+        1200,
+    ),
+    (
+        "add-two-numbers",
+        datetime(2026, 10, 13, 9, tzinfo=UTC),
+        Outcome.unfinished,
+        [Trip.bugs, Trip.approach],
+        600,
+    ),
 ]
 
 
@@ -31,7 +43,7 @@ def seeded():
     with Session() as session:
         seed_categories(session)
         upsert_problems(session, QUESTIONS)
-        for slug, started_at, result, help, duration in ATTEMPTS:
+        for slug, started_at, outcome, tripped, duration in ATTEMPTS:
             problem = session.query(Problem).filter_by(slug=slug).one()
             session.add(
                 Attempt(
@@ -39,9 +51,9 @@ def seeded():
                     status=AttemptStatus.logged,
                     started_at=started_at,
                     duration_sec=duration,
-                    result=result,
-                    help=help,
-                    score=attempt_score(problem.difficulty, result, help, duration),
+                    outcome=outcome,
+                    tripped=tripped,
+                    score=attempt_score(problem.difficulty, outcome, duration),
                 )
             )
         session.add(Attempt(problem=problem, status=AttemptStatus.in_progress, started_at=NOW))
@@ -92,7 +104,7 @@ def test_category_score_weights_difficulty_and_recency():
     # two-sum 100 at weight 1, kth-largest 80 at weight 2 halved by 30 days
     arrays = category("arrays-hashing")
     assert arrays.parents == []
-    assert arrays.score == 90
+    assert arrays.score == 88  # (100 + 75) / 2: the medium's double weight halved by 30 days
     assert arrays.rating == "interview_ready"
     assert {d: (c.solved, c.total) for d, c in arrays.counts.items()} == {
         "easy": (1, 1),
@@ -104,18 +116,23 @@ def test_category_score_weights_difficulty_and_recency():
 def test_category_score_uses_each_problems_latest_attempt():
     linked = category("linked-list")
     assert linked.parents == ["two-pointers"]
-    assert (linked.score, linked.rating) == (10, "learning")
-    assert linked.trend[-3:] == [None, None, 10]
+    assert (linked.score, linked.rating) == (20, "learning")
+    assert linked.trend[-3:] == [None, None, 20]
 
 
 def test_trend_scores_each_week_end():
-    assert category("arrays-hashing").trend[-6:] == [None, 80, 80, 80, 80, 90]
+    assert category("arrays-hashing").trend[-6:] == [None, 75, 75, 75, 75, 88]
 
 
 def test_category_without_attempts_is_unstarted():
     intervals = category("intervals")
     assert (intervals.score, intervals.rating) == (None, "unstarted")
     assert set(intervals.trend) == {None}
+
+
+def test_tripped_counts_tags_from_the_last_30_days():
+    assert stats().tripped == {"bugs": 2, "approach": 1}
+    assert stats(NOW + timedelta(days=40)).tripped == {}
 
 
 def test_stats_endpoint():

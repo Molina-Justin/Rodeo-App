@@ -35,23 +35,34 @@ class AttemptStatus(StrEnum):
     logged = "logged"
 
 
-class Result(StrEnum):
-    solved = "solved"
-    partial = "partial"
-    unsolved = "unsolved"
+class Outcome(StrEnum):
+    """How did it go?"""
 
-
-class Help(StrEnum):
-    none = "none"
+    alone = "alone"
     hint = "hint"
-    ai = "ai"
     solution = "solution"
+    unfinished = "unfinished"
 
 
-class Feel(StrEnum):
-    easy = "easy"
-    ok = "ok"
-    hard = "hard"
+SOLVED = (Outcome.alone, Outcome.hint, Outcome.solution)
+
+
+class Confidence(StrEnum):
+    """Could you redo it cold, say next week?"""
+
+    yes = "yes"
+    probably = "probably"
+    not_yet = "not_yet"
+
+
+class Trip(StrEnum):
+    """What tripped you up? Any of them, or none."""
+
+    approach = "approach"
+    edge_cases = "edge_cases"
+    bugs = "bugs"
+    complexity = "complexity"
+    time = "time"
 
 
 class RecordingStatus(StrEnum):
@@ -130,10 +141,10 @@ class Attempt(Base):
     started_at: Mapped[datetime]
     ended_at: Mapped[datetime | None]
     duration_sec: Mapped[int | None]
-    result: Mapped[Result | None] = mapped_column(_enum(Result))
-    help: Mapped[Help | None] = mapped_column(_enum(Help))
-    feel: Mapped[Feel | None] = mapped_column(_enum(Feel))
-    struggle: Mapped[str | None] = mapped_column(Text)
+    outcome: Mapped[Outcome | None] = mapped_column(_enum(Outcome))
+    confidence: Mapped[Confidence | None] = mapped_column(_enum(Confidence))
+    tripped: Mapped[list[Trip]] = mapped_column(JSON, default=list, server_default="[]")
+    note: Mapped[str | None] = mapped_column(Text)
     code: Mapped[str | None] = mapped_column(Text)
     language: Mapped[str | None]
     notes_md: Mapped[str | None] = mapped_column(Text)

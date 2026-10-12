@@ -1,16 +1,17 @@
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date, datetime, time, timedelta
 from statistics import median
 
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.models import Attempt, AttemptStatus, Difficulty, Problem, Result
+from app.models import SOLVED, Attempt, AttemptStatus, Difficulty, Problem
 from app.problems import categories_for, in_category, load_categories
 from app.schemas import CategoryStats, SolvedCount, Stats, WeekStats
 from app.scoring import category_score, rating
 
 MIN_WEEKS = 12
+TRIPPED_DAYS = 30
 
 
 def local_date(moment: datetime) -> date:
@@ -24,7 +25,7 @@ def _week_of(day: date) -> date:
 
 def _counts(session: Session, *where: ColumnElement[bool]) -> dict[Difficulty, SolvedCount]:
     solved = select(Attempt.problem_id).where(
-        Attempt.status == AttemptStatus.logged, Attempt.result == Result.solved
+        Attempt.status == AttemptStatus.logged, Attempt.outcome.in_(SOLVED)
     )
     rows = session.execute(
         select(Problem.difficulty, func.count(), func.count().filter(Problem.id.in_(solved)))
@@ -85,7 +86,7 @@ def build_stats(session: Session, now: datetime) -> Stats:
                     [
                         a.duration_sec
                         for a in by_week[start]
-                        if a.result == Result.solved and a.problem.difficulty == d
+                        if a.outcome in SOLVED and a.problem.difficulty == d
                     ]
                 )
                 for d in Difficulty
@@ -112,8 +113,10 @@ def build_stats(session: Session, now: datetime) -> Stats:
             )
         )
 
+    recent = [a for a in attempts if now - a.started_at <= timedelta(days=TRIPPED_DAYS)]
     return Stats(
         counts=_counts(session),
+        tripped=Counter(trip for a in recent for trip in a.tripped),
         attempts=len(attempts),
         streak=_streak({local_date(a.started_at) for a in attempts}, local_date(now)),
         weeks=weeks,

@@ -1,9 +1,9 @@
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
-from app.models import AttemptStatus, Difficulty, Feel, Help, RecordingStatus, Result
+from app.models import AttemptStatus, Confidence, Difficulty, Outcome, RecordingStatus, Trip
 from app.scoring import Rating
 
 
@@ -70,15 +70,19 @@ class AttemptOut(BaseModel):
     started_at: datetime
     ended_at: datetime | None
     duration_sec: int | None
-    result: Result | None
-    help: Help | None
-    feel: Feel | None
-    struggle: str | None
+    outcome: Outcome | None
+    confidence: Confidence | None
+    tripped: list[Trip]
+    note: str | None
     code: str | None
     language: str | None
     notes_md: str | None
     score: int | None
     recordings: list[RecordingOut]
+
+
+# each tag once, in the order picked
+Trips = Annotated[list[Trip], AfterValidator(lambda trips: list(dict.fromkeys(trips)))]
 
 
 class AttemptStart(BaseModel):
@@ -88,10 +92,10 @@ class AttemptStart(BaseModel):
 class AttemptLog(BaseModel):
     started_at: datetime | None = None  # editable date; defaults to when the timer started
     duration_sec: int = Field(ge=1, le=24 * 60 * 60)
-    result: Result
-    help: Help
-    feel: Feel
-    struggle: str | None = None
+    outcome: Outcome
+    confidence: Confidence
+    tripped: Trips = []
+    note: str | None = None
     code: str | None = None
     language: str | None = None
     notes_md: str | None = None
@@ -100,18 +104,18 @@ class AttemptLog(BaseModel):
 class AttemptUpdate(BaseModel):
     started_at: datetime | None = None
     duration_sec: int | None = Field(default=None, ge=1, le=24 * 60 * 60)
-    result: Result | None = None
-    help: Help | None = None
-    feel: Feel | None = None
-    struggle: str | None = None
+    outcome: Outcome | None = None
+    confidence: Confidence | None = None
+    tripped: Trips | None = None
+    note: str | None = None
     code: str | None = None
     language: str | None = None
     notes_md: str | None = None
 
     @model_validator(mode="after")
     def _answers_stay_set(self):
-        # the score needs these; only free-text fields can be cleared
-        for name in ("started_at", "duration_sec", "result", "help", "feel"):
+        # the score needs these; only the note, code and notes can be cleared
+        for name in ("started_at", "duration_sec", "outcome", "confidence", "tripped"):
             if name in self.model_fields_set and getattr(self, name) is None:
                 raise ValueError(f"{name} can't be empty")
         return self
@@ -143,6 +147,8 @@ class CategoryStats(BaseModel):
 
 class Stats(BaseModel):
     counts: dict[Difficulty, SolvedCount]
+    # how often each tag was picked over the last 30 days
+    tripped: dict[Trip, int]
     attempts: int
     streak: int
     weeks: list[WeekStats]

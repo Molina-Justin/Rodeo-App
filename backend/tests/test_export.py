@@ -10,13 +10,13 @@ from app.main import app
 from app.models import (
     Attempt,
     AttemptStatus,
-    Feel,
-    Help,
+    Confidence,
+    Outcome,
     Problem,
     Recording,
     RecordingStatus,
-    Result,
     TranscriptSegment,
+    Trip,
 )
 from app.scoring import attempt_score
 from app.seed import seed_categories
@@ -25,12 +25,12 @@ from app.sync import upsert_problems
 QUESTIONS = json.loads((Path(__file__).parent / "fixtures" / "leetcode_page.json").read_text())[
     "data"
 ]["problemsetQuestionList"]["questions"]
-# (slug, day in Sept/Oct 2026, result, help, duration_sec)
+# (slug, day in Sept/Oct 2026, outcome, duration_sec)
 ATTEMPTS = [
-    ("two-sum", (10, 1), Result.solved, Help.hint, 1120),
-    ("two-sum", (10, 5), Result.partial, Help.none, 600),
-    ("add-two-numbers", (10, 3), Result.unsolved, Help.solution, 1500),
-    ("kth-largest-element-in-an-array", (9, 20), Result.solved, Help.none, 900),
+    ("two-sum", (10, 1), Outcome.hint, 1120),
+    ("two-sum", (10, 5), Outcome.unfinished, 600),
+    ("add-two-numbers", (10, 3), Outcome.solution, 1500),
+    ("kth-largest-element-in-an-array", (9, 20), Outcome.alone, 900),
 ]
 
 
@@ -44,24 +44,24 @@ def seeded():
         seed_categories(session)
         upsert_problems(session, QUESTIONS)
         attempts = []
-        for slug, (month, day), result, help, duration in ATTEMPTS:
+        for slug, (month, day), outcome, duration in ATTEMPTS:
             problem = session.query(Problem).filter_by(slug=slug).one()
             attempt = Attempt(
                 problem=problem,
                 status=AttemptStatus.logged,
                 started_at=datetime(2026, month, day, 10, tzinfo=UTC),
                 duration_sec=duration,
-                result=result,
-                help=help,
-                feel=Feel.ok,
-                score=attempt_score(problem.difficulty, result, help, duration),
+                outcome=outcome,
+                confidence=Confidence.probably,
+                score=attempt_score(problem.difficulty, outcome, duration),
             )
             session.add(attempt)
             attempts.append(attempt)
         first = attempts[0]
         first.code = 'fence = "```"\n'
         first.language = "python"
-        first.struggle = "hash map lookups"
+        first.tripped = [Trip.approach, Trip.edge_cases]
+        first.note = "hash map lookups"
         first.notes_md = "- **Idea:** store complements"
         first.recordings = [
             Recording(
@@ -124,15 +124,17 @@ def test_attempt_scope_snapshot():
 # Rodeo practice log
 Scope: attempt 1 on 1. Two Sum
 Dates: 2026-10-01 to 2026-10-01 · 1 attempt on 1 problem
-Score is 0–100 from result and help, minus up to 15 past the target time \
-(easy 15m, medium 25m, hard 40m). Transcripts are think-aloud recordings, timed [mm:ss.s–mm:ss.s].
+Score is 0–100 from the outcome (solved it alone 100, solved with a hint 75, saw the solution 45, \
+didn't finish 20), minus up to 15 past the target time (easy 15m, medium 25m, hard 40m). \
+Transcripts are think-aloud recordings, timed [mm:ss.s–mm:ss.s].
 
 ## 1. Two Sum — Easy
 Categories: Arrays & Hashing · Acceptance: 58.0%
 
 ### Attempt 1 — 2026-10-01, 18m 40s
-Result: solved · Help: hint · Feel: ok · Score: 76
-Struggled with: hash map lookups
+Outcome: solved with a hint · Could redo cold: probably · Score: 71
+Tripped up by: the approach, edge cases
+Note: hash map lookups
 
 ````python
 fence = "```"

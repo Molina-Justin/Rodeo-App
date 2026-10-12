@@ -30,9 +30,7 @@ def _apply(attempt: Attempt, fields: dict) -> None:
     for name, value in fields.items():
         setattr(attempt, name, value)
     attempt.ended_at = attempt.started_at + timedelta(seconds=attempt.duration_sec)
-    attempt.score = attempt_score(
-        attempt.problem.difficulty, attempt.result, attempt.help, attempt.duration_sec
-    )
+    attempt.score = attempt_score(attempt.problem.difficulty, attempt.outcome, attempt.duration_sec)
 
 
 def _in_progress(session) -> Attempt | None:
