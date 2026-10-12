@@ -51,7 +51,7 @@ components:
   segmented:        { backgroundColor: "{colors.surface-1}", selectedBackground: "{colors.surface-3}", textColor: "{colors.ink-subtle}", selectedText: "{colors.ink}", rounded: "{rounded.md}", height: 32px }
   panel:            { backgroundColor: "{colors.surface-1}", border: "1px {colors.hairline}", rounded: "{rounded.lg}", padding: 20px }
   table-row:        { backgroundColor: transparent, hoverBackground: "{colors.surface-1}", border-bottom: "1px {colors.hairline}", typography: "{typography.body}", height: 40px }
-  sidebar:          { backgroundColor: "{colors.canvas}", width: 220px, itemHeight: 32px, itemRounded: "{rounded.md}", itemIcon: 16px, activeBackground: "{colors.surface-2}" }
+  sidebar:          { backgroundColor: "{colors.canvas}", width: 220px, collapsedWidth: 56px, itemHeight: 32px, itemRounded: "{rounded.md}", itemIcon: 16px, activeBackground: "{colors.surface-2}" }
   frame:            { backgroundColor: "{colors.frame}", border: "1px {colors.hairline}", rounded: "{rounded.lg}", inset: 8px }
   difficulty-tag:   { dot: 6px, typography: "{typography.caption}", textColor: "{colors.ink-muted}" }
   status-badge:     { backgroundColor: "{colors.surface-2}", textColor: "{colors.ink-muted}", typography: "{typography.caption}", rounded: "{rounded.pill}", padding: 2px 8px }
@@ -65,9 +65,11 @@ Rodeo is a training log for interview practice, built in Linear's product langua
 
 The one place the UI gets expressive is the **topic map** on the dashboard (§4). Everything else is quiet so it carries the identity.
 
-Dark only. One theme, done well.
+Dark by default, with a light theme on the same roles (§2). The navbar's toggle switches them; the first visit follows the system setting.
 
 ## 2. Color palette & roles
+
+**Light theme** overrides the same tokens under `:root[data-theme='light']` (`styles/tokens.css`): `canvas` #F3F3F5 chrome, white `frame`, `surface-1` #F8F8FA, `surface-2` #E9E9ED for hover and selected, white `surface-3` for menus and popovers, ink from #16171A down to #9A9EA6, a deeper `primary` #3D6AE0 so white text on it stays readable, and soft shadows. Where a raised surface should be white rather than grey (dialogs, chart tooltips, secondary buttons) components add a `light:` variant. `index.html` sets the theme before first paint, so a reload never flashes.
 
 Defined as CSS variables in `frontend/src/styles/tokens.css` and exposed as Tailwind theme colors. Components use tokens only — no raw hex, no Tailwind palette colors.
 
@@ -104,9 +106,12 @@ Built in `frontend/src/components/ui/` on headless Radix primitives where behavi
 - **Stat** — number in `stat` type, label in `caption` `ink-subtle` beneath. No icons or trend arrows unless the data says so.
 - **Status line** — inline `caption` text for async work ("Transcribing · 0:42 of audio"). No full-page spinners; skeletons only for tables.
 - **Empty state** — one sentence saying what to do + one button, centered in a dashed `hairline-strong` well (12px radius, 48px tall padding). No illustrations. A load error reads "Couldn't load <thing>: <reason>" with "Try again"; a 5xx without detail becomes "The backend didn't respond. Make sure it's running (make dev)."
-- **Keyboard shortcuts** — single keys, no modifier: `/` search problems, `S` start attempt, `F` finish attempt. Shown in the control's `title` and `aria-keyshortcuts`; ignored while typing, in a dialog or in a menu.
+- **Keyboard shortcuts** — single keys, no modifier: `/` search problems, `S` start attempt, `F` finish attempt, `L` log attempt, `[` collapse or expand the sidebar. Shown in the control's `title` and `aria-keyshortcuts`; ignored while typing, in a dialog or in a menu.
 - **Toast** — bottom-right, `surface-3`, 8px radius, auto-dismiss 4s.
-- **Live attempt pill** — in sidebar footer while timing: pulsing 6px `primary` dot + mono time + problem title, click returns to the attempt. On mobile a compact pill (dot + time) sits in the top bar. Stopped timer: dot turns `ink-tertiary` and stops pulsing.
+- **Live attempt pill** — while an attempt runs it takes Log attempt's place at the right end of the navbar: pulsing 6px `primary` dot + mono time + problem title (title hidden on phones), click returns to the attempt to finish and log it. Stopped timer: dot turns `ink-tertiary` and stops pulsing.
+- **Navbar** — 48px strip on `canvas` above the frame (the 56px top bar on phones): sidebar toggle on the left; on the right Export (ghost, icon only on phones), the theme toggle (sun / moon icon button) and Log attempt (secondary, so a page's own primary stays the only blue button).
+- **Log attempt** — opens a command-palette dialog 15vh from the top, max 576px: a borderless search field, up to 8 problems (recently attempted ones while the field is empty), the highlighted row on `surface-4`, Record audio and a hint in the footer. Arrow keys move, Enter or a click starts the attempt (LeetCode tab + timer).
+- **Tooltip** — for icon-only controls and the collapsed rail: `surface-3`, `hairline-strong`, `caption`, 400ms delay; a key hint sits in a 4px-radius bordered `kbd`.
 - **Attempt timer** — in a `panel`: `timer` type with an 8px dot, difficulty and start time beneath, actions on the right ("Finish attempt", then "Log attempt" in the form below). The hint sits under the panel in `caption`.
 - **Attempt form** — always in a `panel`, max 768px wide. While an attempt is being edited, the page header's Start attempt drops to secondary so Save changes is the one primary action.
 - **Attempt row** — summary in fixed columns: date, result, help, time, "Felt …", score on the right. Dates leave out the year when it is the current one.
@@ -143,18 +148,17 @@ Recharts, styled from tokens.
 
 ```
 ┌──────────┬──────────────────────────────────────────┐
-│ Rodeo    │ Page title                       action  │
-│          │──────────────────────────────────────────│
-│ Dashboard│                                          │
-│ Problems │ content, left-aligned, max 1200px        │
-│ Export   │                                          │
-│          │                                          │
-│ ● 12:04  │                                          │
+│ R Rodeo  │ ◫              Export  ☀  [Log attempt]  │
+│          │ ┌──────────────────────────────────────┐ │
+│ Dashboard│ │ Page title                    action │ │
+│ Problems │ │──────────────────────────────────────│ │
+│          │ │ content, left-aligned, max 1200px    │ │
+│          │ └──────────────────────────────────────┘ │
 └──────────┴──────────────────────────────────────────┘
 ```
 
 - 4px base grid; spacing tokens only.
-- Sidebar 220px on `canvas`, no border: a wordmark with a 20px `ink` mark, then 32px nav items with 16px icons.
+- Sidebar 220px on `canvas`, no border: a wordmark row level with the navbar, then 32px nav items with 16px icons (Dashboard, which also owns category pages, and Problems). It collapses to a 56px icon rail with tooltips; icons stay put and labels fade (180ms). The choice is remembered; without one it starts collapsed below 1024px.
 - Content floats in the **frame**: `frame` surface, `hairline` border, 12px radius, inset 8px from the window, and it scrolls on its own (a new page starts at its top). Below 768px it is full-bleed under the top bar.
 - Page header 64px with hairline bottom; when the title needs the whole row, the actions wrap beneath it and the title clamps at two lines.
 - Content padding 32px desktop, 16px mobile; left-aligned.
@@ -195,7 +199,8 @@ Shadow only on dialogs and popovers. Lifted panels get a 1px top inner highlight
 |---|---|
 | ≥1280 | default |
 | 1024 | topic map below this becomes a list; chart grid 2-up → 1-up; stat rows become a 3-column grid |
-| 768 | sidebar collapses to top bar + menu; tables drop low-priority columns (acceptance, categories) |
+| 1024 | sidebar starts as the icon rail unless you expanded it |
+| 768 | sidebar becomes the top bar's menu; tables drop low-priority columns (acceptance, categories) |
 | 375 | single column |
 
 Touch targets ≥40px below 768px. Motion: 120ms hover/press, 180ms open/close, ease-out; respect `prefers-reduced-motion`.
