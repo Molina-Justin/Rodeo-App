@@ -319,6 +319,10 @@ function AttemptItem({
         selected && 'bg-surface-2 hover:bg-surface-2',
       )}
     >
+      {/* the outcome is spelled out beside it, so the icon is only a visual cue here */}
+      <span aria-hidden className="w-4 shrink-0">
+        {attempt.outcome && <SolveStatus outcome={attempt.outcome} />}
+      </span>
       <span className="grid min-w-0 flex-1 grid-cols-[1fr_auto] gap-x-3 gap-y-0.5">
         <span className="truncate text-body text-ink">{formatDateTime(attempt.started_at)}</span>
         <span className="text-right text-body text-ink tabular-nums" aria-label={`Score ${attempt.score}`}>
