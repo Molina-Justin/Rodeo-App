@@ -20,12 +20,13 @@ import { EmptyState } from './ui/empty-state'
 import { BackIcon, ChevronRightIcon, CloseIcon, ExternalIcon, MoreIcon } from './ui/icons'
 import { Panel } from './ui/panel'
 import { Sheet, SheetClose, SheetContent } from './ui/sheet'
-import { Stat } from './ui/stat'
+import { SolveStatus } from './ui/solve-status'
 import { Tip } from './ui/tooltip'
 import { useToast } from './ui/use-toast'
 import { CONFIDENCES, OUTCOMES, TRIPS, labelOf } from '../lib/answers'
 import { useCopyForLlm } from '../lib/copy-for-llm'
 import { DIFFICULTY_LABEL } from '../lib/difficulty'
+import { RATINGS, ratingOf } from '../lib/rating'
 import { useMedia } from '../lib/media'
 import { formatDate, formatDateTime, formatDuration } from '../lib/time'
 import { cn } from '../lib/utils'
@@ -225,11 +226,11 @@ function ProblemView({ id }: { id: number }) {
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto p-5 md:flex md:min-h-0 md:flex-col md:overflow-hidden md:pb-0">
-          <Summary attempts={attempts.data} bestScore={p.best_score} />
+          <Summary attempts={attempts.data} problem={p} />
 
           <Section
             title="Attempts"
-            className={cn(list.length && 'mt-10 md:flex md:min-h-0 md:flex-1 md:flex-col')}
+            className={cn(list.length && 'mt-8 md:flex md:min-h-0 md:flex-1 md:flex-col')}
             action={list.length > 0 && <CopyForLlm query={`problem=${p.id}`} />}
           >
             {attempts.isError ? (
@@ -265,15 +266,32 @@ function ProblemView({ id }: { id: number }) {
   )
 }
 
-function Summary({ attempts, bestScore }: { attempts?: Attempt[]; bestScore: number | null }) {
+/** Where the problem stands: best result and score as a bar, then the attempt facts. */
+function Summary({ attempts, problem }: { attempts?: Attempt[]; problem: Schemas['ProblemOut'] }) {
   if (!attempts?.length) return null
   const averageSec = attempts.reduce((sum, a) => sum + (a.duration_sec ?? 0), 0) / attempts.length
+  const best = problem.best_score
   return (
-    <div className="grid grid-cols-2 gap-6 sm:flex sm:flex-wrap sm:gap-x-12">
-      <Stat value={attempts.length} label={attempts.length === 1 ? 'Attempt' : 'Attempts'} />
-      <Stat value={bestScore ?? '—'} label="Best score" />
-      <Stat value={formatDuration(averageSec)} label="Average time" />
-      <Stat value={formatDate(attempts[0].started_at)} label="Last attempt" />
+    <div className="grid gap-2 sm:max-w-md">
+      <div className="flex items-center gap-2">
+        {problem.best_outcome && <SolveStatus outcome={problem.best_outcome} />}
+        <span className="text-body text-ink">{problem.best_outcome && labelOf(OUTCOMES, problem.best_outcome)}</span>
+        {best != null && (
+          <span className="ml-auto text-caption text-ink-subtle">
+            Best <span className="text-label text-ink tabular-nums">{best}</span>
+          </span>
+        )}
+      </div>
+      <span aria-hidden className="h-0.75 overflow-hidden rounded-full bg-hairline-strong">
+        <span
+          className="block h-full rounded-full"
+          style={{ width: `${best ?? 0}%`, background: RATINGS[best == null ? 'unstarted' : ratingOf(best)].color }}
+        />
+      </span>
+      <p className="text-caption text-ink-subtle">
+        {attempts.length} {attempts.length === 1 ? 'attempt' : 'attempts'} · {formatDuration(averageSec)} average · last{' '}
+        {formatDate(attempts[0].started_at)}
+      </p>
     </div>
   )
 }

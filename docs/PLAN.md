@@ -286,6 +286,7 @@ Rules and docs only.
 ### 30 · attempt-detail
 - The problem sheet's attempts become a list beside the selected attempt (latest first and selected); no more expanding rows
 - Phones: the list, then a tapped attempt in place with a back to the list
+- Problem sheet summary: a status line (best result, score bar, attempt facts) instead of four big numbers
 - Problem tables: a solve-status icon per problem (its best result); the hover Start column goes
 - Difficulty shows as 1–3 signal bars; collapsed sidebar items are 32px squares; Discard is red
 - Log form: the start day comes from a Calendar popover (also the export's From/To), time taken is typed as h:mm:ss, picked answers turn blue
