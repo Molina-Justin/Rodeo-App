@@ -10,7 +10,7 @@ backend/   FastAPI + SQLAlchemy 2 + Alembic     :8000
 data/      rodeo.db, audio/  (gitignored)
 ```
 
-- **Frontend libs:** react-router, TanStack Query, Radix primitives, Recharts, CodeMirror 6 (code), Tiptap + markdown serializer (notes).
+- **Frontend libs:** react-router, TanStack Query, shadcn/ui (Radix primitives, lucide icons), Recharts, CodeMirror 6 (code), Tiptap + markdown serializer (notes).
 - **Backend libs:** fastapi, uvicorn, sqlalchemy, alembic, pydantic-settings, httpx (LeetCode), faster-whisper. Dev: pytest, ruff.
 - **Tooling:** `uv` for Python 3.12, `pnpm` for Node. Root `Makefile`: `make dev`, `make check`, `make sync-problems`.
 - **Transcription:** one in-process worker thread pulls queued recordings from the DB, so jobs survive restarts.
@@ -238,6 +238,22 @@ Rules and docs only.
 - Light theme on the same tokens
 
 **Done when:** the navbar and both sidebar states work at 375 / 768 / 1280 in both themes.
+
+### 23 · shadcn
+- Set up shadcn/ui (components.json, `@/` alias, `cn`, cva, lucide); map its semantic colours onto our tokens
+- Rebuild the primitives on shadcn parts: Button, Input, Textarea, Label, Dialog, Select, DropdownMenu, Tooltip, Kbd, Table, ToggleGroup
+
+**Done when:** every screen looks the same as before, in both themes.
+
+### 24 · page-chrome
+- Global actions move into each page's title row; pages use the full frame width; shadcn Sidebar
+
+**Done when:** no strip above the frame; content fills the width at 1280 and wider.
+
+### 25 · dashboard-views
+- Topic tabs: Map, Grid (topics with mastery), Radar; cleaner time-to-solve chart; fold in step 21's tweaks
+
+**Done when:** each tab reads well with no data, a little and a lot.
 
 ---
 
