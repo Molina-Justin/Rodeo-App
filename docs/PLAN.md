@@ -251,7 +251,15 @@ Rules and docs only.
 
 **Done when:** no strip above the frame; content fills the width at 1280 and wider.
 
-### 25 · dashboard-views
+### 25 · settings-backups
+- Settings page (sidebar bottom): Backups and Problem catalog
+- Backups: zip of a consistent database copy, the audio and a manifest, in `data/backups`; one daily in the background, one before every restore; the newest 20 kept
+- Restore: pick one, confirm, spinner, the server swaps database and audio (waiting for any transcription), migrates, reloads the page
+- Catalog: problem count, last sync, Sync from LeetCode (off the Problems header)
+
+**Done when:** restoring a backup brings back exactly its data and recordings, and restoring the "before restore" one undoes it.
+
+### 26 · dashboard-views
 - Topic tabs: Map, Grid (topics with mastery), Radar; cleaner time-to-solve chart; fold in step 21's tweaks
 
 **Done when:** each tab reads well with no data, a little and a lot.
