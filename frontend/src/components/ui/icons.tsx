@@ -17,6 +17,7 @@ export {
   Mic as MicIcon,
   Moon as MoonIcon,
   PanelLeft as SidebarIcon,
+  Plus as PlusIcon,
   SquareCode as CodeBlockIcon,
   Sun as SunIcon,
   Upload as ExportIcon,

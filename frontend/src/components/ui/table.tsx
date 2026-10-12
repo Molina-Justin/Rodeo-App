@@ -35,7 +35,7 @@ export function TableHead({ className, ...props }: ComponentProps<'th'>) {
     <th
       data-slot="table-head"
       className={cn(
-        'sticky top-0 z-10 h-11 border-b border-hairline bg-frame px-3 text-left text-label text-ink-subtle max-md:top-14',
+        'sticky top-0 z-10 h-11 border-b border-hairline bg-frame px-3 text-left text-label text-ink-subtle',
         className,
       )}
       {...props}
