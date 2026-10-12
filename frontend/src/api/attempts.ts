@@ -60,6 +60,15 @@ export function setFinishedAt(id: number, at: number | null) {
   listeners.forEach((listener) => listener())
 }
 
+/** Unsaved answers in the attempt sheet, so closing it or a refresh loses nothing. */
+export const draftKey = (id: number) => `rodeo.draft.${id}`
+
+/** Drops what the browser kept for an attempt once it's logged or discarded. */
+export function forgetAttempt(id: number) {
+  setFinishedAt(id, null)
+  writeStorage(draftKey(id), null)
+}
+
 export function useFinishedAt(id: number | undefined): number | null {
   return useSyncExternalStore(
     (listener) => {

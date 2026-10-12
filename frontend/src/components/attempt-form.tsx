@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import type { Schemas } from '../api/client'
 import { FEELS, HELPS, RESULTS, type Feel, type Help, type Result } from '../lib/answers'
 import { readStorage, writeStorage } from '../lib/storage'
@@ -30,9 +30,30 @@ type Initial = {
   notesMd?: string | null
 }
 
+type Draft = {
+  startedAt: string
+  minutes: string | null
+  result?: Result
+  help?: Help
+  feel?: Feel
+  struggle: string
+  code: string
+  language: string
+  notes: string
+}
+
+function readDraft(key: string | undefined): Partial<Draft> {
+  try {
+    return key ? JSON.parse(readStorage(key) ?? '{}') : {}
+  } catch {
+    return {}
+  }
+}
+
 /** Questionnaire + code + notes. Used to log a finished attempt and to edit a logged one. */
 export function AttemptForm({
   initial,
+  draftKey,
   submitLabel,
   pending,
   error,
@@ -40,6 +61,8 @@ export function AttemptForm({
   onCancel,
 }: {
   initial: Initial
+  /** where answers are kept until submitted, so the form can close and come back */
+  draftKey?: string
   submitLabel: string
   pending: boolean
   error?: string
@@ -47,16 +70,23 @@ export function AttemptForm({
   onCancel?: () => void
 }) {
   const initialStart = toLocalInput(initial.startedAt)
-  const [startedAt, setStartedAt] = useState(initialStart)
-  const [minutes, setMinutes] = useState<string | null>(null) // null: keep the exact initial duration
-  const [result, setResult] = useState(initial.result ?? undefined)
-  const [help, setHelp] = useState(initial.help ?? undefined)
-  const [feel, setFeel] = useState(initial.feel ?? undefined)
-  const [struggle, setStruggle] = useState(initial.struggle ?? '')
-  const [code, setCode] = useState(initial.code ?? '')
-  const [language, setLanguage] = useState(initial.language ?? readStorage('rodeo.language') ?? 'python')
-  const [notes, setNotes] = useState(initial.notesMd ?? '')
+  const [draft] = useState(() => readDraft(draftKey))
+  const [startedAt, setStartedAt] = useState(draft.startedAt ?? initialStart)
+  // null: keep the exact initial duration
+  const [minutes, setMinutes] = useState<string | null>(draft.minutes ?? null)
+  const [result, setResult] = useState(draft.result ?? initial.result ?? undefined)
+  const [help, setHelp] = useState(draft.help ?? initial.help ?? undefined)
+  const [feel, setFeel] = useState(draft.feel ?? initial.feel ?? undefined)
+  const [struggle, setStruggle] = useState(draft.struggle ?? initial.struggle ?? '')
+  const [code, setCode] = useState(draft.code ?? initial.code ?? '')
+  const [language, setLanguage] = useState(draft.language ?? initial.language ?? readStorage('rodeo.language') ?? 'python')
+  const [notes, setNotes] = useState(draft.notes ?? initial.notesMd ?? '')
   const [submitted, setSubmitted] = useState(false)
+
+  useEffect(() => {
+    if (draftKey)
+      writeStorage(draftKey, JSON.stringify({ startedAt, minutes, result, help, feel, struggle, code, language, notes }))
+  }, [draftKey, startedAt, minutes, result, help, feel, struggle, code, language, notes])
 
   const errors = {
     minutes: minutes !== null && !(Number(minutes) >= 1) ? 'Enter at least 1 minute.' : undefined,
@@ -159,12 +189,12 @@ export function AttemptForm({
               </Select>
             </div>
           </div>
-          <CodeEditor initialValue={initial.code ?? ''} onChange={setCode} language={language} label="Code" />
+          <CodeEditor initialValue={draft.code ?? initial.code ?? ''} onChange={setCode} language={language} label="Code" />
         </section>
 
         <section className="grid gap-1.5">
           <h2 className="text-label text-ink-muted">Notes</h2>
-          <NotesEditor initialValue={initial.notesMd ?? ''} onChange={setNotes} label="Notes" />
+          <NotesEditor initialValue={draft.notes ?? initial.notesMd ?? ''} onChange={setNotes} label="Notes" />
         </section>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
