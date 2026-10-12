@@ -11,6 +11,7 @@ import Dashboard from './pages/dashboard'
 import DevUi from './pages/dev-ui'
 import Export from './pages/export'
 import NotFound from './pages/not-found'
+import ProblemPage from './pages/problem'
 import Problems from './pages/problems'
 
 // local API: retry once for a hiccup, never for a 4xx (the answer won't change)
@@ -31,6 +32,7 @@ createRoot(document.getElementById('root')!).render(
             <Route element={<AppLayout />}>
               <Route index element={<Dashboard />} />
               <Route path="problems" element={<Problems />} />
+              <Route path="problems/:problemId" element={<ProblemPage />} />
               <Route path="export" element={<Export />} />
               <Route path="attempt" element={<AttemptPage />} />
               {import.meta.env.DEV && <Route path="dev/ui" element={<DevUi />} />}

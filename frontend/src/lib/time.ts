@@ -23,3 +23,18 @@ export function toLocalInput(iso: string) {
   const d = new Date(iso)
   return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 }
+
+/** "Oct 11, 2026" */
+export const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
+
+/** "Oct 11, 2026, 7:56 AM" */
+export const formatDateTime = (iso: string) =>
+  new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+
+/** 21 -> "21s", 1120 -> "18m", 3900 -> "1h 5m" */
+export function formatDuration(seconds: number) {
+  if (seconds < 60) return `${Math.round(seconds)}s`
+  const minutes = Math.round(seconds / 60)
+  return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`
+}
