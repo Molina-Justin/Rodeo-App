@@ -246,7 +246,8 @@ Rules and docs only.
 **Done when:** every screen looks the same as before, in both themes.
 
 ### 24 · page-chrome
-- Global actions move into each page's title row; pages use the full frame width; shadcn Sidebar
+- Global actions move into each page's title row (no strip above the frame, no phone top bar); pages use the full frame width
+- Keep our sidebar: it already collapses to a rail with tooltips, and shadcn's would add ~700 lines and a Sheet for the same
 
 **Done when:** no strip above the frame; content fills the width at 1280 and wider.
 
