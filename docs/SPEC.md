@@ -20,11 +20,11 @@ Single-user, local app to log LeetCode attempts, track progress over time, and e
 
 1. Pick a problem → **Start attempt**: opens the LeetCode URL in a new tab and starts a timer. Optional audio recording starts in-browser.
 2. Come back → **Finish**: timer stops, form prefilled with duration + date (both editable).
-3. Questionnaire:
-   - Result: Solved / Partly / Didn't solve
-   - Help: None / Hint or notes / AI / Looked at solution
-   - Feel: Easy / OK / Hard
-   - Where did you struggle? (optional)
+3. Questionnaire (two taps, the rest optional):
+   - How did it go? Solved it alone / With a hint / Saw the solution / Didn't finish
+   - Could you redo it cold, say next week? Yes / Probably / Not yet
+   - What tripped you up? Any of: the approach, edge cases, bugs, complexity, ran out of time (optional)
+   - A note (optional)
 4. Code snippet (code editor with syntax highlighting).
 5. Notes (Tiptap editor: bold, italics, lists, code; stored as markdown).
 6. **Log** → saved; audio (if any) queued for transcription. UI shows "processing", then the transcript.

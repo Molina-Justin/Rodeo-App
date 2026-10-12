@@ -26,8 +26,9 @@ problems          id, leetcode_id, slug, title, url, difficulty, ac_rate,
 problem_tags      problem_id, tag_id
 attempts          id, problem_id, status (in_progress|logged),
                   started_at, ended_at, duration_sec,
-                  result (solved|partial|unsolved), help (none|hint|ai|solution),
-                  feel (easy|ok|hard), struggle, code, language, notes_md, score
+                  outcome (alone|hint|solution|unfinished), confidence (yes|probably|not_yet),
+                  tripped (JSON list of approach|edge_cases|bugs|complexity|time),
+                  note, code, language, notes_md, score
 recordings        id, attempt_id, path, mime, duration_sec,
                   status (queued|processing|done|failed), error
 transcript_segments id, recording_id, start, end, text, words_json
@@ -38,22 +39,21 @@ transcript_segments id, recording_id, start, end, text, words_json
 
 ## Score
 
-**Questionnaire** (3 taps + 1 optional text; time and date auto-filled):
-- Result: Solved / Partly / Didn't solve
-- Help: None / Hint or notes / AI / Looked at solution
-- Feel: Easy / OK / Hard
-- Where did you struggle? (optional)
+**Questionnaire** (2 taps, the rest optional; time and date auto-filled). Modelled on spaced-repetition raters (Anki, LeetSRS: "How did it go?") and interview rubrics (problem solving, coding, testing):
+- How did it go? Solved it alone / With a hint / Saw the solution / Didn't finish (a hint covers notes and an AI nudge)
+- Could you redo it cold, say next week? Yes / Probably / Not yet
+- What tripped you up? Any of: the approach / edge cases / bugs / complexity / ran out of time
+- A note (optional)
 
-**Attempt score, 0–100** = Result × Help, minus time penalty:
+**Attempt score, 0–100** = the outcome's base, minus time penalty:
 
-| | None | Hint/notes | AI | Solution |
-|---|---|---|---|---|
-| Solved | 100 | 80 | 65 | 45 |
-| Partly | 55 | 45 | 35 | 25 |
-| Didn't solve | 10 | 10 | 10 | 10 |
+| Solved it alone | With a hint | Saw the solution | Didn't finish |
+|---|---|---|---|
+| 100 | 75 | 45 | 20 |
 
 - Time penalty: 0 under target (easy 15m, medium 25m, hard 40m), linear to −15 at 2× target. Floor 0.
-- Feel doesn't affect score; it flags problems to redo.
+- Confidence doesn't affect score; "Not yet" flags problems to redo. Tags don't either; the dashboard counts them over the last 30 days.
+- Attempts logged before step 29 keep their scores; their answers were mapped (solved + no help → alone, solved + hint or AI → hint, saw the solution → solution, otherwise unfinished; feel easy/ok/hard → yes/probably/not yet).
 
 **Category score:** recency-weighted average of each problem's latest attempt score, weighted by difficulty (E1, M2, H3), halving weight every 30 days.
 
@@ -68,8 +68,9 @@ Markdown, one block per attempt, grouped by problem:
 Categories: Sliding Window · Acceptance: 36.2%
 
 ### Attempt 2 — 2026-10-12, 18m 40s
-Result: solved · Help: hint · Feel: ok · Score: 80
-Struggled with: shrinking the window
+Outcome: solved with a hint · Could redo cold: probably · Score: 75
+Tripped up by: edge cases
+Note: shrinking the window
 
 ```python
 ...
@@ -160,7 +161,7 @@ Rules and docs only.
 ### 10 · attempt-flow-ui
 - "Start attempt" opens LeetCode in a new tab and starts the timer (from server `started_at`, survives refresh)
 - Live attempt pill in the rail
-- "Finish" → log form: duration/date (editable), result, help, feel (segmented controls), struggle, code (CodeMirror, language select), notes (Tiptap markdown)
+- "Finish" → log form: duration/date (editable), outcome, confidence (segmented controls), what tripped you up (chips), a note, code (CodeMirror, language select), notes (Tiptap markdown)
 - "Log attempt" → toast, go to problem
 
 **Done when:** full flow works after a page refresh mid-attempt.
@@ -275,6 +276,12 @@ Rules and docs only.
 - The attempt sheet opens straight to the log form (opening it stops the clock); Resume timer goes back to solving
 
 **Done when:** opening, editing and logging attempts, Back and direct links all work without leaving the list.
+
+### 29 · attempt-questions
+- Questionnaire: How did it go? (4) · Could you redo it cold? (3) · What tripped you up? (chips) · a note; replaces result, help, feel and struggle
+- Migration rebuilds `attempts` and maps old answers; score from the outcome; export and dashboard ("What trips you up", last 30 days) use the new answers
+
+**Done when:** logging, editing, export and stats use the new answers; old attempts survive the migration with their recordings.
 
 ---
 
