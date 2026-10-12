@@ -108,6 +108,8 @@ Built in `frontend/src/components/ui/` on headless Radix primitives where behavi
 - **Audio player** — native `<audio controls>` (dark via `color-scheme`), max 576px wide.
 - **Transcript** — plain text in a `panel` (max 384px tall, scrolls), `body-prose` in `ink-muted`, 68ch, a paragraph wherever the speaker paused. Never show timestamps; those are for the LLM export. While pending: a status line ("Transcribing 20s of audio…"); on failure: the error in `hard` + "Try again".
 - **Code editor** — CodeMirror on `surface-1`, hairline border, mono 13px, line numbers in `ink-tertiary`. No autocomplete or folding. Syntax stays in the ink ladder plus the accent: keywords `primary-hover`, strings and numbers `ink-muted`, comments `ink-tertiary` italic, definitions `ink` 500.
+- **Copy for LLM** — secondary button beside the list it copies (the "Attempts" and "Your problems" headings) and in each attempt's actions; on the export page it is the primary action. Toast: "Copied 3 attempts for LLM".
+- **Export preview** — the markdown as `mono` `ink-muted` in a `panel`, max 60vh, scrolls. A `caption` above it gives attempts, characters and an approximate token count (characters ÷ 4). Filters sit in a toolbar row: Categories menu button, then From / To date inputs.
 - **Notes editor** — Tiptap on `surface-1` with a 28px icon toolbar (bold, italic, inline code · bulleted, numbered list, code block); active tool lifts to `surface-3`. Stores markdown. The `.notes` class styles both editing and read-only rendering.
 
 ### Topic map (signature)
