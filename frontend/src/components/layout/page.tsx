@@ -13,7 +13,8 @@ export function Page({
 }) {
   return (
     <>
-      <header className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 border-b border-hairline px-4 py-3 md:px-6">
+      {/* the hairline is an inset shadow: a border would leave an odd inner height and put the controls on half pixels */}
+      <header className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 shadow-[inset_0_-1px_0_var(--color-hairline)] md:px-6">
         <div className="flex min-w-0 items-center gap-2 max-md:flex-1">
           <NavToggle />
           <h1 className="line-clamp-2 text-page-title text-ink">{title}</h1>
