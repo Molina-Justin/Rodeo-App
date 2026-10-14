@@ -109,7 +109,7 @@ Built on **shadcn/ui** in `frontend/src/components/ui/`: Radix primitives, Tailw
 - **Difficulty tag** — signal bars + word ("Medium") in `ink-muted`.
 - **Solve status** — a problem's best result as a 16px Linear-style circle, first in problem tables (no header text): a `primary` disc with a check for solved on my own, then a `primary` ring with a ¾ pie (with help), a ½ pie (used a solution) or nothing inside (didn't finish). Blank until an attempt is logged; the label is its tooltip.
 - **Badge** — a 24px pill on `surface-2` for facts about a thing (difficulty, topics, Premium). As a link it lifts to `surface-3` with `ink` text on hover. The one pill shape besides the live attempt pill; buttons stay 8px.
-- **Stat** — number in `stat` type, label in `caption` `ink-subtle` beneath. No icons or trend arrows unless the data says so.
+- **Stat** — number in `stat` type on one line, label in `caption` `ink-subtle` beneath. No icons or trend arrows unless the data says so.
 - **Status line** — inline `caption` text for async work ("Transcribing · 0:42 of audio"). No full-page spinners; skeletons only for tables.
 - **Empty state** — one sentence saying what to do + one button, centered in a dashed `hairline-strong` well (12px radius, 48px tall padding). No illustrations. A load error reads "Couldn't load <thing>: <reason>" with "Try again"; a 5xx without detail becomes "The backend didn't respond. Make sure it's running (make dev)."
 - **Keyboard shortcuts** — single keys, no modifier: `/` search problems, `F` finish attempt (from any page: stops the timer and opens the log form), `L` log attempt, `[` collapse or expand the sidebar. Shown in the control's `title` and `aria-keyshortcuts`; ignored while typing, in a dialog or in a menu.
@@ -145,6 +145,8 @@ Top to bottom, 20px apart. Each block is a `panel` (no padding of its own) with 
 - **Topics** — full width, Table and Map tabbed on the right. The Map shows from 1280px; below that the Table shows alone, without tabs.
 
 **Table.** Weakest first, unstarted last: topic (links to the category, one line from 768px), rating badge (8px swatch and name), score bar and score, the last 8 weeks as a sparkline (from 1280px), Change over them (`easy` up, `hard` down, `ink-subtle` 0; blank when the topic is newer), solved count. Phones keep topic, score and change.
+
+**Category page.** The rating leads (on its own row below 1280px), then Score, Quality, Coverage ("10 / 12") and each difficulty's solved count, as stats. Then **Interview-ready**: the three requirements as hairline rows (cover the target, quality 85, two new mediums or hards on your own, in time, on the first try), each with a `primary` check when met or an `ink-tertiary` ring when not, its progress ("1 of 2") in `caption` on the right and "2 of 3 done" beside the heading, all within 768px. The quality row says what the number means: roughly the share of new problems in the topic you'd solve on your own, in time. Then the score trend and your problems; a problem scored under another topic says so after its title ("Counts toward Heap", `caption` `ink-subtle`), dropping beneath it whole when it doesn't fit. Stats sit three to a row below 1280px.
 
 **Sparkline.** A 1.5px `primary` line ending in a 2.5px dot, no axes; Headline sparklines add the 28% gradient. Scores sit on a 0–100 scale.
 
