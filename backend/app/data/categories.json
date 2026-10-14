@@ -11,7 +11,7 @@
   {"slug": "tries", "name": "Tries", "parents": ["trees"], "tags": ["trie"]},
   {"slug": "heap", "name": "Heap / Priority Queue", "parents": ["trees"], "tags": ["heap-priority-queue"]},
   {"slug": "backtracking", "name": "Backtracking", "parents": ["trees"], "tags": ["backtracking"]},
-  {"slug": "intervals", "name": "Intervals", "parents": ["heap"], "tags": ["line-sweep"],
+  {"slug": "intervals", "name": "Intervals", "parents": ["heap"], "tags": ["sweep-line"],
    "problems": ["insert-interval", "merge-intervals", "non-overlapping-intervals", "meeting-rooms",
                 "meeting-rooms-ii", "minimum-interval-to-include-each-query"]},
   {"slug": "greedy", "name": "Greedy", "parents": ["heap"], "tags": ["greedy"]},
