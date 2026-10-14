@@ -140,14 +140,15 @@ def test_newly_solved_counts_first_solves_in_the_last_30_days():
     assert stats(NOW + timedelta(days=1)).newly_solved == 1
 
 
-def test_days_count_attempts_per_day_for_26_weeks():
+def test_days_count_attempts_per_day_for_a_year():
     assert stats().days == {
         date(2026, 9, 14): 1,
         date(2026, 10, 12): 1,
         date(2026, 10, 13): 1,
         date(2026, 10, 14): 1,
     }
-    assert date(2026, 9, 14) not in stats(NOW + timedelta(weeks=26)).days
+    assert date(2026, 9, 14) in stats(NOW + timedelta(days=330)).days
+    assert date(2026, 9, 14) not in stats(NOW + timedelta(days=340)).days
 
 
 def test_readiness_averages_started_topics_each_week():

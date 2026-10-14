@@ -161,7 +161,7 @@ class Stats(BaseModel):
     tripped: dict[Trip, int]
     attempts: int
     streak: int
-    # attempts per local day over the last 26 weeks; days without any are left out
+    # attempts per local day over the last year; days without any are left out
     days: dict[date, int]
     weeks: list[WeekStats]
     # average score of the started topics at the end of each week in `weeks`

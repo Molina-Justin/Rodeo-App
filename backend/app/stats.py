@@ -12,7 +12,7 @@ from app.scoring import TARGET_MINUTES, category_score, rating
 
 MIN_WEEKS = 12
 RECENT_DAYS = 30
-ACTIVITY_WEEKS = 26
+ACTIVITY_DAYS = 365
 
 
 def local_date(moment: datetime) -> date:
@@ -125,7 +125,7 @@ def build_stats(session: Session, now: datetime) -> Stats:
         if a.outcome in SOLVED:
             first_solved.setdefault(a.problem_id, a.started_at)
     latest = {a.problem_id: a for a in attempts}
-    since = local_date(now) - timedelta(weeks=ACTIVITY_WEEKS)
+    since = local_date(now) - timedelta(days=ACTIVITY_DAYS)
     return Stats(
         counts=_counts(session),
         newly_solved=sum(now - at <= timedelta(days=RECENT_DAYS) for at in first_solved.values()),
