@@ -55,9 +55,18 @@ transcript_segments id, recording_id, start, end, text, words_json
 - Confidence doesn't affect score; "Not yet" flags problems to redo. Tags don't either; the dashboard counts them over the last 30 days.
 - Attempts logged before step 29 keep their scores; their answers were mapped (solved + no help → alone, solved + hint or AI → hint, saw the solution → solution, otherwise unfinished; feel easy/ok/hard → yes/probably/not yet). Their short notes were folded into the top of their notes.
 
-**Category score:** recency-weighted average of each problem's latest attempt score, weighted by difficulty (E1, M2, H3), halving weight every 30 days.
+**Topic score, 0–100** (`backend/app/scoring.py`). It answers one question: if an interviewer gave you a new problem in this topic today, how likely are you to solve it on your own, in time? Quality reads roughly as that share. First tries carry the proof; redoing a problem you've seen the answer to is mostly memory.
+- **One topic per problem.** NeetCode's topic for the 420 problems on its lists (`backend/app/data/neetcode.json`: the 150 and the rest of its site, from NeetCode's own data); otherwise the most specific matching topic, the one with the fewest problems, ties to the earlier one on the roadmap. Arrays & Hashing's tags (array, string, hash table, sorting, prefix sum, counting) cover about 3,000 of 4,000 problems and 113 of the NeetCode 150 match 2–5 topics, so without this one solve counted toward several. NeetCode problems also join their topic for browsing, even when their tags miss it (Find the Duplicate Number → Linked List).
+- **Every attempt is evidence.** Credit asks whether you solved it on your own, in time: on your own 1.0, with help 0.6, used a solution 0.3, didn't finish 0.1; × speed (full up to 1.2× the target time, half at 2×, never below 0.3); × confidence (Yes 1.0, Probably 0.95, Not yet 0.9 — "Not yet" mainly fills Up next); fading toward 60% once it's over a month old (half-way 90 days later). Weight = difficulty (easy 0.25, medium 2, hard 3) × recency (halves every 60 days) × novelty: a first try counts in full; a redo counts a quarter right after you last saw the problem, recovering as you forget it (about 60% at a month, 90% at three); all of a problem's redos together count for at most half a first try.
+- **Quality** = weighted mean credit.
+- **Coverage** = points (easy 1, medium 2, hard 3) of distinct problems you've solved, on your own or with help, ÷ the topic's target, at most 1. Easies count for at most a quarter of the target. Target 12 (about six mediums), or two-thirds of a small topic's free problems' points.
+- **Score** = quality × coverage. **Interview-ready** also needs the full target covered and two mediums or hards solved on your own, in time (up to 1.2× the target), on the first try; until then the score stops at 84 (Solid). The category page lists the three as a checklist, which always agrees with the rating.
+- **Readiness** (dashboard headline) = every topic's score averaged, unstarted ones as 0; blank before the first attempt. Each week's point is computed the same way at that week's end; the last point counts every attempt.
+- Start times can't be in the future (5 minutes of slack for clock skew).
+- Checked by four independent reviews (code, 32 adversarial learners, topic mapping against NeetCode's data, UI). Tested learner types (`backend/tests/test_scoring.py`): a cold solver is Interview-ready (100); an honest grinder (7 of 12 on their own) and a lapsed strong solver (4 months off) are Solid (70, 77); a memorizer who saw the solutions and redid them is Practicing (54); a slow but independent solver, about 2× the target time, is Practicing (62); easies only is Learning (25). Each loophole the reviews found has a test: a failure can't raise a score, quick fails and solutions add no coverage, daily redos can't outscore first tries, help counts well below solving alone, slower is lower, easies can't pad a topic.
+- Nothing is stored: scores are computed from the attempts on each request, so changing a constant rescores all history.
 
-**Rating:** Unstarted (no attempts) · Learning <40 · Practicing <65 · Solid <85 · Interview-ready ≥85.
+**Rating:** Unstarted (no attempts) · Learning <40 · Practicing <65 · Solid <85 · Interview-ready ≥85 with its requirements met.
 
 ## LLM export format
 
@@ -306,6 +315,15 @@ Rules and docs only.
 - The weekly area charts leave the dashboard (a category's score trend stays on its page); the topic grid gives way to the table
 
 **Done when:** the dashboard reads at a glance at 375 / 768 / 1280+ in both themes, with and without attempts, and Redo starts an attempt.
+
+### 33 · readiness-score
+- A single easy no longer makes a topic Interview-ready: topic scores become quality × coverage, where quality is roughly the share of new problems you'd solve on your own, in time (first tries count most, redos by how long since you saw the problem), and Interview-ready needs the target covered and two mediums or hards on your own, in time, on the first try (see "Topic score")
+- Each problem is scored under one topic: NeetCode's for the 420 problems on its lists, otherwise the most specific; Readiness averages every topic, unstarted ones as 0; Intervals' tag fixed (`sweep-line`)
+- Start times in the future are rejected
+- Category page: Rating leads, then Score, Quality and Coverage; an Interview-ready checklist; "Counts toward X" on problems scored elsewhere
+- Demo: each topic gets an aptitude, new practice picks unseen problems, redos favour "Not yet" ones a week or more later, and skill plateaus for the last two months, so ratings spread from Learning to Interview-ready
+
+**Done when:** the learner types and every loophole the reviews found are tests, NeetCode problems land on NeetCode's topics, the checklist always agrees with the rating, one easy solve reads Learning, and the demo shows every rating.
 
 ---
 
