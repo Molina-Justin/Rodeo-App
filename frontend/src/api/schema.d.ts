@@ -452,6 +452,14 @@ export interface components {
             /** Score */
             score: number | null;
             rating: components["schemas"]["Rating"];
+            /** Quality */
+            quality: number | null;
+            /** Points */
+            points: number;
+            /** Target */
+            target: number;
+            /** First Tries */
+            first_tries: number;
             /** Trend */
             trend: (number | null)[];
         };
@@ -550,6 +558,13 @@ export interface components {
          * @enum {string}
          */
         Rating: "unstarted" | "learning" | "practicing" | "solid" | "interview_ready";
+        /** ReadyNeeds */
+        ReadyNeeds: {
+            /** Quality */
+            quality: number;
+            /** First Tries */
+            first_tries: number;
+        };
         /** RecordingOut */
         RecordingOut: {
             /** Id */
@@ -630,6 +645,11 @@ export interface components {
             redo: components["schemas"]["RedoItem"][];
             /** Categories */
             categories: components["schemas"]["CategoryStats"][];
+            ready_needs: components["schemas"]["ReadyNeeds"];
+            /** Topic Of */
+            topic_of: {
+                [key: string]: string;
+            };
         };
         /**
          * Trip

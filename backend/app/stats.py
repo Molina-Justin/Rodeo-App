@@ -6,9 +6,17 @@ from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import SOLVED, Attempt, AttemptStatus, Confidence, Difficulty, Problem
-from app.problems import categories_for, in_category, load_categories
-from app.schemas import CategoryStats, RedoItem, SolvedCount, Stats, WeekStats
-from app.scoring import TARGET_MINUTES, category_score, rating
+from app.problems import in_category, load_categories, primary_category
+from app.schemas import CategoryStats, ReadyNeeds, RedoItem, SolvedCount, Stats, WeekStats
+from app.scoring import (
+    FIRST_TRIES_NEEDED,
+    READY,
+    TARGET_MINUTES,
+    TopicScore,
+    rating,
+    topic_score,
+    topic_target,
+)
 
 MIN_WEEKS = 12
 RECENT_DAYS = 30
@@ -53,15 +61,16 @@ def _median(values: list[int]) -> int | None:
     return round(median(values)) if values else None
 
 
-def _mean(values: list[int | None]) -> int | None:
-    scored = [v for v in values if v is not None]
-    return round(sum(scored) / len(scored)) if scored else None
+def _readiness(scores: list[int | None]) -> int | None:
+    """Every topic averaged, unstarted ones as 0; nothing before the first attempt."""
+    if all(s is None for s in scores):
+        return None
+    return round(sum(s or 0 for s in scores) / len(scores))
 
 
-def _score_at(attempts: list[Attempt], at: datetime) -> int | None:
-    # attempts are in start order, so each problem keeps its latest
-    latest = {a.problem_id: a for a in attempts if a.started_at <= at}
-    return category_score(list(latest.values()), at)
+def _topic_at(histories: list[list[Attempt]], at: datetime, target: int) -> TopicScore:
+    upto = [kept for h in histories if (kept := [a for a in h if a.started_at <= at])]
+    return topic_score(upto, at, target)
 
 
 def build_stats(session: Session, now: datetime) -> Stats:
@@ -102,19 +111,39 @@ def build_stats(session: Session, now: datetime) -> Stats:
     ]
 
     categories = load_categories(session)
-    members = {a.problem_id: categories_for(a.problem, categories) for a in attempts}
+    counts = {c.slug: _counts(session, in_category(c, categories)) for c in categories}
+    sizes = {slug: sum(n.total for n in by.values()) for slug, by in counts.items()}
+    topic_of: dict[int, str] = {}
+    # category slug -> problem id -> its attempts, oldest first
+    histories: dict[str, dict[int, list[Attempt]]] = defaultdict(lambda: defaultdict(list))
+    for a in attempts:
+        if a.problem_id not in topic_of and (
+            primary := primary_category(a.problem, categories, sizes)
+        ):
+            topic_of[a.problem_id] = primary.slug
+        if a.problem_id in topic_of:
+            histories[topic_of[a.problem_id]][a.problem_id].append(a)
+
     category_stats = []
     for category in categories:
-        mine = [a for a in attempts if category in members[a.problem_id]]
-        trend = [_score_at(mine, end) for end in ends]
+        mine = list(histories[category.slug].values())
+        free = _counts(session, in_category(category, categories), Problem.paid_only.is_(False))
+        target = topic_target({d: n.total for d, n in free.items()})
+        # the last point is now and counts every attempt, even one a few minutes ahead of the clock
+        topic = topic_score(mine, now, target)
+        trend = [_topic_at(mine, end, target).score for end in ends[:-1]] + [topic.score]
         category_stats.append(
             CategoryStats(
                 slug=category.slug,
                 name=category.name,
                 parents=category.parent_slugs,
-                counts=_counts(session, in_category(category, categories)),
-                score=trend[-1],
-                rating=rating(trend[-1]),
+                counts=counts[category.slug],
+                score=topic.score,
+                rating=rating(topic.score),
+                quality=topic.quality,
+                points=topic.points,
+                target=topic.target,
+                first_tries=topic.first_tries,
                 trend=trend,
             )
         )
@@ -134,7 +163,7 @@ def build_stats(session: Session, now: datetime) -> Stats:
         streak=_streak({local_date(a.started_at) for a in attempts}, local_date(now)),
         days=Counter(d for a in attempts if (d := local_date(a.started_at)) > since),
         weeks=weeks,
-        readiness=[_mean([c.trend[i] for c in category_stats]) for i in range(len(starts))],
+        readiness=[_readiness([c.trend[i] for c in category_stats]) for i in range(len(starts))],
         solve_sec={
             d: _median(
                 [
@@ -160,4 +189,6 @@ def build_stats(session: Session, now: datetime) -> Stats:
             if a.confidence == Confidence.not_yet
         ],
         categories=category_stats,
+        ready_needs=ReadyNeeds(quality=READY, first_tries=FIRST_TRIES_NEEDED),
+        topic_of=topic_of,
     )

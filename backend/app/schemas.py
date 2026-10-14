@@ -131,14 +131,24 @@ class WeekStats(BaseModel):
     solve_sec: dict[Difficulty, int | None]
 
 
+class ReadyNeeds(BaseModel):
+    quality: int
+    first_tries: int
+
+
 class CategoryStats(BaseModel):
     slug: str
     name: str
     # roadmap edges, for drawing the topic map
     parents: list[str]
     counts: dict[Difficulty, SolvedCount]
+    # docs/PLAN.md "Topic score": quality x coverage, below Interview-ready until ready_needs met
     score: int | None
     rating: Rating
+    quality: int | None
+    points: int
+    target: int
+    first_tries: int
     # score at the end of each week in Stats.weeks
     trend: list[int | None]
 
@@ -164,7 +174,7 @@ class Stats(BaseModel):
     # attempts per local day over the last year; days without any are left out
     days: dict[date, int]
     weeks: list[WeekStats]
-    # average score of the started topics at the end of each week in `weeks`
+    # every topic's score averaged (unstarted ones as 0) at the end of each week in `weeks`
     readiness: list[int | None]
     # median seconds to solve over the last 30 days, against the target time
     solve_sec: dict[Difficulty, int | None]
@@ -172,6 +182,10 @@ class Stats(BaseModel):
     # problems whose latest attempt said "Not yet", longest waiting first
     redo: list[RedoItem]
     categories: list[CategoryStats]
+    # what Interview-ready asks for beyond the score
+    ready_needs: ReadyNeeds
+    # the one category each attempted problem is scored under
+    topic_of: dict[int, str]
 
 
 class BackupOut(BaseModel):
