@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
@@ -85,12 +85,22 @@ class AttemptOut(BaseModel):
 Trips = Annotated[list[Trip], AfterValidator(lambda trips: list(dict.fromkeys(trips)))]
 
 
+def _not_future(moment: datetime) -> datetime:
+    # a few minutes of slack for clock skew; a later start would drop out of today's scores
+    if moment.astimezone(UTC) > datetime.now(UTC) + timedelta(minutes=5):
+        raise ValueError("The start time is in the future. Pick when you started.")
+    return moment
+
+
+Started = Annotated[datetime, AfterValidator(_not_future)]
+
+
 class AttemptStart(BaseModel):
     problem_id: int
 
 
 class AttemptLog(BaseModel):
-    started_at: datetime | None = None  # editable date; defaults to when the timer started
+    started_at: Started | None = None  # editable date; defaults to when the timer started
     duration_sec: int = Field(ge=1, le=24 * 60 * 60)
     outcome: Outcome
     confidence: Confidence
@@ -101,7 +111,7 @@ class AttemptLog(BaseModel):
 
 
 class AttemptUpdate(BaseModel):
-    started_at: datetime | None = None
+    started_at: Started | None = None
     duration_sec: int | None = Field(default=None, ge=1, le=24 * 60 * 60)
     outcome: Outcome | None = None
     confidence: Confidence | None = None
