@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DAY_NAMES, GAP, MAX_CELL } from '../lib/heatmap'
 import { formatDay, toDay } from '../lib/time'
 
 // primary's share of a cell with 1, 2, or 3+ attempts
@@ -6,7 +7,7 @@ const SHADES = [35, 60, 85]
 const shade = (n: number) =>
   n ? `color-mix(in srgb, var(--color-primary) ${SHADES[Math.min(n, 3) - 1]}%, var(--color-hairline))` : 'var(--color-hairline)'
 
-/** Attempts per day, one column per week (Monday on top) ending with this one, then a total and a legend. Squares share the full width. */
+/** Attempts per day, one column per week (Monday on top) ending with this one, then a total and a legend. Squares stretch a little to fill the width. */
 export function ActivityHeatmap({ days, weeks }: { days: Record<string, number>; weeks: number }) {
   const [today] = useState(() => new Date())
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7) - (weeks - 1) * 7)
@@ -25,12 +26,16 @@ export function ActivityHeatmap({ days, weeks }: { days: Record<string, number>;
   const active = counts.filter(Boolean).length
 
   return (
-    <figure className="grid gap-3">
+    <figure className="grid h-full content-between gap-3">
       <div
         role="img"
         aria-label={`${total} attempts on ${active} days over the last ${weeks} weeks`}
-        className="grid gap-1 text-caption text-ink-subtle"
-        style={{ gridTemplateColumns: `auto repeat(${weeks}, minmax(0, 1fr))` }}
+        className="grid text-caption text-ink-subtle"
+        style={{
+          gridTemplateColumns: `${DAY_NAMES}px repeat(${weeks}, minmax(0, 1fr))`,
+          gap: GAP,
+          maxWidth: DAY_NAMES + weeks * (MAX_CELL + GAP),
+        }}
       >
         {months.map((m) => (
           // names overflow into the next column; they're at least two apart
@@ -39,7 +44,7 @@ export function ActivityHeatmap({ days, weeks }: { days: Record<string, number>;
           </span>
         ))}
         {['Mon', 'Wed', 'Fri'].map((name, i) => (
-          <span key={name} className="self-center pr-1.5" style={{ gridColumn: 1, gridRow: 2 + i * 2 }}>
+          <span key={name} className="self-center" style={{ gridColumn: 1, gridRow: 2 + i * 2 }}>
             {name}
           </span>
         ))}

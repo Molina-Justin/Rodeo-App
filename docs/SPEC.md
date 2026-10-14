@@ -36,7 +36,7 @@ Single-user, local app to log LeetCode attempts, track progress over time, and e
 ## Dashboard
 
 - Headline: problems solved (and newly solved in 30 days), readiness (the started topics' average score and its trend), attempts this week, streak.
-- Activity: attempts per day over 26 weeks.
+- Activity: attempts per day, as many weeks as fit, up to a year.
 - Up next: problems whose latest attempt said "Not yet" to solving it again, with a button to redo each.
 - What trips you up and median time to solve vs target, over the last 30 days.
 - Per category: easy / medium / hard counts, score, rating, its last 8 weeks and the change over them; as a table (weakest first) or the roadmap map.

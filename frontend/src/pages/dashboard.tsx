@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useStartAttempt } from '../api/attempts'
 import { type CategoryStats, type Stats, useStats } from '../api/stats'
@@ -16,6 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { TRIPS } from '../lib/answers'
 import { DIFFICULTIES, DIFFICULTY_LABEL } from '../lib/difficulty'
+import { useWeeksThatFit } from '../lib/heatmap'
 import { useMedia } from '../lib/media'
 import { ratingOf } from '../lib/rating'
 import { readStorage, writeStorage } from '../lib/storage'
@@ -179,7 +180,7 @@ function Headline({ stats }: { stats: Stats }) {
       </Kpi>
       <Kpi label="Streak" value={stats.streak} unit={stats.streak === 1 ? 'day' : 'days'}>
         <span className="text-caption text-ink-subtle tabular-nums">
-          {practiceDays} practice {practiceDays === 1 ? 'day' : 'days'} in 26 weeks
+          {practiceDays} practice {practiceDays === 1 ? 'day' : 'days'} in the last year
         </span>
       </Kpi>
     </Panel>
@@ -215,11 +216,11 @@ function Kpi({
 }
 
 function Activity({ days }: { days: Stats['days'] }) {
-  // 26 weeks need about 550px; phones get what fits
-  const weeks = useMedia('(min-width: 640px)') ? 26 : 13
+  const ref = useRef<HTMLDivElement>(null)
+  const weeks = useWeeksThatFit(ref)
   return (
-    <Block title="Activity" aside={`Last ${weeks} weeks`}>
-      <div className="px-5 pt-3 pb-5">
+    <Block title="Activity" aside={weeks > 0 && `Last ${weeks} weeks`}>
+      <div ref={ref} className="mx-5 mt-3 mb-5 flex-1">
         <ActivityHeatmap days={days} weeks={weeks} />
       </div>
     </Block>
