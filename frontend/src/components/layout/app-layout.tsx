@@ -17,7 +17,7 @@ const COLLAPSED_KEY = 'rodeo.sidebarCollapsed'
 function NavItems({ collapsed, items }: { collapsed: boolean; items: typeof nav }) {
   const { pathname } = useLocation()
   return (
-    <div className="flex flex-col gap-px">
+    <div className="flex flex-col gap-1">
       {items.map(({ to, label, Icon, owns }) => {
         const link = (
           <Link
