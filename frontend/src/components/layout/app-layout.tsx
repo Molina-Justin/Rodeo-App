@@ -91,7 +91,8 @@ export function AppLayout() {
         <div className="min-h-dvh md:flex">
           <aside
             className={cn(
-              'sticky top-0 hidden h-dvh shrink-0 flex-col gap-2 px-2 transition-[width] duration-180 ease-out md:flex',
+              // clip: the faded-out labels still take up room and would cover the frame's header
+              'sticky top-0 hidden h-dvh shrink-0 flex-col gap-2 overflow-hidden px-2 transition-[width] duration-180 ease-out md:flex',
               collapsed ? 'w-14' : 'w-55',
             )}
           >
