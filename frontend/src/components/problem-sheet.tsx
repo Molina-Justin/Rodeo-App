@@ -3,6 +3,7 @@ import { useState, type ComponentProps } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useCurrentAttempt, useStartAttempt, type Attempt } from '../api/attempts'
 import { api, type Schemas } from '../api/client'
+import { useQueue, useSetQueue } from '../api/queue'
 import { AttemptForm, type AttemptValues } from './attempt-form'
 import { AudioPlayer } from './audio-player'
 import { CopyForLlm } from './copy-for-llm'
@@ -17,7 +18,17 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Badge } from './ui/badge'
 import { DifficultyBars } from './ui/difficulty-tag'
 import { EmptyState } from './ui/empty-state'
-import { BackIcon, ChevronRightIcon, CloseIcon, CopyIcon, DeleteIcon, EditIcon, ExternalIcon } from './ui/icons'
+import {
+  BackIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  CopyIcon,
+  DeleteIcon,
+  EditIcon,
+  ExternalIcon,
+  QueueAddIcon,
+  QueuedIcon,
+} from './ui/icons'
 import { Panel } from './ui/panel'
 import { Sheet, SheetClose, SheetContent } from './ui/sheet'
 import { SolveStatus } from './ui/solve-status'
@@ -40,6 +51,29 @@ export function ProblemLink({ problemId, ...props }: { problemId: number } & Omi
   next.set(PARAM, String(problemId))
   // marks the history entry, so closing can step back instead of stacking another one
   return <Link to={{ search: `?${next}` }} state={{ sheet: true }} {...props} />
+}
+
+/** Adds the problem to the end of Up next, or takes it out. */
+function QueueToggle({ problem }: { problem: Schemas['ProblemOut'] }) {
+  const queue = useQueue()
+  const setQueue = useSetQueue()
+  const list = queue.data ?? []
+  const at = list.findIndex((q) => q.id === problem.id)
+  return (
+    <Tip label={at < 0 ? 'Add to Up next' : `In Up next · #${at + 1}`}>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="In Up next"
+        aria-pressed={at >= 0}
+        disabled={!queue.data}
+        onClick={() => setQueue.mutate(at < 0 ? [...list, problem] : list.filter((q) => q.id !== problem.id))}
+        className="aria-pressed:bg-surface-2 aria-pressed:text-ink"
+      >
+        {at < 0 ? <QueueAddIcon /> : <QueuedIcon className="text-primary" />}
+      </Button>
+    </Tip>
+  )
 }
 
 /** A problem and its attempts, docked over whichever page linked to it (`?problem=ID`). */
@@ -190,6 +224,7 @@ function ProblemView({ id }: { id: number }) {
           )}
           {/* right of the badges while they fit, otherwise its own line; full width on phones */}
           <div className="ml-auto flex items-center gap-1 pl-2 max-sm:w-full max-sm:pl-0">
+            {!runningHere && <QueueToggle problem={p} />}
             {!runningHere && <RecordToggle iconOnly />}
             {runningHere ? (
               <Button variant={primary} onClick={openAttempt} className="max-sm:flex-1">

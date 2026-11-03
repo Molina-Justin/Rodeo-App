@@ -12,6 +12,7 @@ import { Input } from '../components/ui/input'
 import { ArrowDownIcon, ArrowUpIcon, ColumnsIcon, FilterIcon, SortIcon } from '../components/ui/icons'
 import { MenuButton, type MenuOption, type MenuSection } from '../components/ui/menu-button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table'
+import { ProblemContextMenu, ProblemMenuButton } from '../components/problem-actions'
 import { ProblemLink } from '../components/problem-sheet'
 import { cn } from '../lib/utils'
 import { useShortcut } from '../lib/shortcut'
@@ -337,6 +338,9 @@ export default function Problems() {
                         {column.header ?? column.label}
                       </TableHead>
                     ))}
+                    <TableHead className="w-12 max-md:hidden">
+                      <span className="sr-only">Actions</span>
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -373,13 +377,18 @@ export default function Problems() {
 
 function ProblemRow({ problem, columns }: { problem: Problem; columns: Column[] }) {
   return (
-    <TableRow interactive>
-      {columns.map((column) => (
-        <TableCell key={column.key} className={cn(column.className, column.cellClassName)}>
-          {column.cell(problem)}
+    <ProblemContextMenu problem={problem}>
+      <TableRow interactive className="group">
+        {columns.map((column) => (
+          <TableCell key={column.key} className={cn(column.className, column.cellClassName)}>
+            {column.cell(problem)}
+          </TableCell>
+        ))}
+        <TableCell className="pl-0 text-right max-md:hidden">
+          <ProblemMenuButton problem={problem} />
         </TableCell>
-      ))}
-    </TableRow>
+      </TableRow>
+    </ProblemContextMenu>
   )
 }
 
@@ -391,6 +400,7 @@ function SkeletonRow({ columns }: { columns: Column[] }) {
           <span className={`block h-2.5 rounded-xs bg-surface-2 ${column.bar}`} />
         </TableCell>
       ))}
+      <TableCell className="max-md:hidden" />
     </TableRow>
   )
 }
