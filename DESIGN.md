@@ -143,7 +143,7 @@ Components use tokens only: no raw hex, no Tailwind palette colours. shadcn's se
 - **Label** (500, 13px): nav items, table headers, small numbers beside captions.
 - **Caption** (400, 12px): metadata, node asides, chart labels, legends.
 - **Button** (500, 13px): every button and chip.
-- **Mono** (400, 13px) and **Timer** (500, 28px): code, the export preview and every live clock.
+- **Mono** (400, 13px) and **Timer** (500, 28px): code, the export preview, pasted replies, and every live clock.
 
 ### Named Rules
 **The Steady Digits Rule.** Urbanist has no tabular figures. A number that ticks or has to line up in columns (timers, durations while running) goes in JetBrains Mono; static numbers stay Urbanist.
@@ -157,7 +157,8 @@ Components use tokens only: no raw hex, no Tailwind palette colours. shadcn's se
 │ R Rodeo  │ ┌──────────────────────────────────────┐ │
 │          │ │ ◫ Page title   action │ ☾ Export [Log] │ │
 │ Dashboard│ │──────────────────────────────────────│ │
-│ Problems │ │ · · · · nodes on the dot grid · · · ·│ │
+│ Up next  │ │ · · · · nodes on the dot grid · · · ·│ │
+│ Problems │ │                                      │ │
 │ Settings │ └──────────────────────────────────────┘ │
 └──────────┴──────────────────────────────────────────┘
 ```
@@ -189,12 +190,12 @@ Depth comes mostly from nesting and tone: canvas, then frame, then node shell, e
 - **Node drop** (`box-shadow: 0 24px 48px -32px #000000`): under every node shell. Light: `0 1px 2px #0000000a, 0 20px 40px -30px #1b1b2b40`.
 - **Body well** (`box-shadow: inset 0 1px 2px #00000080`): a node body's recessed top edge; together with its darker fill it replaces a border. Light: `0 1px 2px #0000000d`.
 - **Lift** (`shadow-lift`, `inset 0 1px 0 #ffffff08`): the frame and panels.
-- **Pop** (`shadow-pop`, `0 16px 48px #00000080`): menus, dialogs, sheets, toasts.
+- **Pop** (`shadow-pop`, `0 16px 48px #00000080`): menus, dialogs, sheets, toasts, a row being dragged.
 - **Live bloom**: two blurred radial gradients (`primary`, and `violet` at 85%) behind the live node's top-right corner, 18px blur, 80% opacity, above the shell and under the body, spilling past the edge.
 - **Data glow**: a drop-shadow of the line's own colour under GlowChart lines, glow bars, 3+ heatmap days and Interview-ready map nodes.
 
 ### Named Rules
-**The One Bloom Rule.** One live node per screen: Due for review on the Dashboard. Its border mixes `primary` 30% into `hairline` and its port dot is blue with a 3px ring at 25%.
+**The One Bloom Rule.** One live node per screen: Due for review on the Dashboard, Next on Up next. Its border mixes `primary` 30% into `hairline` and its port dot is blue with a 3px ring at 25%.
 
 **The No-Border Body Rule.** A node body has no border. It reads by its darker fill and soft inner shadow, a well set into its lighter shell.
 
@@ -243,8 +244,9 @@ See Layout: the sidebar's active item is a small node shell with a blue icon.
 
 ### Menus, tooltips, toasts, dialogs, sheets
 - **Menu button:** toolbar dropdown (Filter · Sort · Columns), input-styled, a 16px `ink-subtle` icon first, label and current value; a selection count in a 4px box at `primary` 25% with `primary-hover` text. Menus on `surface-3`, `hairline-strong`, 14px radius, `shadow-pop`; 28px items, highlighted on `surface-4`. Items get an icon only when it carries meaning; action menus lead every item with its icon.
+- **Problem actions:** right-click a problem row (long-press on touch) in Problems, a category or Up next: Start attempt, then Do next and Add to Up next (once queued, Remove from Up next with its "#3" in `ink-tertiary`), then Open in LeetCode, hairlines between groups. From 768px a ghost ⋯ at the row's end opens the same menu on hover or focus.
 - **Tooltip:** `surface-3`, `hairline-strong`, `caption`, 400ms delay; key hints in a 4px bordered `kbd`.
-- **Toast:** bottom-right, `surface-3`, 10px radius, `shadow-pop`, auto-dismiss 4s.
+- **Toast:** bottom-right, `surface-3`, 10px radius, `shadow-pop`, auto-dismiss 4s; an undoable change adds a ghost action (Undo, View) on the right.
 - **Dialog:** `surface-2` (white in light), `hairline-strong`, 14px radius, 20px padding, `shadow-pop`, over `overlay`.
 - **Sheet:** docked right on `frame` with `hairline-strong`, `shadow-pop`; from 768px it floats 8px in with a 14px radius; full screen on phones. Slides 24px in while fading.
 
@@ -278,8 +280,15 @@ Nodes 20px apart. Before any attempt: the empty state, then Topics.
 
 **Category page.** The rating leads, then Score, Quality, Coverage and solved counts as stats; then Interview-ready as hairline rows with a `primary` check when met or an `ink-tertiary` ring when not; then the score trend and the topic's problems.
 
+### Up next
+- **Title row:** Plan with LLM, outline.
+- **Next:** the live node. Its body holds the first problem: number in `ink-subtle` and title in `section` (opens the problem sheet), `caption` facts (difficulty, topic, Premium, best result or "Not tried yet"); on the right a ghost ⋯ and Start attempt, the view's primary (full width under the facts on phones). A row dragged over it tints it `primary-tint` with "Drop to do it next" in `primary`. The first review due takes it (due date, last result, Redo as the primary, aside "Due for review"). Only a queued Next takes drops.
+- **Due for review:** the other reviews due, as problem rows with Redo.
+- **After that:** a node whose body is 44px hairline rows: position in `label` `ink-tertiary` that becomes the grip on hover or focus (always on touch, 40px there), number and title, solve status, difficulty (from 768px), topic (from 1024px), a ghost ⋯. "Drag to reorder" in `caption` `ink-tertiary` is the aside, hidden on touch. A dragged row lifts to `surface-2` with `shadow-pop` and moves only vertically; keyboard drag is announced ("Moved to 2 of 9").
+- **Plan with LLM:** a 672px dialog: an outline Copy for LLM in the footer, an autofocused mono textarea, an example reply in a `surface-1` box, then a preview list with checkboxes, difficulty bars and each change on the right ("+ Added", "↑3", "Removed"); Apply's toast offers Undo.
+
 ### Problem and attempt sheets
-- **Problem sheet:** 768px (896px from 1024px), `?problem=ID` in the URL. Header: "#5" in `ink-subtle`, title, ghost Open in LeetCode and close; then badges, the Record audio toggle (pressed: `surface-2`, icon in `primary`) and Start attempt. While an attempt on it runs, topics and past attempts give way to one dashed empty-state box.
+- **Problem sheet:** 768px (896px from 1024px), `?problem=ID` in the URL. Header: "#5" in `ink-subtle`, title, ghost Open in LeetCode and close; then badges, the Record audio and Up next toggles (pressed: `surface-2`, icon in `primary`) and Start attempt. While an attempt on it runs, topics and past attempts give way to one dashed empty-state box.
 - **Attempt sheet:** opening it stops the clock; always the log form. Started and Time taken in one row, segmented questions, chips, notes, code.
 - **Code editor:** CodeMirror on `surface-1`, hairline border, mono 13px, line numbers `ink-tertiary`; keywords `primary-hover`, strings `ink-muted`, comments `ink-tertiary` italic.
 - **Audio player:** 96 waveform bars in `hairline-strong` turning `primary` as it plays, in a `surface-1` box; transcript in a panel, `prose` `ink-muted`.
@@ -290,7 +299,7 @@ The page for one topic, reached from the dashboard's Topics table or map; it ans
 - **Score** (left, like Readiness): the score in `display` with "/ 100", its rating badge and the change over 8 weeks; a GlowChart of its weekly score from its first scored week, with the Interview-ready 85 line. The port dot is the rating colour. Unstarted: "—", "No attempts yet" and the dashed Interview-ready 85 line on an empty track. The chart fills the body's height beside a tall Next.
 - **Next in <topic>** (right, the live node; above Score below 1280px): reviews due in this topic as Redo rows (difficulty and best under each), else "Nothing due here. Problems you don't solve cleanly come back here." and Browse problems.
 - **Interview-ready:** three lever columns (stacked below 768px), Coverage, Quality, First tries, each a port dot (green met, yellow not), its value against target in `display-sm`, a 6px bar to target and one `caption` line; Coverage also lists solved per difficulty (difficulties the topic has none of are left out). A footer `caption`: "Score is quality × coverage. Until all three are met, it stops at 84." Port green when all three are met, else the rating colour; aside "1 of 3 done".
-- **Your problems:** a node with Copy for LLM in its label row and the attempted problems' table in its body; Attempts and Last attempt show from 1024px so titles hold one line at 768.
+- **Your problems:** a node with Copy for LLM in its label row and the attempted problems' table in its body; Attempts, Last attempt and the ⋯ show from 1024px so titles hold one line at 768.
 
 ### Charts
 GlowChart everywhere (dashboard Readiness and Attempts, the topic page's score); no chart library. Score axes and reference lines sit at the rating thresholds (0, 40, 65, 85, 100). No bars, pies or 3D.
