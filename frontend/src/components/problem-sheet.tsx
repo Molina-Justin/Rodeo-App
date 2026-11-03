@@ -136,6 +136,8 @@ function ProblemView({ id }: { id: number }) {
   const runningHere = current?.problem.id === p.id
   const list = attempts.data ?? []
   const selected = list.find((a) => a.id === selectedId) ?? (wide ? list[0] : undefined)
+  // retrieval practice: solve it from memory, then compare; topics would give the approach away
+  const hiding = runningHere && list.length > 0
 
   function select(id: number) {
     setSelectedId(id)
@@ -176,11 +178,12 @@ function ProblemView({ id }: { id: number }) {
             <DifficultyBars difficulty={p.difficulty} />
             {DIFFICULTY_LABEL[p.difficulty]}
           </Badge>
-          {p.categories.map((c) => (
-            <Badge key={c.slug} asChild>
-              <Link to={`/categories/${c.slug}`}>{c.name}</Link>
-            </Badge>
-          ))}
+          {!hiding &&
+            p.categories.map((c) => (
+              <Badge key={c.slug} asChild>
+                <Link to={`/categories/${c.slug}`}>{c.name}</Link>
+              </Badge>
+            ))}
           {p.paid_only && <Badge>Premium</Badge>}
           {p.ac_rate != null && (
             <span className="ml-2.5 text-caption text-ink-subtle">{p.ac_rate.toFixed(1)}% acceptance</span>
@@ -206,7 +209,11 @@ function ProblemView({ id }: { id: number }) {
         </div>
       </header>
 
-      {!wide && selected ? (
+      {hiding ? (
+        <div role="status" className="flex-1 overflow-y-auto p-5">
+          <EmptyState message="Your past attempts and this problem's topics are hidden while you solve it, so you recall it instead of rereading it. They come back when you log or discard the attempt. Skip LeetCode's own past submissions too." />
+        </div>
+      ) : !wide && selected ? (
         // key: each attempt opens scrolled to the top
         <div key={selected.id} className="flex-1 overflow-y-auto p-5">
           <Button
