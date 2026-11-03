@@ -2,10 +2,14 @@ import { useState } from 'react'
 import { DAY_NAMES, GAP, MAX_CELL } from '../lib/heatmap'
 import { formatDay, toDay } from '../lib/time'
 
-// primary's share of a cell with 1, 2, or 3+ attempts
-const SHADES = [35, 60, 85]
-const shade = (n: number) =>
-  n ? `color-mix(in srgb, var(--color-primary) ${SHADES[Math.min(n, 3) - 1]}%, var(--color-hairline))` : 'var(--color-hairline)'
+// 1, 2 and 3+ attempts: deepening blue; the busiest days are lit
+const SHADES = [
+  'color-mix(in srgb, var(--color-primary) 30%, var(--color-hairline))',
+  'color-mix(in srgb, var(--color-primary) 62%, var(--color-hairline))',
+  'var(--color-primary)',
+]
+const shade = (n: number) => (n ? SHADES[Math.min(n, 3) - 1] : 'var(--color-hairline)')
+const glow = (n: number) => (n >= 3 ? '0 2px 8px -2px color-mix(in srgb, var(--color-primary) 80%, transparent)' : undefined)
 
 /** Attempts per day, one column per week (Monday on top) ending with this one, then a total and a legend. Squares stretch a little to fill the width. */
 export function ActivityHeatmap({ days, weeks }: { days: Record<string, number>; weeks: number }) {
@@ -57,7 +61,7 @@ export function ActivityHeatmap({ days, weeks }: { days: Record<string, number>;
                 key={key}
                 title={`${formatDay(key)}: ${n} ${n === 1 ? 'attempt' : 'attempts'}`}
                 className="aspect-square rounded-[3px]"
-                style={{ gridColumn: c + 2, gridRow: r + 2, background: shade(n) }}
+                style={{ gridColumn: c + 2, gridRow: r + 2, background: shade(n), boxShadow: glow(n) }}
               />
             )
           }),

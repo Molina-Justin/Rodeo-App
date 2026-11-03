@@ -34,8 +34,6 @@ const CHANNEL = 28
 const PITCH = NODE + CHANNEL
 const GAP = 12
 
-const centre = (column: number) => `${((column + 0.5) / COLUMNS) * 100}%`
-
 /** The category and everything above it, so hovering lights its path to the root. */
 function lineage(slug: string, bySlug: Map<string, CategoryStats>, found = new Set<string>()) {
   found.add(slug)
@@ -55,25 +53,34 @@ export function TopicMap({ categories }: { categories: CategoryStats[] }) {
     // lit edges last, so they draw over unlit ones sharing a channel
     .sort((a, b) => Number(a.lit) - Number(b.lit))
   const rows = Math.max(0, ...placed.map((c) => PLACES[c.slug][1])) + 1
+  const height = rows * PITCH - CHANNEL
 
   return (
     // capped, so edges stay short on wide screens
-    <div className="relative mx-auto max-w-6xl" style={{ height: rows * PITCH - CHANNEL }}>
-      <svg aria-hidden className="absolute inset-0 size-full overflow-visible" shapeRendering="crispEdges">
+    <div className="relative mx-auto max-w-6xl" style={{ height }}>
+      {/* x in hundredths of a column, y in pixels; strokes stay 1px however it stretches */}
+      <svg
+        aria-hidden
+        viewBox={`0 0 ${COLUMNS * 100} ${height}`}
+        preserveAspectRatio="none"
+        className="absolute inset-0 size-full overflow-visible"
+      >
         {edges.map(({ from, to, lit }) => {
           const [fromColumn, fromRow] = PLACES[from]
           const [toColumn, toRow] = PLACES[to]
-          const turn = toRow * PITCH - CHANNEL / 2
+          const [x1, y1, x2, y2] = [(fromColumn + 0.5) * 100, fromRow * PITCH + NODE, (toColumn + 0.5) * 100, toRow * PITCH]
+          // leave and enter vertically, like a node editor's wires
+          const bend = Math.min(48, (y2 - y1) / 2 + CHANNEL)
           return (
-            <g
+            <path
               key={`${from}-${to}`}
+              d={`M${x1} ${y1}C${x1} ${y1 + bend} ${x2} ${y2 - bend} ${x2} ${y2}`}
+              fill="none"
+              vectorEffect="non-scaling-stroke"
+              strokeWidth={lit ? 1.5 : 1}
               className="transition-[stroke] duration-120 ease-out"
-              style={{ stroke: lit ? 'var(--color-ink-subtle)' : 'var(--color-hairline-strong)' }}
-            >
-              <line x1={centre(fromColumn)} x2={centre(fromColumn)} y1={fromRow * PITCH + NODE} y2={turn} />
-              <line x1={centre(fromColumn)} x2={centre(toColumn)} y1={turn} y2={turn} />
-              <line x1={centre(toColumn)} x2={centre(toColumn)} y1={turn} y2={toRow * PITCH} />
-            </g>
+              style={{ stroke: lit ? 'var(--color-primary)' : 'var(--color-hairline-strong)' }}
+            />
           )
         })}
       </svg>
@@ -89,23 +96,42 @@ export function TopicMap({ categories }: { categories: CategoryStats[] }) {
             onMouseLeave={() => setActive(null)}
             onFocus={() => setActive(c.slug)}
             onBlur={() => setActive(null)}
-            className="absolute flex flex-col justify-center gap-1.5 overflow-hidden rounded-lg border bg-surface-1 py-3 pr-3 pl-4 shadow-lift transition-colors duration-120 ease-out hover:bg-surface-2 focus-visible:bg-surface-2"
+            className={cn(
+              'absolute flex flex-col justify-center gap-1.5 rounded-lg border bg-node-body px-3 py-3 shadow-[inset_0_1px_0_#ffffff0a,0_8px_20px_-12px_#000000b3] transition-colors duration-120 ease-out hover:bg-surface-2 focus-visible:bg-surface-2',
+              // ready topics glow blue into pink; the rest sit quiet
+              c.rating === 'interview_ready' &&
+                'shadow-[inset_0_1px_0_#ffffff0a,-8px_10px_24px_-12px_var(--color-primary),8px_10px_24px_-12px_var(--color-violet)]',
+            )}
             style={{
               left: `calc(${(column / COLUMNS) * 100}% + ${GAP / 2}px)`,
               width: `calc(${100 / COLUMNS}% - ${GAP}px)`,
               top: row * PITCH,
               height: NODE,
-              // half strength, so the left edge leads and a ready node doesn't read as selected
-              borderColor: `color-mix(in srgb, ${ramp} 50%, var(--color-hairline))`,
+              borderColor: `color-mix(in srgb, ${ramp} 45%, var(--color-hairline))`,
             }}
           >
-            <span aria-hidden className="absolute inset-y-0 left-0 w-0.75" style={{ background: ramp }} />
-            <span className="truncate text-label text-ink">{c.name}</span>
+            {/* sockets where the wires attach */}
+            {c.parents.some((p) => PLACES[p]) && <Port color={ramp} className="-top-[4.5px]" />}
+            {placed.some((child) => child.parents.includes(c.slug)) && <Port color={ramp} className="-bottom-[4.5px]" />}
+            <span className="flex min-w-0 items-center gap-2 text-label text-ink">
+              <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: ramp }} />
+              <span className="truncate">{c.name}</span>
+            </span>
             <Progress category={c} />
           </Link>
         )
       })}
     </div>
+  )
+}
+
+function Port({ color, className }: { color: string; className: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn('absolute left-1/2 size-2.25 -translate-x-1/2 rounded-full border-2 border-frame bg-surface-3', className)}
+      style={{ background: `color-mix(in srgb, ${color}, var(--color-surface-3))` }}
+    />
   )
 }
 
