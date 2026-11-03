@@ -58,6 +58,9 @@ export const toDay = (date: Date) =>
 /** "2026-10-05" -> "Oct 5" */
 export const formatDay = (day: string) => fromDay(day).toLocaleDateString([], { month: 'short', day: 'numeric' })
 
+export const formatDue = ({ due, days_late: late }: { due: string; days_late: number }) =>
+  late === 0 ? 'Due today' : `Due ${formatDay(due)} · ${late} ${late === 1 ? 'day' : 'days'} late`
+
 /** "Oct 11, 7:56 AM", with the year outside this one */
 export const formatDateTime = (iso: string) => {
   const date = new Date(iso)
