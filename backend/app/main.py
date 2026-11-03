@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from app import config
 from app.backups import start_scheduler
 from app.db import Session, migrate
-from app.routers import attempts, backups, categories, export, problems, stats
+from app.routers import attempts, backups, categories, export, problems, queue, stats
 from app.seed import seed_categories
 from app.transcription import start_worker
 
@@ -27,6 +27,7 @@ app.include_router(backups.router)
 app.include_router(categories.router)
 app.include_router(export.router)
 app.include_router(problems.router)
+app.include_router(queue.router)
 app.include_router(stats.router)
 
 

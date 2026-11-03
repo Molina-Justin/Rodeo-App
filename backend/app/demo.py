@@ -21,13 +21,14 @@ from sqlalchemy import delete, func, select
 
 from app.audio import AUDIO_DIR
 from app.config import DB_PATH
-from app.db import Session
+from app.db import Session, migrate
 from app.demo_content import CONTENT
 from app.models import (
     Attempt,
     AttemptStatus,
     Confidence,
     Outcome,
+    PlanItem,
     Problem,
     Recording,
     RecordingStatus,
@@ -35,6 +36,7 @@ from app.models import (
     Trip,
 )
 from app.problems import in_category, load_categories, primary_category
+from app.queue import UP_NEXT
 from app.scoring import TARGET_MINUTES, attempt_score
 
 DAYS = 180
@@ -47,6 +49,7 @@ def main(source: Path) -> None:
         sys.exit("Set RODEO_DATA_DIR to a scratch folder: the demo replaces every attempt in it.")
     with sqlite3.connect(source) as src, sqlite3.connect(DB_PATH) as dst:
         src.backup(dst)
+    migrate()  # the copy may predate this branch's tables
 
     rng = random.Random(7)
     now = datetime.now(UTC)
@@ -103,6 +106,12 @@ def main(source: Path) -> None:
                         score=attempt_score(problem.difficulty, outcome, duration),
                     )
                 )
+        # a few unseen problems to start Up next with
+        session.execute(delete(PlanItem))
+        unseen = [p for p in pool if p not in last_day][:5]
+        session.add_all(
+            PlanItem(plan_id=UP_NEXT, problem_id=p.id, position=i) for i, p in enumerate(unseen)
+        )
         session.commit()
         _flesh_out(session, rng)
         print(f"Logged {session.query(Attempt).count()} made-up attempts in {DB_PATH}")

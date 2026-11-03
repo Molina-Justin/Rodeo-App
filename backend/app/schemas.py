@@ -226,3 +226,31 @@ class CatalogOut(BaseModel):
 class ExportOut(BaseModel):
     markdown: str
     attempts: int
+
+
+class QueueSet(BaseModel):
+    problem_ids: list[int] = Field(max_length=500)  # the whole new order
+
+
+class QueuePromptOut(BaseModel):
+    markdown: str
+
+
+class QueuePaste(BaseModel):
+    text: str = Field(max_length=200_000)
+
+
+class PlanRow(BaseModel):
+    given: str  # the reply's slug, normalised
+    why: str | None
+    # matched, or the suggestion when `note` asks "Did you mean"; None when nothing came close
+    problem: ProblemOut | None
+    checked: bool  # unchecked rows explain why in `note`
+    note: str | None
+    known: bool
+
+
+class PlanPreview(BaseModel):
+    summary: str | None
+    rows: list[PlanRow]
+    warnings: list[str]
