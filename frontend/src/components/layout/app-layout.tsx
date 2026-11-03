@@ -27,7 +27,7 @@ function NavItems({ collapsed, items }: { collapsed: boolean; items: typeof nav 
             aria-label={collapsed ? label : undefined}
             // collapsed: a 32px square; margin and padding trade off so the 18px icon stays put, centred under the logo
             className={cn(
-              'flex h-8 items-center gap-2.5 overflow-hidden rounded-md text-label whitespace-nowrap text-ink-subtle transition-colors duration-120 ease-out hover:bg-surface-2/50 hover:text-ink aria-[current=page]:bg-surface-2 aria-[current=page]:text-ink',
+              'flex h-8 items-center gap-2.5 overflow-hidden rounded-md text-label whitespace-nowrap text-ink-subtle transition-colors duration-120 ease-out hover:bg-surface-2/50 hover:text-ink aria-[current=page]:bg-node aria-[current=page]:text-ink aria-[current=page]:shadow-[inset_0_1px_0_#ffffff0a,0_0_0_1px_var(--color-hairline)] [&[aria-current=page]_svg]:text-primary',
               collapsed ? 'mx-1 px-1.75' : 'px-2.75',
             )}
           >
@@ -104,7 +104,14 @@ export function AppLayout() {
                   aria-hidden
                   className="size-7 shrink-0 bg-ink mask-[url(/rodeo-logo.svg)] mask-contain mask-center mask-no-repeat"
                 />
-                <span className={cn('transition-opacity duration-180 ease-out', collapsed && 'opacity-0')}>Rodeo</span>
+                <span
+                  className={cn(
+                    'ml-1.5 font-display text-[19px] leading-tight font-semibold tracking-[-0.2px] transition-opacity duration-180 ease-out',
+                    collapsed && 'opacity-0',
+                  )}
+                >
+                  Rodeo
+                </span>
               </Link>
             </div>
             <nav aria-label="Main" className="flex flex-1 flex-col">
@@ -118,7 +125,7 @@ export function AppLayout() {
           {/* the floating frame: inset beside the sidebar, scrolls its own content */}
           <main
             ref={frame}
-            className="min-w-0 flex-1 bg-frame md:my-2 md:mr-2 md:h-[calc(100dvh-1rem)] md:overflow-y-auto md:rounded-lg md:border md:border-hairline md:shadow-lift"
+            className="frame-grid min-w-0 flex-1 overflow-x-clip md:my-2 md:mr-2 md:h-[calc(100dvh-1rem)] md:overflow-y-auto md:rounded-card md:border md:border-hairline md:shadow-lift"
           >
             <Outlet />
           </main>

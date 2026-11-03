@@ -17,7 +17,7 @@ export function Page({
       <header className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 shadow-[inset_0_-1px_0_var(--color-hairline)] md:px-6">
         <div className="flex min-w-0 items-center gap-2 max-md:flex-1">
           <NavToggle />
-          <h1 className="line-clamp-2 text-page-title text-ink">{title}</h1>
+          <h1 className="line-clamp-2 font-display text-page-title text-ink">{title}</h1>
         </div>
         {/* desktop: page actions, a hairline, then the app's; phones: app's beside the title, page actions below */}
         {actions && (
