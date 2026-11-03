@@ -68,6 +68,24 @@ transcript_segments id, recording_id, start, end, text, words_json
 
 **Rating:** Unstarted (no attempts) · Learning <40 · Practicing <65 · Solid <85 · Interview-ready ≥85 with its requirements met.
 
+## Review schedule
+
+**Due dates** (`backend/app/review.py`). A problem you didn't solve cleanly comes back to be solved again from memory, spaced out, until it sticks. Clean solves don't come back: practice time goes to new problems, which is where interview skill grows. Computed from the logged attempts on each request, like the score; nothing is stored.
+
+- **Why.** Spaced practice beats massed practice, and the best gap grows with how long you need to remember (Cepeda et al. 2006, *Psych Bull*; 2008, *Psych Sci*: about 20% of a horizon of a few weeks, 5% of a year). Solving it again from memory beats rereading the solution (Roediger & Karpicke 2006, *Psych Sci*), more so with feedback (Rowland 2014, *Psych Bull*; Butler & Roediger 2008, *Mem & Cog*). Delaying the first retrieval matters more than whether gaps expand (Karpicke & Roediger 2007; Latimier et al. 2021, *Ed Psych Rev*). Redoing one problem helps with new ones only modestly (Pan & Rickard 2018, *Psych Bull*, d ≈ 0.4, from text and facts rather than multi-step problems), and the benefit shrinks as material gets more complex (van Gog & Sweller 2015, *Ed Psych Rev*); new, mixed problems are what build transfer (Rohrer et al. 2020, *J Ed Psych*). Hence: review only what failed, and keep reviews a minority.
+- **Clean** = solved on your own, in time (up to 1.2× the target), not answered "Not yet". No duration counts as in time and no answer as "Probably", as in the score. Gaps are local calendar days between attempts' starts.
+- **Replay a problem's attempts, oldest first:**
+  - The first attempt clean: the problem is **Known** and never due. Not clean: interval 3 days.
+  - Used a solution or didn't finish: interval 3 days, or 7 after three in a row, streak back to 0. Not the next day, when the solution is still fresh enough to copy from memory.
+  - Solved with help: interval 3 days, streak back to 0; after help the time before too, `max(3, min(interval, gap)) × 1.2`, so needing help each time spaces out slowly instead of looping, while help after a long clean run starts over.
+  - Clean, at least `max(3, interval / 2)` days after the last counted attempt: interval `max(interval, gap × 2.5)`, streak + 1. Earlier than that it isn't counted: a redo from short-term memory says little, and cramming can't stretch the interval.
+  - On your own but slow, or "Not yet": interval `max(3, min(interval, gap)) × 1.5`, streak back to 0. Still growing, but it can't count toward Known. Confidence right after solving predicts later recall poorly (Nelson & Dunlosky 1991, *Psych Sci*), so it only ever holds a problem back.
+  - Intervals stop at 120 days. Every attempt that isn't clean is counted. Gaps and due dates count from the last counted attempt, so an early redo neither resets nor delays the schedule.
+- **Known** when a clean solve brings the streak to 3 or more and comes at least 14 days after the last counted attempt: three spaced relearnings, as in successive relearning (Rawson & Dunlosky 2011, *JEP: General*). Known means that solution is retained, not that the pattern is mastered; the topic score tracks the pattern. A later attempt that isn't clean puts it back in rotation.
+- **Due** = the last counted attempt's day + the interval. Due for review: due problems, the most days late first, ties to the shorter interval, at most 3 a day counting reviews already done today (a review is an attempt on a problem tried on an earlier day). Reviewing late does no harm when you still solve it, so a backlog drains over the following days. Simulated over 180 days, an average learner at one new problem a day needs about 3 reviews a day and a weak one about 6; at two new a day even a strong one nears 3 and the list backs up, so over 9 waiting it says to log fewer new problems until it drains.
+- The numbers (3 days, × 2.5, × 1.5, × 1.2, 120, three in a row, 14 days, 3 a day) are convention, not measured.
+- **The score is unchanged.** A redo already counts by how long since you last saw the problem, so reviewing on schedule helps it and cramming doesn't.
+
 ## LLM export format
 
 Markdown, one block per attempt, grouped by problem:
@@ -331,6 +349,16 @@ Rules and docs only.
 - `make docker` passes the host's time zone, since days and streaks are local
 
 **Done when:** `make docker` serves the app at :8080 on your data, deep links load, and `make check` passes.
+
+### 35 · review-schedule
+- Due dates for problems you didn't solve cleanly (see "Review schedule"); `next_due` and each item's due date and days late on `/api/stats`
+- Dashboard: Up next becomes **Due for review**: up to 3 a day, most days late first, each with its due date ("Due Oct 12 · 2 days late", in words, not only color) and Redo, the aside showing how many are due. A problem with a running attempt drops out, and Redo elsewhere waits until that attempt is logged or discarded. Over 9 due, a line suggests logging fewer new problems until they drain. Empty: when the next one is due, "3 reviewed today" once the day's are done, or "Nothing to review. Problems you don't solve cleanly come back here."
+- Problems page: a **Due** filter (`due=true`, its own section in the Filter menu), listing every problem due, uncapped
+- Retrieval practice: from Start until the attempt is logged or discarded, the problem's sheet hides its past attempts (code, notes, recordings, answers, best score, Copy for LLM) and its topic badges when it has past attempts, with a `role="status"` line saying they come back when you finish and to skip LeetCode's own past submissions
+- SPEC, DESIGN (Up next → Due for review) updated
+- Not in this step: offering an unsolved problem with the same pattern instead of the redo (better for transfer: Gick & Holyoak 1983), a note prompt asking why the approach failed, and the editorial after a failed review
+
+**Done when:** each rule is a test (first try clean or not, help, solution, slow, Not yet, an early redo, cramming, a late success, the cap, Known and losing it, null duration and answer, attempts reordered by an edited date, the sort, the 3-a-day count, a problem first tried today), a simulation of an average learner at one new problem a day keeps the backlog from growing, a running attempt hides past work, and `make check` passes.
 
 ---
 

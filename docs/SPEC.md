@@ -37,16 +37,16 @@ Single-user, local app to log LeetCode attempts, track progress over time, and e
 
 - Headline: problems solved (and newly solved in 30 days), readiness (every topic's average score, unstarted ones as 0, and its trend), attempts this week, streak.
 - Activity: attempts per day, as many weeks as fit, up to a year.
-- Up next: problems whose latest attempt said "Not yet" to solving it again, with a button to redo each.
+- Due for review: problems you didn't solve cleanly (on your own, in time, not "Not yet") come back to be solved again from memory, spaced further apart each time you get them, until they stick; up to 3 a day, most days late first, with a button to redo each. The Problems page filters to every problem due. Rules in `docs/PLAN.md` "Review schedule".
 - What trips you up and median time to solve vs target, over the last 30 days.
 - Per category: easy / medium / hard counts, score, rating, its last 8 weeks and the change over them; as a table (weakest first) or the roadmap map.
 - A category's score estimates how likely you'd solve a new problem in it on your own, in time: first tries count most, help and slow solves count less, redos of problems you've seen count little, practice fades after a month off, and too few solved problems can't score high. Interview-ready also needs two mediums or hards solved on your own, in time, on the first try. Each problem counts toward one topic (NeetCode's where it has one). Readiness averages every topic.
-- A category's page: its score, rating and trend; the three things Interview-ready needs, each against its target; and its problems.
+- A category's page: its score, rating and trend; reviews due in it; the three things Interview-ready needs, each against its target; and its problems.
 - Score derived from questionnaire answers (result, help, time vs. difficulty). Formula in `docs/PLAN.md`.
 
 ## Problem view
 
-- Problem metadata + all attempts in order.
+- Problem metadata + all attempts in order. While an attempt on it is running, past attempts and its topics are hidden, so it's solved from memory.
 - Each attempt: questionnaire answers, code, notes, audio playback, transcript.
 
 ## LLM export ("Copy for LLM")
