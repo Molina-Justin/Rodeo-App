@@ -1,4 +1,5 @@
 import re
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
@@ -8,6 +9,7 @@ from sqlalchemy.orm import selectinload
 from app.db import DbSession
 from app.models import Attempt, AttemptStatus, Difficulty, Outcome, Problem, Tag
 from app.problems import categories_for, in_category, load_categories
+from app.review import due_ids, local_date
 from app.schemas import CatalogOut, CategoryRef, ProblemCreate, ProblemOut, ProblemPage
 from app.sync import LeetCodeUnavailable, sync_problems
 
@@ -81,6 +83,7 @@ def list_problems(
     category: Annotated[list[str] | None, Query()] = None,
     difficulty: Annotated[list[Difficulty] | None, Query()] = None,
     attempted: bool | None = None,
+    due: bool = False,
     q: str | None = None,
     sort: Literal[tuple(SORTS)] = "number",
     order: Literal["asc", "desc"] = "asc",
@@ -99,6 +102,8 @@ def list_problems(
     if attempted is not None:
         has_attempts = stats.c.attempt_count.is_not(None)
         query = query.where(has_attempts if attempted else ~has_attempts)
+    if due:
+        query = query.where(Problem.id.in_(due_ids(session, local_date(datetime.now(UTC)))))
     if q:
         term = q.strip()
         conditions = [Problem.title.icontains(term)]

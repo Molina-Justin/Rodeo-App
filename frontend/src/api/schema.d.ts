@@ -474,6 +474,26 @@ export interface components {
          * @enum {string}
          */
         Difficulty: "easy" | "medium" | "hard";
+        /** DueItem */
+        DueItem: {
+            /** Problem Id */
+            problem_id: number;
+            /** Leetcode Id */
+            leetcode_id: number | null;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            difficulty: components["schemas"]["Difficulty"];
+            outcome: components["schemas"]["Outcome"] | null;
+            /**
+             * Due
+             * Format: date
+             */
+            due: string;
+            /** Days Late */
+            days_late: number;
+        };
         /** ExportOut */
         ExportOut: {
             /** Markdown */
@@ -584,23 +604,18 @@ export interface components {
          * @enum {string}
          */
         RecordingStatus: "queued" | "processing" | "done" | "failed";
-        /** RedoItem */
-        RedoItem: {
-            /** Problem Id */
-            problem_id: number;
-            /** Leetcode Id */
-            leetcode_id: number | null;
-            /** Title */
-            title: string;
-            /** Url */
-            url: string;
-            difficulty: components["schemas"]["Difficulty"];
-            outcome: components["schemas"]["Outcome"] | null;
-            /**
-             * Attempted At
-             * Format: date-time
-             */
-            attempted_at: string;
+        /** ReviewStats */
+        ReviewStats: {
+            /** Items */
+            items: components["schemas"]["DueItem"][];
+            /** Due */
+            due: number;
+            /** Reviewed Today */
+            reviewed_today: number;
+            /** Per Day */
+            per_day: number;
+            /** Next Due */
+            next_due: string | null;
         };
         /** SolvedCount */
         SolvedCount: {
@@ -641,8 +656,7 @@ export interface components {
             target_min: {
                 [key: string]: number;
             };
-            /** Redo */
-            redo: components["schemas"]["RedoItem"][];
+            review: components["schemas"]["ReviewStats"];
             /** Categories */
             categories: components["schemas"]["CategoryStats"][];
             ready_needs: components["schemas"]["ReadyNeeds"];
@@ -1083,6 +1097,7 @@ export interface operations {
                 category?: string[] | null;
                 difficulty?: components["schemas"]["Difficulty"][] | null;
                 attempted?: boolean | null;
+                due?: boolean;
                 q?: string | null;
                 sort?: "number" | "title" | "difficulty" | "acceptance" | "attempts" | "best_score" | "last_attempted";
                 order?: "asc" | "desc";

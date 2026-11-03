@@ -163,14 +163,26 @@ class CategoryStats(BaseModel):
     trend: list[int | None]
 
 
-class RedoItem(BaseModel):
+class DueItem(BaseModel):
     problem_id: int
     leetcode_id: int | None
     title: str
     url: str
     difficulty: Difficulty
+    # the latest attempt's
     outcome: Outcome | None
-    attempted_at: datetime
+    due: date
+    days_late: int
+
+
+class ReviewStats(BaseModel):
+    # docs/PLAN.md "Review schedule": today's reviews, most days late first, at most per_day
+    # counting reviewed_today; a problem with a running attempt is left out
+    items: list[DueItem]
+    due: int  # every problem due today or earlier, uncapped
+    reviewed_today: int
+    per_day: int
+    next_due: date | None  # the earliest due date after today
 
 
 class Stats(BaseModel):
@@ -189,8 +201,7 @@ class Stats(BaseModel):
     # median seconds to solve over the last 30 days, against the target time
     solve_sec: dict[Difficulty, int | None]
     target_min: dict[Difficulty, int]
-    # problems whose latest attempt said "Not yet", longest waiting first
-    redo: list[RedoItem]
+    review: ReviewStats
     categories: list[CategoryStats]
     # what Interview-ready asks for beyond the score
     ready_needs: ReadyNeeds
