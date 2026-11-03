@@ -41,7 +41,7 @@ Single-user, local app to log LeetCode attempts, track progress over time, and e
 - What trips you up and median time to solve vs target, over the last 30 days.
 - Per category: easy / medium / hard counts, score, rating, its last 8 weeks and the change over them; as a table (weakest first) or the roadmap map.
 - A category's score estimates how likely you'd solve a new problem in it on your own, in time: first tries count most, help and slow solves count less, redos of problems you've seen count little, practice fades after a month off, and too few solved problems can't score high. Interview-ready also needs two mediums or hards solved on your own, in time, on the first try. Each problem counts toward one topic (NeetCode's where it has one). Readiness averages every topic.
-- A category's page: its score trend and problems.
+- A category's page: its score, rating and trend; the three things Interview-ready needs, each against its target; and its problems.
 - Score derived from questionnaire answers (result, help, time vs. difficulty). Formula in `docs/PLAN.md`.
 
 ## Problem view
