@@ -18,7 +18,7 @@ import { useShortcut } from '../lib/shortcut'
 import { readStorage, writeStorage } from '../lib/storage'
 
 const PAGE_SIZE = 50
-const MENU_FILTERS = ['category', 'difficulty', 'status']
+const MENU_FILTERS = ['category', 'difficulty', 'status', 'due']
 const FILTERS = ['q', ...MENU_FILTERS]
 const HIDDEN_COLUMNS = 'rodeo.hiddenColumns'
 
@@ -31,6 +31,7 @@ const statuses = [
   { value: 'attempted', label: 'Attempted' },
   { value: 'unattempted', label: 'Not attempted' },
 ]
+const reviews = [{ value: 'true', label: 'Due for review' }]
 const sorts = [
   { value: 'number', label: 'Number' },
   { value: 'title', label: 'Title' },
@@ -153,6 +154,7 @@ function problemsQuery(params: URLSearchParams, page: number) {
   // both statuses checked means no status filter
   const status = params.getAll('status')
   if (status.length === 1) query.set('attempted', String(status[0] === 'attempted'))
+  if (params.get('due')) query.set('due', 'true')
   return query.toString()
 }
 
@@ -266,6 +268,7 @@ export default function Problems() {
                 sections={[
                   filterSection('difficulty', 'Difficulty', difficulties),
                   filterSection('status', 'Status', statuses),
+                  filterSection('due', 'Review', reviews),
                   filterSection('category', 'Category', (categories.data ?? []).map((c) => ({ value: c.slug, label: c.name }))),
                 ]}
                 onClear={filterCount ? () => clearParams(MENU_FILTERS) : undefined}
