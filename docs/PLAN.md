@@ -10,7 +10,7 @@ backend/   FastAPI + SQLAlchemy 2 + Alembic     :8000
 data/      rodeo.db, audio/  (gitignored)
 ```
 
-- **Frontend libs:** react-router, TanStack Query, shadcn/ui (Radix primitives, lucide icons), Recharts, CodeMirror 6 (code), Tiptap + markdown serializer (notes).
+- **Frontend libs:** react-router, TanStack Query, shadcn/ui (Radix primitives, lucide icons), CodeMirror 6 (code), Tiptap + markdown serializer (notes).
 - **Backend libs:** fastapi, uvicorn, sqlalchemy, alembic, pydantic-settings, httpx (LeetCode), faster-whisper. Dev: pytest, ruff.
 - **Tooling:** `uv` for Python 3.12, `pnpm` for Node. Root `Makefile`: `make dev`, `make check`, `make sync-problems`.
 - **Transcription:** one in-process worker thread pulls queued recordings from the DB, so jobs survive restarts.
@@ -324,6 +324,13 @@ Rules and docs only.
 - Demo: each topic gets an aptitude, new practice picks unseen problems, redos favour "Not yet" ones a week or more later, and skill plateaus for the last two months, so ratings spread from Learning to Interview-ready
 
 **Done when:** the learner types and every loophole the reviews found are tests, NeetCode problems land on NeetCode's topics, the checklist always agrees with the rating, one easy solve reads Learning, and the demo shows every rating.
+
+### 34 · docker
+- One image: the frontend built with Vite, served by the backend alongside the API; unknown paths fall back to `index.html` for client-side routes, `/api/*` still 404s
+- `compose.yaml` runs it at `127.0.0.1:8080` (this machine only, 8000 left for `make dev`) with `data/` mounted, so the database, audio, backups and the Whisper model are the same ones `make dev` uses
+- `make docker` passes the host's time zone, since days and streaks are local
+
+**Done when:** `make docker` serves the app at :8080 on your data, deep links load, and `make check` passes.
 
 ---
 
