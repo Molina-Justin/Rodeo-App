@@ -397,6 +397,13 @@ Rules and docs only.
 
 **Done when:** the prompt builder (sections, the cap and its drop order) and the reply parser (fences, prose around it, repairs, the last block winning, cut off, wrong version, unknown slug with its suggestion, slug and number disagreeing, duplicates, Premium, Known, over 30, no change) are tests, logging removes from the queue and discarding doesn't, a real reply from free ChatGPT, Claude.ai and Gemini each applies, drag and keyboard reorder work at 375 / 768 / 1280 in both themes, and `make check` passes.
 
+### 37 · lean-backups
+- A daily backup is skipped when nothing changed since the newest backup: each manifest stores a fingerprint of the rows (SQLite's dump, so page layout and startup writes that change nothing don't count) and the audio files' names and sizes. A before-restore backup is always made
+- The newest 10 kept, of either kind
+- Settings copy: "once a day when something changed, and keeps the last 10"
+
+**Done when:** an unchanged day makes no backup, a new attempt or recording does, an older backup without a fingerprint counts as changed, and `make check` passes.
+
 ---
 
 ## Decisions
