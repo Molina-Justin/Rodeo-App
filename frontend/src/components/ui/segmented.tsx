@@ -1,8 +1,7 @@
-import { RadioGroup } from 'radix-ui'
-import { cx } from '../../lib/cx'
 import type { Option } from './select'
+import { ToggleGroup, ToggleGroupItem } from './toggle-group'
 
-/** Single choice from a few options; selection is a surface lift, not blue. */
+/** One required choice from a few options, built on ToggleGroup; clicking the chosen one keeps it. */
 export function Segmented<T extends string>({
   options,
   value,
@@ -20,25 +19,18 @@ export function Segmented<T extends string>({
   'aria-label'?: string
 }) {
   return (
-    <RadioGroup.Root
-      value={value}
-      onValueChange={(v) => onValueChange(v as T)}
-      orientation="horizontal"
-      className={cx(
-        'flex h-8 gap-0.5 rounded-md border border-hairline bg-surface-1 p-0.5 aria-invalid:border-hard max-md:h-10',
-        className,
-      )}
+    <ToggleGroup
+      type="single"
+      value={value ?? ''}
+      onValueChange={(next) => next && onValueChange(next as T)}
+      className={className}
       {...aria}
     >
       {options.map((option) => (
-        <RadioGroup.Item
-          key={option.value}
-          value={option.value}
-          className="flex-1 rounded-sm px-3 text-button whitespace-nowrap text-ink-subtle transition-colors duration-120 ease-out hover:text-ink focus-visible:outline-offset-0 data-[state=checked]:bg-surface-3 data-[state=checked]:text-ink"
-        >
+        <ToggleGroupItem key={option.value} value={option.value}>
           {option.label}
-        </RadioGroup.Item>
+        </ToggleGroupItem>
       ))}
-    </RadioGroup.Root>
+    </ToggleGroup>
   )
 }

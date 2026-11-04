@@ -2,6 +2,7 @@ import re
 from pathlib import Path
 
 import av
+import numpy as np
 
 from app.config import DATA_DIR
 
@@ -52,3 +53,20 @@ def remux(path: Path) -> float | None:
                 target.mux(packet)
     tmp.replace(path)
     return round(end, 2) or None
+
+
+def decode_for_whisper(path: Path) -> np.ndarray:
+    """16 kHz mono float32 samples, the input Whisper expects.
+
+    Decoded here rather than by faster-whisper, whose own loader calls an av.open() option
+    PyAV 19 removed.
+    """
+    resampler = av.AudioResampler(format="s16", layout="mono", rate=16000)
+    chunks = []
+    with av.open(str(path)) as container:
+        for frame in container.decode(audio=0):
+            chunks += [out.to_ndarray() for out in resampler.resample(frame)]
+        chunks += [out.to_ndarray() for out in resampler.resample(None)]
+    if not chunks:
+        return np.zeros(0, dtype=np.float32)
+    return np.concatenate(chunks, axis=1).flatten().astype(np.float32) / 32768.0
