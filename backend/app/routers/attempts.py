@@ -3,11 +3,11 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import FileResponse
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app import audio, transcription
 from app.db import DbSession
-from app.models import Attempt, AttemptStatus, Problem, Recording, RecordingStatus
+from app.models import Attempt, AttemptStatus, PlanItem, Problem, Recording, RecordingStatus
 from app.schemas import AttemptLog, AttemptOut, AttemptStart, AttemptUpdate, RecordingOut
 from app.scoring import attempt_score
 
@@ -30,9 +30,7 @@ def _apply(attempt: Attempt, fields: dict) -> None:
     for name, value in fields.items():
         setattr(attempt, name, value)
     attempt.ended_at = attempt.started_at + timedelta(seconds=attempt.duration_sec)
-    attempt.score = attempt_score(
-        attempt.problem.difficulty, attempt.result, attempt.help, attempt.duration_sec
-    )
+    attempt.score = attempt_score(attempt.problem.difficulty, attempt.outcome, attempt.duration_sec)
 
 
 def _in_progress(session) -> Attempt | None:
@@ -70,6 +68,8 @@ def log_attempt(attempt_id: int, body: AttemptLog, session: DbSession) -> Attemp
         raise HTTPException(409, "This attempt is already logged.")
     _apply(attempt, {**body.model_dump(exclude_none=True), "status": AttemptStatus.logged})
     _attach_recordings(attempt)
+    # done with it whatever the outcome; one not solved cleanly comes back as a review
+    session.execute(delete(PlanItem).where(PlanItem.problem_id == attempt.problem_id))
     session.commit()
     transcription.notify()
     return _out(attempt)
