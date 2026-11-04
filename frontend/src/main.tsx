@@ -1,0 +1,35 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { BrowserRouter, Route, Routes } from 'react-router'
+import { AppLayout } from './components/layout/app-layout'
+import { ToastProvider } from './components/ui/toast'
+import './index.css'
+import Dashboard from './pages/dashboard'
+import DevUi from './pages/dev-ui'
+import Export from './pages/export'
+import NotFound from './pages/not-found'
+import Problems from './pages/problems'
+
+// local API: failures aren't transient network blips, so don't retry long
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <ToastProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<AppLayout />}>
+              <Route index element={<Dashboard />} />
+              <Route path="problems" element={<Problems />} />
+              <Route path="export" element={<Export />} />
+              {import.meta.env.DEV && <Route path="dev/ui" element={<DevUi />} />}
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </ToastProvider>
+    </QueryClientProvider>
+  </StrictMode>,
+)
