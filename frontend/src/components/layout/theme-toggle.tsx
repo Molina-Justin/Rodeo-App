@@ -8,7 +8,7 @@ export function ThemeToggle({ className }: { className?: string }) {
   const label = `Switch to ${next} theme`
   return (
     <Tip label={label}>
-      <Button variant="ghost" size="icon" aria-label={label} onClick={toggle} className={className}>
+      <Button variant="outline" size="icon" aria-label={label} onClick={toggle} className={className}>
         {theme === 'light' ? <MoonIcon /> : <SunIcon />}
       </Button>
     </Tip>
