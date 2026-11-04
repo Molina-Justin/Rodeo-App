@@ -1,29 +1,24 @@
 import { ToggleGroup as ToggleGroupPrimitive } from 'radix-ui'
 import type { ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
+import { segment, segments } from './styles'
 
 export function ToggleGroup({ className, ...props }: ComponentProps<typeof ToggleGroupPrimitive.Root>) {
   return (
     <ToggleGroupPrimitive.Root
       data-slot="toggle-group"
-      className={cn(
-        'flex h-8 gap-0.5 rounded-md border border-hairline bg-surface-1 p-0.5 aria-invalid:border-hard max-md:h-10',
-        className,
-      )}
+      className={cn(segments, 'aria-invalid:border-hard', className)}
       {...props}
     />
   )
 }
 
-// selection is a surface lift, not blue
 export function ToggleGroupItem({ className, ...props }: ComponentProps<typeof ToggleGroupPrimitive.Item>) {
   return (
     <ToggleGroupPrimitive.Item
       data-slot="toggle-group-item"
-      className={cn(
-        'flex-1 rounded-sm px-3 text-button whitespace-nowrap text-ink-subtle transition-colors duration-120 ease-out hover:text-ink focus-visible:outline-offset-0 data-[state=on]:bg-surface-3 data-[state=on]:text-ink',
-        className,
-      )}
+      // min-w-0: options share the width equally even when one label is longer
+      className={cn(segment, 'min-w-0 data-[state=on]:bg-primary-tint data-[state=on]:text-primary', className)}
       {...props}
     />
   )
