@@ -1,9 +1,9 @@
-from datetime import date, datetime
-from typing import Literal
+from datetime import UTC, date, datetime, timedelta
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
-from app.models import AttemptStatus, Difficulty, Feel, Help, RecordingStatus, Result
+from app.models import AttemptStatus, Confidence, Difficulty, Outcome, RecordingStatus, Trip
 from app.scoring import Rating
 
 
@@ -27,6 +27,7 @@ class ProblemOut(BaseModel):
     attempt_count: int
     best_score: int | None
     last_attempt_at: datetime | None
+    best_outcome: Outcome | None
 
 
 class ProblemPage(BaseModel):
@@ -70,10 +71,9 @@ class AttemptOut(BaseModel):
     started_at: datetime
     ended_at: datetime | None
     duration_sec: int | None
-    result: Result | None
-    help: Help | None
-    feel: Feel | None
-    struggle: str | None
+    outcome: Outcome | None
+    confidence: Confidence | None
+    tripped: list[Trip]
     code: str | None
     language: str | None
     notes_md: str | None
@@ -81,37 +81,49 @@ class AttemptOut(BaseModel):
     recordings: list[RecordingOut]
 
 
+# each tag once, in the order picked
+Trips = Annotated[list[Trip], AfterValidator(lambda trips: list(dict.fromkeys(trips)))]
+
+
+def _not_future(moment: datetime) -> datetime:
+    # a few minutes of slack for clock skew; a later start would drop out of today's scores
+    if moment.astimezone(UTC) > datetime.now(UTC) + timedelta(minutes=5):
+        raise ValueError("The start time is in the future. Pick when you started.")
+    return moment
+
+
+Started = Annotated[datetime, AfterValidator(_not_future)]
+
+
 class AttemptStart(BaseModel):
     problem_id: int
 
 
 class AttemptLog(BaseModel):
-    started_at: datetime | None = None  # editable date; defaults to when the timer started
+    started_at: Started | None = None  # editable date; defaults to when the timer started
     duration_sec: int = Field(ge=1, le=24 * 60 * 60)
-    result: Result
-    help: Help
-    feel: Feel
-    struggle: str | None = None
+    outcome: Outcome
+    confidence: Confidence
+    tripped: Trips  # [] when nothing did
     code: str | None = None
     language: str | None = None
     notes_md: str | None = None
 
 
 class AttemptUpdate(BaseModel):
-    started_at: datetime | None = None
+    started_at: Started | None = None
     duration_sec: int | None = Field(default=None, ge=1, le=24 * 60 * 60)
-    result: Result | None = None
-    help: Help | None = None
-    feel: Feel | None = None
-    struggle: str | None = None
+    outcome: Outcome | None = None
+    confidence: Confidence | None = None
+    tripped: Trips | None = None
     code: str | None = None
     language: str | None = None
     notes_md: str | None = None
 
     @model_validator(mode="after")
     def _answers_stay_set(self):
-        # the score needs these; only free-text fields can be cleared
-        for name in ("started_at", "duration_sec", "result", "help", "feel"):
+        # the score needs these; only code and notes can be cleared
+        for name in ("started_at", "duration_sec", "outcome", "confidence", "tripped"):
             if name in self.model_fields_set and getattr(self, name) is None:
                 raise ValueError(f"{name} can't be empty")
         return self
@@ -129,24 +141,72 @@ class WeekStats(BaseModel):
     solve_sec: dict[Difficulty, int | None]
 
 
+class ReadyNeeds(BaseModel):
+    quality: int
+    first_tries: int
+
+
 class CategoryStats(BaseModel):
     slug: str
     name: str
     # roadmap edges, for drawing the topic map
     parents: list[str]
     counts: dict[Difficulty, SolvedCount]
+    # docs/PLAN.md "Topic score": quality x coverage, below Interview-ready until ready_needs met
     score: int | None
     rating: Rating
+    quality: int | None
+    points: int
+    target: int
+    first_tries: int
     # score at the end of each week in Stats.weeks
     trend: list[int | None]
 
 
+class DueItem(BaseModel):
+    problem_id: int
+    leetcode_id: int | None
+    title: str
+    url: str
+    difficulty: Difficulty
+    # the latest attempt's
+    outcome: Outcome | None
+    due: date
+    days_late: int
+
+
+class ReviewStats(BaseModel):
+    # docs/PLAN.md "Review schedule": today's reviews, most days late first, at most per_day
+    # counting reviewed_today; a problem with a running attempt is left out
+    items: list[DueItem]
+    due: int  # every problem due today or earlier, uncapped
+    reviewed_today: int
+    per_day: int
+    next_due: date | None  # the earliest due date after today
+
+
 class Stats(BaseModel):
     counts: dict[Difficulty, SolvedCount]
+    # problems solved for the first time in the last 30 days
+    newly_solved: int
+    # how often each tag was picked over the last 30 days
+    tripped: dict[Trip, int]
     attempts: int
     streak: int
+    # attempts per local day over the last year; days without any are left out
+    days: dict[date, int]
     weeks: list[WeekStats]
+    # every topic's score averaged (unstarted ones as 0) at the end of each week in `weeks`
+    readiness: list[int | None]
+    # median seconds to solve over the last 30 days, against the target time
+    solve_sec: dict[Difficulty, int | None]
+    target_min: dict[Difficulty, int]
+    review: ReviewStats
     categories: list[CategoryStats]
+    # what Interview-ready asks for beyond the score
+    ready_needs: ReadyNeeds
+    # the one category each attempted problem is scored under
+    topic_of: dict[int, str]
 
 
 class BackupOut(BaseModel):
@@ -166,3 +226,31 @@ class CatalogOut(BaseModel):
 class ExportOut(BaseModel):
     markdown: str
     attempts: int
+
+
+class QueueSet(BaseModel):
+    problem_ids: list[int] = Field(max_length=500)  # the whole new order
+
+
+class QueuePromptOut(BaseModel):
+    markdown: str
+
+
+class QueuePaste(BaseModel):
+    text: str = Field(max_length=200_000)
+
+
+class PlanRow(BaseModel):
+    given: str  # the reply's slug, normalised
+    why: str | None
+    # matched, or the suggestion when `note` asks "Did you mean"; None when nothing came close
+    problem: ProblemOut | None
+    checked: bool  # unchecked rows explain why in `note`
+    note: str | None
+    known: bool
+
+
+class PlanPreview(BaseModel):
+    summary: str | None
+    rows: list[PlanRow]
+    warnings: list[str]

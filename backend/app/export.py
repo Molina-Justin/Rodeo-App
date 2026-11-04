@@ -4,13 +4,37 @@ import re
 from collections import defaultdict
 from datetime import date
 
-from app.models import Attempt, Category, Problem, Recording, RecordingStatus
+from app.models import (
+    Attempt,
+    Category,
+    Confidence,
+    Outcome,
+    Problem,
+    Recording,
+    RecordingStatus,
+    Trip,
+)
 from app.problems import categories_for
-from app.scoring import MAX_TIME_PENALTY, TARGET_MINUTES
+from app.scoring import BASE, MAX_TIME_PENALTY, TARGET_MINUTES
 from app.stats import local_date
 
 PAUSE_SEC = 2.0
 FILLERS = {"um", "umm", "uh", "uhm", "uhh", "er", "erm", "ah", "hmm", "mm"}
+OUTCOME = {
+    Outcome.alone: "solved on my own",
+    Outcome.hint: "solved with help",
+    Outcome.solution: "used a solution",
+    Outcome.unfinished: "didn't finish",
+}
+CONFIDENCE = {Confidence.yes: "yes", Confidence.probably: "probably", Confidence.not_yet: "not yet"}
+TRIP = {
+    Trip.understanding: "understanding the problem",
+    Trip.approach: "finding the approach",
+    Trip.edge_cases: "edge cases",
+    Trip.bugs: "writing the code",
+    Trip.complexity: "time or space complexity",
+    Trip.time: "finishing in time",
+}
 
 
 def title(problem: Problem) -> str:
@@ -76,11 +100,12 @@ def _attempt(attempt: Attempt, number: int) -> list[str]:
     when = f"{local_date(attempt.started_at)}, {_duration(attempt.duration_sec)}"
     lines = [
         f"### Attempt {number} — {when}",
-        f"Result: {attempt.result} · Help: {attempt.help} · Feel: {attempt.feel}"
+        f"Outcome: {OUTCOME[attempt.outcome]}"
+        f" · Could solve it again without help: {CONFIDENCE.get(attempt.confidence, '—')}"
         f" · Score: {attempt.score}",
     ]
-    if attempt.struggle:
-        lines.append(f"Struggled with: {attempt.struggle.strip()}")
+    if attempt.tripped:
+        lines.append(f"Tripped up by: {', '.join(TRIP[t] for t in attempt.tripped)}")
     if attempt.code and attempt.code.strip():
         fence = _fence(attempt.code)
         lines += ["", f"{fence}{attempt.language or ''}", attempt.code.rstrip(), fence]
@@ -116,13 +141,14 @@ def render(
     start, end = since or min(days, default=None), until or max(days, default=None)
     count = f"{_plural(len(attempts), 'attempt')} on {_plural(len(by_problem), 'problem')}"
     targets = ", ".join(f"{d} {m}m" for d, m in TARGET_MINUTES.items())
+    bases = ", ".join(f"{OUTCOME[o]} {points}" for o, points in BASE.items())
 
     lines = [
         "# Rodeo practice log",
         f"Scope: {scope}",
         f"Dates: {start or '—'} to {end or '—'} · {count}",
-        f"Score is 0–100 from result and help, minus up to {MAX_TIME_PENALTY} past the target time"
-        f" ({targets}). Transcripts are think-aloud recordings, timed [mm:ss.s–mm:ss.s].",
+        f"Score is 0–100 from the outcome ({bases}), minus up to {MAX_TIME_PENALTY} past the target"
+        f" time ({targets}). Transcripts are think-aloud recordings, timed [mm:ss.s–mm:ss.s].",
     ]
     for group in by_problem.values():
         lines += ["", *_problem(group[0].problem, categories)]
