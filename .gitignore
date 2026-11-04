@@ -4,3 +4,5 @@
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+.serena/
+.claude/skills/impeccable/scripts/bin/

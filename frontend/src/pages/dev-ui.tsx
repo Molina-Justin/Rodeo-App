@@ -1,16 +1,18 @@
 import { useState, type ReactNode } from 'react'
 import { Page } from '../components/layout/page'
 import { Button } from '../components/ui/button'
-import { Dialog } from '../components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog'
 import { DifficultyTag } from '../components/ui/difficulty-tag'
 import { EmptyState } from '../components/ui/empty-state'
-import { Field, Input, Textarea } from '../components/ui/field'
+import { Field } from '../components/ui/field'
+import { Input } from '../components/ui/input'
+import { Textarea } from '../components/ui/textarea'
 import { CloseIcon } from '../components/ui/icons'
 import { Panel } from '../components/ui/panel'
 import { Segmented } from '../components/ui/segmented'
-import { Select } from '../components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
 import { Stat } from '../components/ui/stat'
-import { Table, Td, Th, Tr } from '../components/ui/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table'
 import { useToast } from '../components/ui/use-toast'
 
 const languages = [
@@ -19,6 +21,11 @@ const languages = [
   { value: 'java', label: 'Java' },
   { value: 'cpp', label: 'C++' },
 ]
+const languageItems = languages.map((l) => (
+  <SelectItem key={l.value} value={l.value}>
+    {l.label}
+  </SelectItem>
+))
 const results = [
   { value: 'solved', label: 'Solved' },
   { value: 'partial', label: 'Partly' },
@@ -84,7 +91,7 @@ export default function DevUi() {
           <Field label="Date">
             {(props) => <Input {...props} defaultValue="2026-10-10" disabled />}
           </Field>
-          <Field label="Where did you struggle?" hint="Optional.">
+          <Field label="Note" hint="Optional.">
             {(props) => <Textarea {...props} placeholder="Shrinking the window when a character repeats" />}
           </Field>
         </div>
@@ -94,11 +101,23 @@ export default function DevUi() {
         <div className="grid max-w-xl gap-4">
           <Field label="Language">
             {(props) => (
-              <Select {...props} options={languages} value={language} onValueChange={setLanguage} placeholder="Choose a language" />
+              <Select value={language} onValueChange={setLanguage}>
+                <SelectTrigger {...props}>
+                  <SelectValue placeholder="Choose a language" />
+                </SelectTrigger>
+                <SelectContent>{languageItems}</SelectContent>
+              </Select>
             )}
           </Field>
           <Field label="Language" error="Choose the language you solved it in.">
-            {(props) => <Select {...props} options={languages} onValueChange={() => {}} placeholder="Choose a language" />}
+            {(props) => (
+              <Select>
+                <SelectTrigger {...props}>
+                  <SelectValue placeholder="Choose a language" />
+                </SelectTrigger>
+                <SelectContent>{languageItems}</SelectContent>
+              </Select>
+            )}
           </Field>
         </div>
       </Section>
@@ -139,30 +158,30 @@ export default function DevUi() {
 
       <Section title="Table">
         <Table>
-          <thead>
-            <tr>
-              <Th className="w-16 max-md:w-10">#</Th>
-              <Th>Title</Th>
-              <Th className="w-28 max-md:w-auto">Difficulty</Th>
-              <Th className="w-28 text-right max-md:hidden">Acceptance</Th>
-              <Th className="w-24 text-right max-md:hidden">Attempts</Th>
-              <Th className="w-24 text-right max-md:w-auto">Best</Th>
-            </tr>
-          </thead>
-          <tbody>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-16 max-md:w-10">#</TableHead>
+              <TableHead>Title</TableHead>
+              <TableHead className="w-28 max-md:w-auto">Difficulty</TableHead>
+              <TableHead className="w-28 text-right max-md:hidden">Acceptance</TableHead>
+              <TableHead className="w-24 text-right max-md:hidden">Attempts</TableHead>
+              <TableHead className="w-24 text-right max-md:w-auto">Best</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((row) => (
-              <Tr key={row.id} onClick={() => toast(`Opened ${row.title}`)}>
-                <Td className="text-ink-subtle">{row.id}</Td>
-                <Td className="text-ink">{row.title}</Td>
-                <Td>
+              <TableRow key={row.id} onClick={() => toast(`Opened ${row.title}`)}>
+                <TableCell className="text-ink-subtle">{row.id}</TableCell>
+                <TableCell className="text-ink">{row.title}</TableCell>
+                <TableCell>
                   <DifficultyTag difficulty={row.difficulty} />
-                </Td>
-                <Td className="text-right text-ink-subtle max-md:hidden">{row.ac.toFixed(1)}%</Td>
-                <Td className="text-right text-ink-muted max-md:hidden">{row.attempts}</Td>
-                <Td className="text-right text-ink-muted">{row.best ?? '—'}</Td>
-              </Tr>
+                </TableCell>
+                <TableCell className="text-right text-ink-subtle max-md:hidden">{row.ac.toFixed(1)}%</TableCell>
+                <TableCell className="text-right text-ink-muted max-md:hidden">{row.attempts}</TableCell>
+                <TableCell className="text-right text-ink-muted">{row.best ?? '—'}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
+          </TableBody>
         </Table>
       </Section>
 
@@ -180,13 +199,13 @@ export default function DevUi() {
           </Button>
           <Button onClick={() => toast('Attempt logged')}>Show toast</Button>
         </div>
-        <Dialog
-          open={dialogOpen}
-          onOpenChange={setDialogOpen}
-          title="Delete this attempt?"
-          description="This removes the attempt, its recording and transcript. It can't be undone."
-          footer={
-            <>
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Delete this attempt?</DialogTitle>
+              <DialogDescription>This removes the attempt, its recording and transcript. It can't be undone.</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
               <Button variant="ghost" onClick={() => setDialogOpen(false)}>
                 Cancel
               </Button>
@@ -199,9 +218,9 @@ export default function DevUi() {
               >
                 Delete attempt
               </Button>
-            </>
-          }
-        />
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </Section>
     </Page>
   )

@@ -97,3 +97,9 @@ def test_fetch_page_gives_up_on_a_stalled_request_and_retries(monkeypatch):
         sync.fetch_page(0, 100)
     assert time.monotonic() - started < 0.4
     assert len(calls) == 3
+
+
+def test_upsert_strips_stray_spaces_from_titles():
+    with Session() as session:
+        sync.upsert_problems(session, [{**PAGE["questions"][0], "title": "  Two Sum "}])
+        assert session.scalar(select(Problem.title)) == "Two Sum"
