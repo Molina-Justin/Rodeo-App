@@ -15,6 +15,7 @@ import { SolveStatus } from '../components/ui/solve-status'
 import { EmptyState } from '../components/ui/empty-state'
 import { Node } from '../components/ui/node'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table'
+import { ProblemContextMenu, ProblemMenuButton } from '../components/problem-actions'
 import { ProblemLink } from '../components/problem-sheet'
 import { DIFFICULTIES, DIFFICULTY_LABEL } from '../lib/difficulty'
 import { RATINGS, SCORE_TICKS } from '../lib/rating'
@@ -317,32 +318,40 @@ function YourProblems({
                 <TableHead className={`${HEAD} w-24 text-right max-lg:hidden`}>Attempts</TableHead>
                 <TableHead className={`${HEAD} w-20 text-right max-lg:pr-5`}>Best</TableHead>
                 <TableHead className={`${HEAD} w-36 text-right max-lg:hidden`}>Last attempt</TableHead>
+                <TableHead className={`${HEAD} w-12 max-lg:hidden`}>
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="[&>tr:last-child>td]:border-b-0">
               {problems.data.items.map((p) => {
                 const elsewhere = scoredIn(p.id)
                 return (
-                  <TableRow key={p.id} interactive>
-                    <TableCell>{p.best_outcome && <SolveStatus outcome={p.best_outcome} />}</TableCell>
-                    <TableCell>
-                      {/* the note wraps whole, under the title when it doesn't fit beside it */}
-                      <div className="flex flex-wrap items-baseline gap-x-2">
-                        <ProblemLink problemId={p.id} className="text-ink after:absolute after:inset-0">
-                          {p.title}
-                        </ProblemLink>
-                        {elsewhere && <span className="text-caption whitespace-nowrap text-ink-subtle">Counts toward {elsewhere}</span>}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <DifficultyTag difficulty={p.difficulty} />
-                    </TableCell>
-                    <TableCell className="text-right text-ink-muted max-lg:hidden">{p.attempt_count}</TableCell>
-                    <TableCell className="text-right text-ink-muted max-lg:pr-5">{p.best_score}</TableCell>
-                    <TableCell className="text-right text-ink-subtle max-lg:hidden">
-                      {p.last_attempt_at && formatDate(p.last_attempt_at)}
-                    </TableCell>
-                  </TableRow>
+                  <ProblemContextMenu key={p.id} problem={p}>
+                    <TableRow interactive className="group">
+                      <TableCell>{p.best_outcome && <SolveStatus outcome={p.best_outcome} />}</TableCell>
+                      <TableCell>
+                        {/* the note wraps whole, under the title when it doesn't fit beside it */}
+                        <div className="flex flex-wrap items-baseline gap-x-2">
+                          <ProblemLink problemId={p.id} className="text-ink after:absolute after:inset-0">
+                            {p.title}
+                          </ProblemLink>
+                          {elsewhere && <span className="text-caption whitespace-nowrap text-ink-subtle">Counts toward {elsewhere}</span>}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <DifficultyTag difficulty={p.difficulty} />
+                      </TableCell>
+                      <TableCell className="text-right text-ink-muted max-lg:hidden">{p.attempt_count}</TableCell>
+                      <TableCell className="text-right text-ink-muted max-lg:pr-5">{p.best_score}</TableCell>
+                      <TableCell className="text-right text-ink-subtle max-lg:hidden">
+                        {p.last_attempt_at && formatDate(p.last_attempt_at)}
+                      </TableCell>
+                      <TableCell className="pl-0 text-right max-lg:hidden">
+                        <ProblemMenuButton problem={p} />
+                      </TableCell>
+                    </TableRow>
+                  </ProblemContextMenu>
                 )
               })}
             </TableBody>

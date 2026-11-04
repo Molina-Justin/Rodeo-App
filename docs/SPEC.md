@@ -44,9 +44,14 @@ Single-user, local app to log LeetCode attempts, track progress over time, and e
 - A category's page: its score, rating and trend; reviews due in it; the three things Interview-ready needs, each against its target; and its problems.
 - Score derived from questionnaire answers (result, help, time vs. difficulty). Formula in `docs/PLAN.md`.
 
+## Up next
+
+- One answer to "what do I solve now?": Next is the first review due, else the top of your queue, with Redo or Start attempt. Then the other reviews due and your queue (add one from its sheet, drag to reorder or use the keyboard, Do next, Remove; logging an attempt on a queued problem takes it off). Rodeo doesn't pick new problems itself; that's the LLM plan's job.
+- Plan with LLM, free and without API keys: Copy for LLM copies a prompt with your topic scores, queue, due reviews and recent attempts; paste it into any chat (ChatGPT, Claude.ai, Gemini), fill in your goal, then paste the reply back. Rodeo shows what it would add, remove and move, and changes nothing until you apply it. Rules in `docs/PLAN.md` "Up next".
+
 ## Problem view
 
-- Problem metadata + all attempts in order. While an attempt on it is running, past attempts and its topics are hidden, so it's solved from memory.
+- Problem metadata + all attempts in order. A toggle beside Start attempt adds it to Up next or takes it off. While an attempt on it is running, past attempts and its topics are hidden, so it's solved from memory.
 - Each attempt: questionnaire answers, code, notes, audio playback, transcript.
 
 ## LLM export ("Copy for LLM")

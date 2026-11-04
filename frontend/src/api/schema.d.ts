@@ -290,6 +290,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Queue */
+        get: operations["get_queue_api_queue_get"];
+        /** Set Queue */
+        put: operations["set_queue_api_queue_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/queue/prompt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Prompt */
+        get: operations["get_prompt_api_queue_prompt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/queue/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description Reads a pasted reply; applies nothing (the client PUTs the rows it keeps).
+         */
+        post: operations["preview_api_queue_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stats": {
         parameters: {
             query?: never;
@@ -512,6 +567,29 @@ export interface components {
          * @enum {string}
          */
         Outcome: "alone" | "hint" | "solution" | "unfinished";
+        /** PlanPreview */
+        PlanPreview: {
+            /** Summary */
+            summary: string | null;
+            /** Rows */
+            rows: components["schemas"]["PlanRow"][];
+            /** Warnings */
+            warnings: string[];
+        };
+        /** PlanRow */
+        PlanRow: {
+            /** Given */
+            given: string;
+            /** Why */
+            why: string | null;
+            problem: components["schemas"]["ProblemOut"] | null;
+            /** Checked */
+            checked: boolean;
+            /** Note */
+            note: string | null;
+            /** Known */
+            known: boolean;
+        };
         /** ProblemCreate */
         ProblemCreate: {
             /** Title */
@@ -572,6 +650,21 @@ export interface components {
             /** Url */
             url: string;
             difficulty: components["schemas"]["Difficulty"];
+        };
+        /** QueuePaste */
+        QueuePaste: {
+            /** Text */
+            text: string;
+        };
+        /** QueuePromptOut */
+        QueuePromptOut: {
+            /** Markdown */
+            markdown: string;
+        };
+        /** QueueSet */
+        QueueSet: {
+            /** Problem Ids */
+            problem_ids: number[];
         };
         /**
          * Rating
@@ -1230,6 +1323,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_queue_api_queue_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"][];
+                };
+            };
+        };
+    };
+    set_queue_api_queue_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueueSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_prompt_api_queue_prompt_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueuePromptOut"];
+                };
+            };
+        };
+    };
+    preview_api_queue_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueuePaste"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

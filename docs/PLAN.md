@@ -32,6 +32,8 @@ attempts          id, problem_id, status (in_progress|logged),
 recordings        id, attempt_id, path, mime, duration_sec,
                   status (queued|processing|done|failed), error
 transcript_segments id, recording_id, start, end, text, words_json
+plans             id, name                             -- one for now: "Up next"
+plan_items        plan_id, problem_id, position        -- unique (plan_id, problem_id)
 ```
 
 - A problem's categories come from its tags via `category_tags`, so one problem can count toward several categories.
@@ -113,6 +115,26 @@ Transcript (142 wpm, 7 fillers, 4 pauses > 2s):
 
 - Whisper drops fillers by default; we pass an `initial_prompt` with "um, uh, like" so they're kept.
 - Export header states scope and date range so the LLM knows what it's looking at.
+
+## Up next
+
+**An ordered list of problems to do next**, kept by you or rearranged by an LLM (`backend/app/queue.py`). One list; the tables allow named plans later without another migration.
+
+- **What's next:** Due for review first (capped, and late reviews cost retention), then Up next from the top. A review you queued yourself keeps its queue place. Rodeo picks no new problems itself: choosing them needs judgment the stats don't hold (your goal, what trips you, which patterns you've seen), so that's the LLM plan's job.
+- **Leaving it:** logging an attempt on a queued problem removes it, whatever the outcome; one not solved cleanly comes back through the review schedule. A discarded attempt leaves it in place. Attempts are the history, so items have no done state.
+- **Order:** integer positions, rewritten in full by one `PUT` of the ordered ids; lists are short.
+
+**Plan from an LLM.** Free and without keys: Rodeo makes no LLM calls, you carry the text to any chat (ChatGPT, Claude.ai, Gemini, Copilot) and back.
+- **Copy for LLM** on Up next copies one prompt: what Rodeo is and how it scores, a blank `Goal:` line to fill in the chat, the rules and reply shape, then topics (score · rating · solved E/M/H · last practised; unstarted on one line), the current queue, problems due, recent attempts (date · problem · difficulty · outcome · time/target · could redo · tripped) and Known problems not to add. No code, notes or transcripts; Copy for LLM on attempts covers those. Capped at 24,000 characters (about 6k tokens, inside Gemini's and ChatGPT's free windows), dropping first Known problems, then recent attempts from 20 to 5, then their tripped detail.
+- **Reply:** the whole new order, at most 30, in one JSON block. A full list rather than add / move / remove operations, because weak models write lists reliably and miscount indexes; Rodeo works out the diff. Problems by slug, with the LeetCode number as a check: a mistyped slug usually matches nothing, so it's caught, while a mistyped number is another real problem.
+
+  ```json
+  {"rodeo_plan": 1, "summary": "<2 sentences>",
+   "items": [{"slug": "number-of-islands", "id": 200, "why": "<under 15 words>"}]}
+  ```
+- **Reading the paste:** every balanced `{…}` holding `"rodeo_plan"`, in or out of code fences, the last valid one wins (so pasting the prompt's own example back fails). Strict JSON first, then repaired for trailing commas, `//` comments, smart quotes and a BOM. Cut off, no block, or `rodeo_plan` ≠ 1: nothing applies, "Couldn't find a complete plan in the reply. Ask the chat to send only the JSON block." Slugs given as URLs or in odd case are normalised; unknown fields ignored; duplicates keep the first; past 30 truncated; `why` cut to 140 characters. Input capped at 200 KB.
+- **Preview before applying:** the new order with each row's change (`+ Added`, `↑3`, `↓2`, unchanged), removed ones struck through at the end, the reply's `summary` and each `why` as plain text, and a tally ("3 added · 1 removed · 2 moved"). Each row has a checkbox; Apply writes only the checked ones. Unchecked to start: an unknown slug (resolved by number, then a close match at 0.85: "Did you mean 630 Course Schedule III?"), a slug and number that disagree, Premium. Known problems get a badge. No change: "Already in this order." Undo in the toast restores the previous list.
+- **Untrusted text:** parsed with `json.loads` and pydantic (slug pattern, length limits), never executed or rendered as markup. A reply can only order problems already in the catalog; titles, URLs and difficulty always come from the catalog.
 
 ---
 
@@ -359,6 +381,28 @@ Rules and docs only.
 - Not in this step: offering an unsolved problem with the same pattern instead of the redo (better for transfer: Gick & Holyoak 1983), a note prompt asking why the approach failed, and the editorial after a failed review
 
 **Done when:** each rule is a test (first try clean or not, help, solution, slow, Not yet, an early redo, cramming, a late success, the cap, Known and losing it, null duration and answer, attempts reordered by an edited date, the sort, the 3-a-day count, a problem first tried today), a simulation of an average learner at one new problem a day keeps the backlog from growing, a running attempt hides past work, and `make check` passes.
+
+### 36 · up-next
+- `plans` and `plan_items` (migration seeds the one "Up next" plan); `GET /api/queue`, `PUT /api/queue {problem_ids}`, `GET /api/queue/prompt` (the copy text), `POST /api/queue/preview {text}` (the reply's rows matched to the catalog; applies nothing, and the dialog works out the changes). Logging an attempt removes its problem (see "Up next")
+- **Up next** page at `/queue`, in the nav after Dashboard: a **Next** panel with the first problem and Start attempt (dropping a row on it makes that one next), then **After that**, 44px rows whose position turns into a drag handle on hover or focus, with a ⋯ menu (Do next, Remove). Drag (`@dnd-kit/sortable`: touch after a 200ms press so the page still scrolls, 40px handle on phones); keyboard: Tab to the handle, Space picks up, ↑/↓ move, Space drops, Esc cancels, each move announced ("Moved to 2 of 9"), focus kept on the moved row. Topic drops below 1024px, difficulty below 768px
+- Title row: **Plan with LLM** (outline) opens a dialog: Copy for LLM, then: a mono textarea, autofocused, with an example reply and what Rodeo reads, then the preview with Apply (primary) and Cancel; a reply that can't be read shows its message inline in `hard`
+- Problem sheet: an icon toggle beside Start attempt, "Add to Up next" / "In Up next · #3"
+- Problem rows (Problems, a category, Up next): right-click, or long-press on touch, for Start attempt, Do next, Add to Up next or Remove from Up next, and Open in LeetCode; the same menu sits behind a ⋯ that shows on hover from 768px. Adding toasts "Added to Up next · #6" with View, the others Undo
+- Toast gains an action slot for Undo
+- Reviews due come onto the page: the first is Next (Redo, aside "Due for review"), the rest a **Due for review** node of rows with Redo.
+- Empty (nothing due or queued): "Nothing due and nothing lined up. Plan with an LLM, or add problems from their sheet." with Plan with LLM. Loading: skeleton. Error: "Couldn't load Up next: <reason>" with Try again
+- Demo seeds a few unseen problems into Up next (and migrates its copy first, so a database from before this step works)
+- SPEC, DESIGN (nav, Up next page, paste dialog) updated
+- Not in this step: the queue head on the dashboard and in the Log attempt palette, "Next: X · Start" in the logged toast, a stored goal or date, named plans, a session runner, a `.txt` download for Copilot's 4,000-character limit, a file drop for Codex CLI or Claude Code
+
+**Done when:** the prompt builder (sections, the cap and its drop order) and the reply parser (fences, prose around it, repairs, the last block winning, cut off, wrong version, unknown slug with its suggestion, slug and number disagreeing, duplicates, Premium, Known, over 30, no change) are tests, logging removes from the queue and discarding doesn't, a real reply from free ChatGPT, Claude.ai and Gemini each applies, drag and keyboard reorder work at 375 / 768 / 1280 in both themes, and `make check` passes.
+
+### 37 · lean-backups
+- A daily backup is skipped when nothing changed since the newest backup: each manifest stores a fingerprint of the rows (SQLite's dump, so page layout and startup writes that change nothing don't count) and the audio files' names and sizes. A before-restore backup is always made
+- The newest 10 kept, of either kind
+- Settings copy: "once a day when something changed, and keeps the last 10"
+
+**Done when:** an unchanged day makes no backup, a new attempt or recording does, an older backup without a fingerprint counts as changed, and `make check` passes.
 
 ---
 
