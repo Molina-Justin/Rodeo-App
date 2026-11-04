@@ -1,9 +1,21 @@
-import { DropdownMenu as M } from 'radix-ui'
 import type { ReactNode } from 'react'
-import { cx } from '../../lib/cx'
+import { cn } from '@/lib/utils'
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuItemIndicator,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from './dropdown-menu'
 import { CheckIcon, ChevronDownIcon } from './icons'
 import type { Option } from './select'
-import { control, menu, menuItem } from './styles'
+import { control } from './styles'
 
 export type MenuOption = Option & { icon?: ReactNode }
 
@@ -41,10 +53,11 @@ export function MenuButton({
   align?: 'start' | 'end'
   className?: string
 }) {
-  const separator = <M.Separator className="-mx-1 my-1 h-px bg-hairline" />
   return (
-    <M.Root>
-      <M.Trigger className={cx(control, 'flex h-8 min-w-0 items-center gap-2 px-2.5 whitespace-nowrap max-md:h-10 max-md:justify-center', className)}>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        className={cn(control, 'flex h-8 min-w-0 items-center gap-2 px-2.5 whitespace-nowrap max-md:h-10 max-md:justify-center', className)}
+      >
         <span className="text-ink-subtle">{icon}</span>
         {label}
         {!!count && (
@@ -55,67 +68,57 @@ export function MenuButton({
         <span className="ml-auto text-ink-subtle max-md:hidden">
           <ChevronDownIcon />
         </span>
-      </M.Trigger>
-      <M.Portal>
-        <M.Content
-          align={align}
-          sideOffset={4}
-          collisionPadding={8}
-          className={cx(menu, 'max-h-(--radix-dropdown-menu-content-available-height) w-60 overflow-y-auto')}
-        >
-          {sections.map((section, i) => {
-            const items = section.options.map((option) => {
-              const content = (
-                <>
-                  <span className="flex items-center gap-2">
-                    {option.icon && <span className="flex text-ink-subtle">{option.icon}</span>}
-                    {option.label}
-                  </span>
-                  <M.ItemIndicator className="text-ink-subtle">
-                    <CheckIcon />
-                  </M.ItemIndicator>
-                </>
-              )
-              return section.multiple ? (
-                <M.CheckboxItem
-                  key={option.value}
-                  checked={section.selected.includes(option.value)}
-                  onCheckedChange={() => section.onSelect(option.value)}
-                  onSelect={keepOpen}
-                  className={menuItem}
-                >
-                  {content}
-                </M.CheckboxItem>
-              ) : (
-                <M.RadioItem key={option.value} value={option.value} onSelect={keepOpen} className={menuItem}>
-                  {content}
-                </M.RadioItem>
-              )
-            })
-            return (
-              <M.Group key={i}>
-                {i > 0 && separator}
-                {section.label && <M.Label className="px-2 py-1 text-caption text-ink-subtle">{section.label}</M.Label>}
-                {section.multiple ? (
-                  items
-                ) : (
-                  <M.RadioGroup value={section.selected[0]} onValueChange={section.onSelect}>
-                    {items}
-                  </M.RadioGroup>
-                )}
-              </M.Group>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={align} className="w-60">
+        {sections.map((section, i) => {
+          const items = section.options.map((option) => {
+            const content = (
+              <>
+                <span className="flex items-center gap-2">
+                  {option.icon && <span className="flex text-ink-subtle">{option.icon}</span>}
+                  {option.label}
+                </span>
+                <DropdownMenuItemIndicator className="text-ink-subtle">
+                  <CheckIcon />
+                </DropdownMenuItemIndicator>
+              </>
             )
-          })}
-          {onClear && (
-            <>
-              {separator}
-              <M.Item onSelect={onClear} className={menuItem}>
-                Clear all
-              </M.Item>
-            </>
-          )}
-        </M.Content>
-      </M.Portal>
-    </M.Root>
+            return section.multiple ? (
+              <DropdownMenuCheckboxItem
+                key={option.value}
+                checked={section.selected.includes(option.value)}
+                onCheckedChange={() => section.onSelect(option.value)}
+                onSelect={keepOpen}
+              >
+                {content}
+              </DropdownMenuCheckboxItem>
+            ) : (
+              <DropdownMenuRadioItem key={option.value} value={option.value} onSelect={keepOpen}>
+                {content}
+              </DropdownMenuRadioItem>
+            )
+          })
+          return (
+            <DropdownMenuGroup key={i}>
+              {i > 0 && <DropdownMenuSeparator />}
+              {section.label && <DropdownMenuLabel>{section.label}</DropdownMenuLabel>}
+              {section.multiple ? (
+                items
+              ) : (
+                <DropdownMenuRadioGroup value={section.selected[0]} onValueChange={section.onSelect}>
+                  {items}
+                </DropdownMenuRadioGroup>
+              )}
+            </DropdownMenuGroup>
+          )
+        })}
+        {onClear && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={onClear}>Clear all</DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
