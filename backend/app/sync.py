@@ -1,4 +1,8 @@
+import http.client
 import json
+import threading
+import time
+import urllib.error
 import urllib.request
 from datetime import UTC, datetime
 
@@ -27,7 +31,40 @@ query q($skip: Int, $limit: Int) {
 """
 
 
-def fetch_page(skip: int, limit: int) -> dict:
+REQUEST_DEADLINE = 15  # seconds, wall clock per request
+
+
+class LeetCodeUnavailable(Exception):
+    pass
+
+
+def _post(request: urllib.request.Request) -> dict:
+    """POST with a wall-clock deadline.
+
+    LeetCode sometimes stalls a connection for ~5 minutes, and urllib's timeout is per read so it
+    never fires. The request runs on a daemon thread we can stop waiting for; a stalled thread
+    lingers until LeetCode drops it but never blocks the sync or interpreter exit.
+    """
+    result: dict = {}
+
+    def run():
+        try:
+            with urllib.request.urlopen(request, timeout=REQUEST_DEADLINE) as response:
+                result["data"] = json.load(response)
+        except Exception as error:
+            result["error"] = error
+
+    worker = threading.Thread(target=run, daemon=True)
+    worker.start()
+    worker.join(REQUEST_DEADLINE)
+    if worker.is_alive():
+        raise TimeoutError("LeetCode request stalled")
+    if "error" in result:
+        raise result["error"]
+    return result["data"]
+
+
+def fetch_page(skip: int, limit: int, attempts: int = 3) -> dict:
     body = json.dumps({"query": QUERY, "variables": {"skip": skip, "limit": limit}}).encode()
     request = urllib.request.Request(
         URL,
@@ -39,11 +76,20 @@ def fetch_page(skip: int, limit: int) -> dict:
             "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
         },
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return json.load(response)["data"]["problemsetQuestionList"]
+    # a stalled or dropped page is retried on a fresh connection, which goes straight through
+    for attempt in range(attempts):
+        try:
+            return _post(request)["data"]["problemsetQuestionList"]
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError) as error:
+            if attempt == attempts - 1:
+                raise LeetCodeUnavailable(
+                    "LeetCode didn't respond. Check your connection and try again."
+                ) from error
+            time.sleep(attempt + 1)
+    raise AssertionError("unreachable")
 
 
-def fetch_all(page_size: int = 1000) -> list[dict]:
+def fetch_all(page_size: int = 100) -> list[dict]:  # LeetCode caps pages at 100 rows
     questions: list[dict] = []
     while True:
         page = fetch_page(len(questions), page_size)
