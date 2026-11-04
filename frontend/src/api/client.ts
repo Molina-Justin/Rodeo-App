@@ -18,7 +18,13 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   })
   if (!response.ok) {
     const body = await response.json().catch(() => null)
-    throw new ApiError(response.status, body?.detail ?? response.statusText)
+    // FastAPI validation errors arrive as a list of { msg }
+    const detail = Array.isArray(body?.detail)
+      ? body.detail.map((d: { msg: string }) => d.msg).join('; ')
+      : body?.detail
+    // no detail on a 5xx: the dev proxy couldn't reach the backend, or it crashed
+    const fallback = response.status >= 500 ? "The backend didn't respond. Make sure it's running (make dev)." : response.statusText
+    throw new ApiError(response.status, detail ?? fallback)
   }
   // 204 No Content (e.g. DELETE) has no body to parse
   return response.status === 204 ? (undefined as T) : response.json()
