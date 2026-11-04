@@ -22,6 +22,7 @@ Open http://localhost:5173 (the API runs on :8000). The database is created on f
 - `make check`: lint, format check, tests and type-check; run before a commit
 - `make sync-problems`: the LeetCode sync, from the terminal
 - `make demo`: the app on made-up attempts in `data/demo`, built from your synced problems, with code, notes and spoken think-aloud recordings on a dozen classics; your own data is untouched
+- `make docker`: build and run the app in Docker at http://localhost:8080, on the same `data/`; `docker compose down` stops it
 - `make api-types`: regenerate `frontend/src/api/schema.d.ts` after changing the API
 
 ## Data

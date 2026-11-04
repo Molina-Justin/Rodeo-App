@@ -3,29 +3,36 @@ import { Link } from 'react-router'
 import { useStartAttempt } from '../api/attempts'
 import { type CategoryStats, type Stats, useStats } from '../api/stats'
 import { ActivityHeatmap } from '../components/activity-heatmap'
+import { GlowChart } from '../components/glow-chart'
 import { Page } from '../components/layout/page'
-import { ProblemLink } from '../components/problem-sheet'
 import { Sparkline } from '../components/sparkline'
 import { RatingBadge, RatingLegend, ScoreBar, TopicMap } from '../components/topic-map'
 import { Button } from '../components/ui/button'
 import { DifficultyBars } from '../components/ui/difficulty-tag'
 import { EmptyState } from '../components/ui/empty-state'
-import { Panel } from '../components/ui/panel'
-import { SolveStatus } from '../components/ui/solve-status'
+import { Node } from '../components/ui/node'
+import { Delta, Metric, Trend } from '../components/metric'
+import { ProblemRow } from '../components/problem-row'
+import { CopyIcon } from '../components/ui/icons'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
+import { Tip } from '../components/ui/tooltip'
 import { TRIPS } from '../lib/answers'
+import { useCopyForLlm } from '../lib/copy-for-llm'
 import { DIFFICULTIES, DIFFICULTY_LABEL } from '../lib/difficulty'
 import { useWeeksThatFit } from '../lib/heatmap'
 import { useMedia } from '../lib/media'
-import { ratingOf } from '../lib/rating'
+import { RATINGS, ratingOf, SCORE_TICKS } from '../lib/rating'
 import { readStorage, writeStorage } from '../lib/storage'
-import { formatDate } from '../lib/time'
+import { formatDay, formatDue } from '../lib/time'
 import { cn } from '@/lib/utils'
 
 // how far back "Change" and the topic sparklines look: 8 weeks, so 9 week-end points
 const CHANGE_WEEKS = 8
-const UP_NEXT = 5
+// the headline charts' range
+const HISTORY_WEEKS = 26
+// over this many due, reviews pile up faster than 3 a day clear them
+const BACKLOG = 9
 
 export default function Dashboard() {
   const stats = useStats()
@@ -76,14 +83,24 @@ function Overview({ stats }: { stats: Stats }) {
     )
   }
 
+  const weeks = stats.weeks.slice(-HISTORY_WEEKS)
+  const labels = weeks.map((w) => formatDay(w.start))
   return (
-    <div className="grid gap-5">
-      <Headline stats={stats} />
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
-        <Activity days={stats.days} />
-        <UpNext redo={stats.redo} />
+    <div className="grid grid-cols-1 gap-5">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_380px]">
+        {/* the cards follow their column's width, which the sidebar and the review card both take from */}
+        <div className="@container grid grid-cols-1 content-start gap-5">
+          <div className="grid grid-cols-1 gap-5 @md:grid-cols-2 @xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+            <Readiness readiness={stats.readiness.slice(-HISTORY_WEEKS)} labels={labels} className="@md:col-span-2 @xl:col-span-1" />
+            <Solved stats={stats} />
+            <Attempts weeks={weeks} labels={labels} total={stats.attempts} />
+          </div>
+          <Activity days={stats.days} streak={stats.streak} />
+        </div>
+        {/* the next thing to do: beside the numbers when there's room, above them when there isn't */}
+        <Review review={stats.review} className="max-xl:order-first" />
       </div>
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <Tripped counts={stats.tripped} />
         <SolveTimes seconds={stats.solve_sec} target={stats.target_min} />
       </div>
@@ -92,176 +109,206 @@ function Overview({ stats }: { stats: Stats }) {
   )
 }
 
-/** A dashboard panel: its heading with a caption or control on the right, then the content. */
-function Block({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
+// port colours: clean, slow, tripped
+const CLEAN = 'var(--color-easy)'
+const SLOW = 'var(--color-medium)'
+const TRIPPED = 'var(--color-hard)'
+
+/** A dashboard node: its label with a caption or control on the right, then the content in its body. */
+function Block({
+  title,
+  aside,
+  port,
+  order,
+  children,
+  className,
+}: {
+  title: string
+  aside?: ReactNode
+  port?: string
+  order: number
+  children: ReactNode
+  className?: string
+}) {
   return (
-    <Panel className="flex h-full flex-col p-0">
-      <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 pt-4">
-        <h2 className="text-body font-medium text-ink">{title}</h2>
-        {typeof aside === 'string' ? <span className="text-caption text-ink-subtle">{aside}</span> : aside}
-      </div>
+    <Node title={title} aside={aside} port={port} order={order} className={cn('h-full', className)} bodyClassName="pt-1">
       {children}
-    </Panel>
+    </Node>
   )
 }
 
-function Delta({ value }: { value: number }) {
+function Readiness({ readiness, labels, className }: { readiness: (number | null)[]; labels: string[]; className?: string }) {
+  const now = readiness.at(-1) ?? null
+  const before = readiness.at(-1 - CHANGE_WEEKS) ?? null
+  const ready = SCORE_TICKS.at(-2)!
   return (
-    <span className={cn('tabular-nums', value > 0 ? 'text-easy' : value < 0 ? 'text-hard' : 'text-ink-subtle')}>
-      {value > 0 ? `+${value}` : value < 0 ? `−${-value}` : '0'}
-    </span>
+    <Metric
+      label="Readiness"
+      port={now == null ? undefined : RATINGS[ratingOf(now)].color}
+      order={0}
+      className={className}
+      value={now ?? '—'}
+      unit={now == null ? undefined : '/ 100'}
+      note={
+        now != null && (
+          <>
+            <RatingBadge rating={ratingOf(now)} />
+            {before != null && <Trend value={now - before} over={`in ${CHANGE_WEEKS} weeks`} />}
+          </>
+        )
+      }
+    >
+      <GlowChart
+        values={readiness}
+        labels={labels}
+        domain={[0, 100]}
+        reference={{ value: ready, label: `Interview-ready ${ready}` }}
+        label={`Readiness over the last ${readiness.length} weeks${now == null ? '' : `, now ${now}`}`}
+        className="mt-auto h-28"
+      />
+    </Metric>
   )
 }
 
 const FILL = { easy: 'bg-easy', medium: 'bg-medium', hard: 'bg-hard' }
 
-/** Four headline numbers in one panel, split by hairlines: two by two below 1024px. */
-function Headline({ stats }: { stats: Stats }) {
+function Solved({ stats }: { stats: Stats }) {
   const solved = DIFFICULTIES.reduce((n, d) => n + stats.counts[d].solved, 0)
-  const readiness = stats.readiness.at(-1) ?? null
-  const before = stats.readiness.at(-1 - CHANGE_WEEKS) ?? null
-  const weeks = stats.weeks.slice(-26)
-  const practiceDays = Object.keys(stats.days).length
   return (
-    <Panel className="grid grid-cols-2 gap-px overflow-hidden bg-hairline p-0 lg:grid-cols-4">
-      <Kpi
-        label="Problems solved"
-        value={solved}
-        aside={
-          stats.newly_solved > 0 && (
-            <span className="text-caption text-ink-subtle">
-              <span className="text-easy tabular-nums">+{stats.newly_solved}</span> in 30 days
-            </span>
-          )
-        }
-      >
-        <span aria-hidden className="flex h-0.75 gap-0.5 overflow-hidden rounded-full bg-hairline-strong">
+    <Metric label="Problems solved" order={1} value={solved} note={stats.newly_solved > 0 && <Trend value={stats.newly_solved} over="in 30 days" />}>
+      <div className="mt-auto grid gap-3 px-5 pt-5 pb-5">
+        <span aria-hidden className="flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-hairline-strong">
           {DIFFICULTIES.map((d) => (
-            <span key={d} className={FILL[d]} style={{ flexGrow: stats.counts[d].solved }} />
+            <span key={d} className={cn('rounded-full', FILL[d])} style={{ flexGrow: stats.counts[d].solved }} />
           ))}
         </span>
-        <span className="text-caption text-ink-subtle tabular-nums">
-          {DIFFICULTIES.map((d) => `${stats.counts[d].solved} ${DIFFICULTY_LABEL[d].toLowerCase()}`).join(' · ')}
-        </span>
-      </Kpi>
-      <Kpi
-        label="Readiness"
-        value={readiness ?? '—'}
-        aside={<Sparkline values={stats.readiness.slice(-26)} domain={[0, 100]} width={88} height={28} area className="max-sm:hidden" />}
-      >
-        {readiness != null && (
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-ink-subtle">
-            <RatingBadge rating={ratingOf(readiness)} />
-            {before != null && (
-              <span>
-                <Delta value={readiness - before} /> in {CHANGE_WEEKS} weeks
-              </span>
-            )}
-          </span>
-        )}
-      </Kpi>
-      <Kpi
-        label="Attempts this week"
-        value={weeks.at(-1)?.attempts ?? 0}
-        aside={
-          <Sparkline
-            values={weeks.map((w) => w.attempts)}
-            domain={[0, Math.max(1, ...weeks.map((w) => w.attempts))]}
-            width={88}
-            height={28}
-            area
-            className="max-sm:hidden"
-          />
-        }
-      >
-        <span className="text-caption text-ink-subtle tabular-nums">
-          {weeks.at(-2)?.attempts ?? 0} last week · {stats.attempts} in all
-        </span>
-      </Kpi>
-      <Kpi label="Streak" value={stats.streak} unit={stats.streak === 1 ? 'day' : 'days'}>
-        <span className="text-caption text-ink-subtle tabular-nums">
-          {practiceDays} practice {practiceDays === 1 ? 'day' : 'days'} in the last year
-        </span>
-      </Kpi>
-    </Panel>
-  )
-}
-
-function Kpi({
-  label,
-  value,
-  unit,
-  aside,
-  children,
-}: {
-  label: string
-  value: ReactNode
-  unit?: string
-  aside?: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <div className="grid content-start gap-2 bg-surface-1 px-5 py-4 max-sm:px-4">
-      <span className="text-caption text-ink-subtle">{label}</span>
-      <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
-        <span className="text-stat text-ink tabular-nums">
-          {value}
-          {unit && <span className="text-body text-ink-subtle"> {unit}</span>}
-        </span>
-        {aside}
+        <dl className="grid gap-1.5">
+          {DIFFICULTIES.map((d) => (
+            <div key={d} className="flex items-center justify-between gap-3">
+              <dt className="inline-flex items-center gap-2 text-caption text-ink-subtle">
+                <DifficultyBars difficulty={d} />
+                {DIFFICULTY_LABEL[d]}
+              </dt>
+              <dd className="text-label text-ink tabular-nums">{stats.counts[d].solved}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
-      {children}
-    </div>
+    </Metric>
   )
 }
 
-function Activity({ days }: { days: Stats['days'] }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const weeks = useWeeksThatFit(ref)
+function Attempts({ weeks, labels, total }: { weeks: Stats['weeks']; labels: string[]; total: number }) {
+  const counts = weeks.map((w) => w.attempts)
+  const average = Math.round(counts.reduce((sum, n) => sum + n, 0) / (counts.length || 1))
   return (
-    <Block title="Activity" aside={weeks > 0 && `Last ${weeks} weeks`}>
-      <div ref={ref} className="mx-5 mt-3 mb-5 flex-1">
-        <ActivityHeatmap days={days} weeks={weeks} />
+    <Metric
+      label="Attempts this week"
+      port={(counts.at(-1) ?? 0) >= average ? CLEAN : SLOW}
+      order={2}
+      value={counts.at(-1) ?? 0}
+      note={
+        <span className="text-caption text-ink-subtle tabular-nums">
+          {counts.at(-2) ?? 0} last week · {total} in all
+        </span>
+      }
+    >
+      <GlowChart
+        values={counts}
+        labels={labels}
+        domain={[0, Math.max(1, ...counts)]}
+        reference={{ value: average, label: `Average ${average}` }}
+        format={(n) => `${n} ${n === 1 ? 'attempt' : 'attempts'}`}
+        label={`Attempts per week over the last ${counts.length} weeks`}
+        className="mt-auto h-28"
+      />
+    </Metric>
+  )
+}
+
+function Activity({ days, streak }: { days: Stats['days']; streak: number }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const { weeks, cell } = useWeeksThatFit(ref)
+  const practiceDays = Object.keys(days).length
+  return (
+    <Block title="Activity" port={streak > 0 ? CLEAN : undefined} order={3} aside={weeks > 0 && `Last ${weeks} weeks`}>
+      <dl className="flex flex-wrap gap-x-10 gap-y-3 px-5 pt-3">
+        <div className="grid gap-1">
+          <dt className="text-caption text-ink-subtle">Streak</dt>
+          <dd className="font-display text-display-sm text-ink tabular-nums">
+            {streak}
+            <span className="ml-1 font-sans text-body tracking-normal text-ink-subtle">{streak === 1 ? 'day' : 'days'}</span>
+          </dd>
+        </div>
+        <div className="grid gap-1">
+          <dt className="text-caption text-ink-subtle">Practice days this year</dt>
+          <dd className="font-display text-display-sm text-ink tabular-nums">{practiceDays}</dd>
+        </div>
+      </dl>
+      <div ref={ref} className="mx-5 mt-5 mb-5 flex-1">
+        <ActivityHeatmap days={days} weeks={weeks} cell={cell} />
       </div>
     </Block>
   )
 }
 
-/** Problems last marked "Not yet" for solving again, longest waiting first, each a click from a new attempt. */
-function UpNext({ redo }: { redo: Stats['redo'] }) {
+/** Problems due to be solved again from memory, most days late first, each a click from a new attempt. */
+function Review({ review, className }: { review: Stats['review']; className?: string }) {
   const startAttempt = useStartAttempt()
+  const { items, due, reviewed_today: reviewed, per_day: perDay, next_due: next } = review
   return (
-    <Block title="Up next" aside={redo.length > UP_NEXT ? `${UP_NEXT} of ${redo.length} marked "Not yet"` : 'Marked "Not yet"'}>
-      {redo.length === 0 ? (
-        <p className="px-5 pt-2 pb-5 text-body text-ink-subtle">
-          Answer "Not yet" to solving a problem again and it waits here until you redo it.
+    <Node title="Due for review" live order={2} className={className} bodyClassName="p-5">
+      {due > 0 ? (
+        <p className="text-caption text-ink-subtle tabular-nums">
+          <span className="mr-1.5 font-display text-display-sm text-ink">{due}</span>due · most overdue first
         </p>
       ) : (
-        <ul className="p-2">
-          {redo.slice(0, UP_NEXT).map((item) => (
-            <li
+        <p className="text-caption text-ink-subtle">Problems you don’t solve cleanly come back here</p>
+      )}
+      {items.length === 0 ? (
+        <p className="mt-6 max-w-[36ch] text-body text-ink-muted">
+          {reviewed >= perDay && due > 0
+            ? `${reviewed} reviewed today. The rest come back tomorrow.`
+            : next
+              ? `${reviewed ? `${reviewed} reviewed today. ` : ''}Nothing due. Next review ${formatDay(next)}.`
+              : 'Nothing to review yet. They come back spaced out until they stick.'}
+        </p>
+      ) : (
+        <ul className="mt-4 divide-y divide-hairline">
+          {items.map((item) => (
+            <ProblemRow
               key={item.problem_id}
-              className="relative grid grid-cols-[1rem_minmax(0,1fr)_auto_auto] items-center gap-3 rounded-md py-1.5 pr-1.5 pl-3 transition-colors duration-120 ease-out hover:bg-surface-2"
-            >
-              <span>{item.outcome && <SolveStatus outcome={item.outcome} />}</span>
-              <ProblemLink problemId={item.problem_id} className="truncate text-body text-ink after:absolute after:inset-0">
-                {item.leetcode_id != null && <span className="mr-1.5 text-ink-subtle tabular-nums">{item.leetcode_id}</span>}
-                {item.title}
-              </ProblemLink>
-              <span className="text-caption text-ink-subtle tabular-nums max-sm:hidden">{formatDate(item.attempted_at)}</span>
-              <Button
-                className="relative"
-                title="Start an attempt (opens LeetCode)"
-                disabled={startAttempt.isPending}
-                onClick={() => startAttempt.start({ id: item.problem_id, url: item.url })}
-              >
-                Redo
-              </Button>
-            </li>
+              problemId={item.problem_id}
+              leetcodeId={item.leetcode_id}
+              title={item.title}
+              outcome={item.outcome}
+              meta={formatDue(item)}
+              action={
+                <Button
+                  className="relative"
+                  title="Solve it again from memory (opens LeetCode)"
+                  disabled={startAttempt.isPending}
+                  onClick={() => startAttempt.start({ id: item.problem_id, url: item.url })}
+                >
+                  Redo
+                </Button>
+              }
+            />
           ))}
         </ul>
       )}
-    </Block>
+      {due > BACKLOG && (
+        <p className="mt-4 text-caption text-ink-subtle">{due} waiting. Log fewer new problems for a few days so they drain.</p>
+      )}
+      {/* only when the list above doesn't already show them all */}
+      {due > items.length && (
+        <div className="mt-auto pt-6">
+          <Button asChild className="h-10 w-full">
+            <Link to="/problems?due=true">See all {due} due</Link>
+          </Button>
+        </div>
+      )}
+    </Node>
   )
 }
 
@@ -280,6 +327,8 @@ function Topics({
     <Tabs value={view} onValueChange={onView}>
       <Block
         title="Topics"
+        order={6}
+        className="overflow-hidden"
         aside={
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             {view === 'map' ? <RatingLegend /> : <span className="text-caption text-ink-subtle">Weakest first</span>}
@@ -298,7 +347,7 @@ function Topics({
         <TabsContent value="table">
           <TopicTable categories={categories} />
         </TabsContent>
-        <TabsContent value="map" className="p-5">
+        <TabsContent value="map" className="dot-grid mt-4 border-t border-hairline p-6">
           <TopicMap categories={categories} />
         </TabsContent>
       </Block>
@@ -306,7 +355,7 @@ function Topics({
   )
 }
 
-// a table inside a panel: no sticky frame-coloured header, edges padded like the panel heading
+// a table inside a card: no sticky frame-coloured header, edges padded like the card heading
 const HEAD = 'static h-9 bg-transparent'
 
 /** Every topic, weakest first and unstarted ones last: rating, score, its last 8 weeks and the change over them. */
@@ -317,20 +366,24 @@ function TopicTable({ categories }: { categories: CategoryStats[] }) {
       <TableHeader>
         <TableRow>
           <TableHead className={HEAD}>Topic</TableHead>
-          <TableHead className={cn(HEAD, 'w-36 max-sm:hidden')}>Rating</TableHead>
-          <TableHead className={cn(HEAD, 'w-32 max-sm:w-24')}>Score</TableHead>
-          <TableHead className={cn(HEAD, 'w-24 max-xl:hidden')}>{CHANGE_WEEKS} weeks</TableHead>
-          <TableHead className={cn(HEAD, 'w-20 text-right max-sm:w-16')}>Change</TableHead>
-          <TableHead className={cn(HEAD, 'w-20 text-right max-sm:hidden')}>Solved</TableHead>
+          <TableHead className={cn(HEAD, 'w-32 max-sm:hidden lg:w-[16%]')}>Rating</TableHead>
+          <TableHead className={cn(HEAD, 'w-32 max-sm:w-24 lg:w-[18%]')}>Score</TableHead>
+          <TableHead className={cn(HEAD, 'w-[12%] max-xl:hidden')}>{CHANGE_WEEKS} weeks</TableHead>
+          <TableHead className={cn(HEAD, 'w-20 text-right max-sm:w-16 lg:w-[10%]')}>Change</TableHead>
+          <TableHead className={cn(HEAD, 'w-16 max-sm:hidden lg:w-[22%] lg:pl-10')}>Solved</TableHead>
+          <TableHead className={cn(HEAD, 'w-16 pl-0 text-right max-md:hidden')}>
+            <span aria-hidden>Copy</span>
+            <span className="sr-only">Copy for LLM</span>
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody className="[&>tr:last-child>td]:border-b-0">
         {rows.map((c) => {
           const then = c.trend.at(-1 - CHANGE_WEEKS)
           return (
-            <TableRow key={c.slug} interactive className="hover:bg-surface-2">
+            <TableRow key={c.slug} className="hover:bg-surface-2/60">
               <TableCell>
-                <Link to={`/categories/${c.slug}`} className="text-body text-ink after:absolute after:inset-0 md:whitespace-nowrap">
+                <Link to={`/categories/${c.slug}`} className="rounded-sm text-body text-ink underline-offset-4 hover:underline lg:whitespace-nowrap">
                   {c.name}
                 </Link>
               </TableCell>
@@ -347,8 +400,20 @@ function TopicTable({ categories }: { categories: CategoryStats[] }) {
                 <Sparkline values={c.trend.slice(-1 - CHANGE_WEEKS)} domain={[0, 100]} width={72} height={20} />
               </TableCell>
               <TableCell className="text-right text-body">{c.score != null && then != null && <Delta value={c.score - then} />}</TableCell>
-              <TableCell className="text-right text-body text-ink-subtle tabular-nums max-sm:hidden">
-                {DIFFICULTIES.reduce((n, d) => n + c.counts[d].solved, 0)}
+              <TableCell className="text-body text-ink-subtle tabular-nums max-sm:hidden lg:pl-10">
+                {/* each difficulty from 1024px, where the table has room; the total below */}
+                <span className="lg:hidden">{DIFFICULTIES.reduce((n, d) => n + c.counts[d].solved, 0)}</span>
+                <span className="flex gap-4 max-lg:hidden" aria-label={DIFFICULTIES.map((d) => `${c.counts[d].solved} ${d}`).join(', ')}>
+                  {DIFFICULTIES.map((d) => (
+                    <span key={d} aria-hidden className="inline-flex w-10 items-center gap-1.5 text-body tabular-nums">
+                      <DifficultyBars difficulty={d} />
+                      <span className={c.counts[d].solved ? 'text-ink' : 'text-ink-tertiary'}>{c.counts[d].solved}</span>
+                    </span>
+                  ))}
+                </span>
+              </TableCell>
+              <TableCell className="py-0 pl-0 text-right max-md:hidden">
+                {c.score != null && <CopyTopic slug={c.slug} name={c.name} />}
               </TableCell>
             </TableRow>
           )
@@ -358,25 +423,47 @@ function TopicTable({ categories }: { categories: CategoryStats[] }) {
   )
 }
 
+/** Copy a topic's attempts for an LLM straight from the table, without opening the topic. */
+function CopyTopic({ slug, name }: { slug: string; name: string }) {
+  const { copy, copying } = useCopyForLlm()
+  return (
+    <Tip label="Copy for LLM">
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={`Copy ${name} for LLM`}
+        disabled={copying}
+        onClick={() => copy(`category=${encodeURIComponent(slug)}`)}
+        className="text-ink-subtle hover:text-ink"
+      >
+        <CopyIcon />
+      </Button>
+    </Tip>
+  )
+}
+
+// a bar's fill: blue into violet, lit like the chart lines
+const GLOW_BAR = 'bg-[linear-gradient(90deg,var(--color-primary),var(--color-violet))] shadow-[0_2px_8px_-2px_color-mix(in_srgb,var(--color-violet)_70%,transparent)]'
+
 /** The tags picked when logging, over the last 30 days, most first. */
 function Tripped({ counts }: { counts: Stats['tripped'] }) {
   const rows = TRIPS.map((trip) => ({ ...trip, count: counts[trip.value] ?? 0 })).sort((a, b) => b.count - a.count)
   const most = rows[0].count
   return (
-    <Block title="What trips you up" aside="Last 30 days">
+    <Block title="What trips you up" port={most > 0 ? TRIPPED : undefined} order={4} aside="Last 30 days">
       {most === 0 ? (
         <p className="px-5 pt-2 pb-5 text-body text-ink-subtle">
           Tag what tripped you up when you log an attempt, and the pattern shows up here.
         </p>
       ) : (
-        <ul className="grid gap-3 px-5 pt-3 pb-5">
+        <ul className="grid gap-3.5 px-5 pt-4 pb-5">
           {rows.map((row) => (
-            <li key={row.value} className="grid grid-cols-[minmax(0,1fr)_28%_1.5rem] items-center gap-3 max-sm:grid-cols-[minmax(0,1fr)_20%_1.5rem]">
+            <li key={row.value} className="grid grid-cols-[minmax(0,1fr)_32%_1.5rem] items-center gap-3 max-sm:grid-cols-[minmax(0,1fr)_24%_1.5rem]">
               <span className="truncate text-body text-ink-muted" title={row.label}>
                 {row.label}
               </span>
-              <span aria-hidden className="h-1.5 overflow-hidden rounded-full bg-hairline">
-                <span className="block h-full rounded-full bg-primary/45" style={{ width: `${(row.count / most) * 100}%` }} />
+              <span aria-hidden className="h-1.5 rounded-full bg-hairline">
+                {row.count > 0 && <span className={cn('block h-full rounded-full', GLOW_BAR)} style={{ width: `${(row.count / most) * 100}%` }} />}
               </span>
               <span className="text-right text-body text-ink tabular-nums">{row.count}</span>
             </li>
@@ -389,12 +476,14 @@ function Tripped({ counts }: { counts: Stats['tripped'] }) {
 
 /** Median time to solve per difficulty over the last 30 days; the bar's midpoint is the target, so past it turns amber. */
 function SolveTimes({ seconds, target }: { seconds: Stats['solve_sec']; target: Stats['target_min'] }) {
+  const slow = DIFFICULTIES.some((d) => seconds[d] != null && Math.round(seconds[d] / 60) > target[d])
   return (
-    <Block title="Time to solve" aside="Median vs target, last 30 days">
-      {/* spread over the panel's height when it sits beside the taller What trips you up */}
-      <ul className="grid flex-1 content-between gap-4 px-5 pt-3 pb-5">
+    <Block title="Time to solve" port={slow ? SLOW : CLEAN} order={5} aside="Median vs target, last 30 days">
+      {/* spread over the card's height when it sits beside the taller What trips you up */}
+      <ul className="grid flex-1 content-between gap-5 px-5 pt-4 pb-5">
         {DIFFICULTIES.map((d) => {
           const minutes = seconds[d] == null ? null : Math.round(seconds[d] / 60)
+          const over = minutes != null && minutes > target[d]
           return (
             <li key={d} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5">
               <span className="inline-flex items-center gap-2 text-body text-ink-muted">
@@ -404,7 +493,12 @@ function SolveTimes({ seconds, target }: { seconds: Stats['solve_sec']; target: 
               <span aria-hidden className="relative col-span-2 row-start-2 h-1.5 rounded-full bg-hairline">
                 {minutes != null && (
                   <span
-                    className={cn('block h-full rounded-full', minutes > target[d] ? 'bg-medium' : 'bg-easy')}
+                    className={cn(
+                      'block h-full rounded-full',
+                      over
+                        ? 'bg-[linear-gradient(90deg,color-mix(in_srgb,var(--color-medium)_55%,transparent),var(--color-medium))]'
+                        : 'bg-[linear-gradient(90deg,color-mix(in_srgb,var(--color-easy)_55%,transparent),var(--color-easy))]',
+                    )}
                     style={{ width: `${Math.min(100, (minutes / (2 * target[d])) * 100)}%` }}
                   />
                 )}
@@ -415,7 +509,7 @@ function SolveTimes({ seconds, target }: { seconds: Stats['solve_sec']; target: 
                   'No solves'
                 ) : (
                   <>
-                    <span className="text-label text-ink">{minutes}m</span> / {target[d]}m
+                    <span className="font-display text-[18px] leading-none font-normal text-ink">{minutes}m</span> / {target[d]}m
                   </>
                 )}
               </span>

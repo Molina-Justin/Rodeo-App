@@ -10,6 +10,7 @@ import {
   type Attempt,
 } from '../api/attempts'
 import { api } from '../api/client'
+import { queueKey } from '../api/queue'
 import { DIFFICULTY_LABEL } from '../lib/difficulty'
 import { stopRecording } from '../lib/recorder'
 import { formatClock, useNow } from '../lib/time'
@@ -73,6 +74,7 @@ function LogAttempt({ attempt, finishedAt, onDone }: { attempt: Attempt; finishe
       // the page underneath stays, so whatever it shows has to catch up
       queryClient.invalidateQueries({ queryKey: ['problems'] })
       queryClient.invalidateQueries({ queryKey: ['stats'] })
+      queryClient.invalidateQueries({ queryKey: queueKey })
       done('Attempt logged')
     },
   })

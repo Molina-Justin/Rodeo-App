@@ -100,12 +100,13 @@ def test_streak_counts_back_from_today_or_yesterday():
     assert stats(NOW + timedelta(days=2)).streak == 0
 
 
-def test_category_score_weights_difficulty_and_recency():
-    # two-sum 100 at weight 1, kth-largest 80 at weight 2 halved by 30 days
+def test_each_problem_scores_under_its_most_specific_category():
+    # kth-largest is tagged array and heap: Heap has fewer problems, so it counts there only;
+    # add-two-numbers ties Linked List and Math & Geometry, so the earlier topic wins
+    assert stats().topic_of == {1: "arrays-hashing", 2: "linked-list", 3: "heap"}
     arrays = category("arrays-hashing")
     assert arrays.parents == []
-    assert arrays.score == 88  # (100 + 75) / 2: the medium's double weight halved by 30 days
-    assert arrays.rating == "interview_ready"
+    # browsing still counts every tag
     assert {d: (c.solved, c.total) for d, c in arrays.counts.items()} == {
         "easy": (1, 1),
         "medium": (1, 1),
@@ -113,15 +114,46 @@ def test_category_score_weights_difficulty_and_recency():
     }
 
 
-def test_category_score_uses_each_problems_latest_attempt():
+def test_category_score_is_quality_times_coverage():
+    # two-sum, solved on your own today with no confidence answer: 1.0 x 0.95
+    # this tiny catalog's topic has 3 free points, so the target is 2 and an easy fills half
+    arrays = category("arrays-hashing")
+    assert (arrays.quality, arrays.points, arrays.target) == (95, 1, 2)
+    assert (arrays.score, arrays.rating, arrays.first_tries) == (48, "practicing", 0)
+
+
+def test_unsolved_problems_add_quality_evidence_but_no_coverage():
+    # add-two-numbers, unfinished twice: credit 0.1 x 0.95, the next-day redo weighing a quarter
     linked = category("linked-list")
     assert linked.parents == ["two-pointers"]
-    assert (linked.score, linked.rating) == (20, "learning")
-    assert linked.trend[-3:] == [None, None, 20]
+    assert (linked.quality, linked.points, linked.score, linked.rating) == (9, 0, 0, "learning")
+    assert linked.trend[-3:] == [None, None, 0]
 
 
-def test_trend_scores_each_week_end():
-    assert category("arrays-hashing").trend[-6:] == [None, 75, 75, 75, 75, 88]
+def test_trend_holds_for_a_month_then_fades_without_practice():
+    # kth-largest, solved with help 30 days ago: 0.6 x 0.95, not fading until it's a month old
+    assert category("heap").trend[-6:] == [None, 57, 57, 57, 57, 57]
+    assert category("heap", NOW + timedelta(days=60)).score == 49
+
+
+def test_an_attempt_just_ahead_of_the_clock_counts_now():
+    with Session() as session:
+        problem = session.query(Problem).filter_by(slug="add-two-numbers").one()
+        session.add(
+            Attempt(
+                problem=problem,
+                status=AttemptStatus.logged,
+                started_at=NOW + timedelta(minutes=2),
+                duration_sec=600,
+                outcome=Outcome.alone,
+                confidence=Confidence.yes,
+                tripped=[],
+                score=attempt_score(problem.difficulty, Outcome.alone, 600),
+            )
+        )
+        session.commit()
+    linked = category("linked-list")
+    assert linked.points == 2 and linked.score == linked.trend[-1] > 0
 
 
 def test_category_without_attempts_is_unstarted():
@@ -151,11 +183,11 @@ def test_days_count_attempts_per_day_for_a_year():
     assert date(2026, 9, 14) not in stats(NOW + timedelta(days=340)).days
 
 
-def test_readiness_averages_started_topics_each_week():
+def test_readiness_averages_every_topic_with_unstarted_ones_as_zero():
     s = stats()
-    started = [c.score for c in s.categories if c.score is not None]
-    assert s.readiness[-1] == round(sum(started) / len(started))
-    assert s.readiness[0] is None
+    assert s.readiness[-1] == round((48 + 0 + 57) / 18)
+    assert s.readiness[-6] is None  # before the first attempt
+    assert s.ready_needs.model_dump() == {"quality": 85, "first_tries": 2}
 
 
 def test_solve_time_is_the_recent_median_against_the_target():
@@ -164,19 +196,20 @@ def test_solve_time_is_the_recent_median_against_the_target():
     assert s.target_min == {"easy": 15, "medium": 25, "hard": 40}
 
 
-def test_redo_lists_problems_last_marked_not_yet_oldest_first():
-    with Session() as session:
-        for a in session.query(Attempt).filter_by(status=AttemptStatus.logged):
-            a.confidence = Confidence.not_yet
-        # a later attempt that went fine takes add-two-numbers off the list
-        session.query(Attempt).filter_by(
-            started_at=datetime(2026, 10, 13, 9)
-        ).one().confidence = Confidence.yes
-        session.commit()
-    redo = stats().redo
-    assert [r.title for r in redo] == ["Kth Largest Element in an Array", "Two Sum"]
-    assert redo[0].outcome == "hint"
+def test_review_lists_problems_due_and_leaves_out_the_running_one():
+    review = stats().review
+    # two-sum was clean on the first try; add-two-numbers has an attempt running
+    assert [(i.title, i.days_late, i.outcome) for i in review.items] == [
+        ("Kth Largest Element in an Array", 27, "hint")
+    ]
+    assert (review.due, review.reviewed_today, review.next_due) == (1, 0, None)
 
 
 def test_stats_endpoint():
     assert TestClient(app).get("/api/stats").json()["attempts"] == 4
+
+
+def test_problems_filter_by_due():
+    titles = [p["title"] for p in TestClient(app).get("/api/problems?due=true").json()["items"]]
+    assert "Kth Largest Element in an Array" in titles
+    assert "Two Sum" not in titles  # clean on the first try
