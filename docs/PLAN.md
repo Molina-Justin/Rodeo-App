@@ -128,12 +128,13 @@ Rules and docs only.
 ### 05 · problems-api
 - `GET /api/problems` — filter by category, difficulty, attempted/unattempted, search; paginated; includes last attempt + best score
 - `GET /api/problems/{id}`; `POST /api/problems` for custom problems
+- `category_problems` override table + curated NeetCode 150 slugs for 2-D DP and Intervals (LeetCode has no tag for either)
 
 **Done when:** endpoints tested for filters and pagination.
 
 ### 06 · frontend-scaffold
 - Vite React TS, Tailwind v4, tokens from `DESIGN.md`, fonts
-- Router, TanStack Query, typed API client, `/api` proxy; ESLint + `tsc` in `make check`
+- Router, TanStack Query, typed API client (generated from OpenAPI), `/api` proxy; Oxlint + `tsc` in `make check`
 
 **Done when:** blank page renders with correct fonts/colors on the dark canvas.
 
