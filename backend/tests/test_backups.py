@@ -1,3 +1,4 @@
+import json
 import zipfile
 from datetime import UTC, datetime, timedelta
 
@@ -91,13 +92,36 @@ def test_restore_refuses_unknown_and_unreadable_backups():
     assert client.post("/api/backups/20990101T000000.000Z-daily.zip/restore").status_code == 422
 
 
-def test_keeps_the_newest_twenty(monkeypatch):
+def test_keeps_the_newest_ten(monkeypatch):
+    assert backups.KEEP == 10
     monkeypatch.setattr(backups, "KEEP", 3)
     made = [create_backup("daily").name for _ in range(5)]
     assert [b["name"] for b in list_backups()] == made[:1:-1]
 
 
-def test_daily_backup_only_once_a_day():
+def test_daily_backup_only_once_a_day_and_only_when_something_changed():
+    later = lambda days: datetime.now(UTC) + timedelta(days=days)  # noqa: E731
     assert ensure_daily() is not None
     assert ensure_daily() is None
-    assert ensure_daily(datetime.now(UTC) + timedelta(hours=25)) is not None
+    assert ensure_daily(later(2)) is None  # nothing changed
+    log_attempt("two-sum")
+    assert ensure_daily(later(2)) is not None
+    write_audio("a.webm", b"sound")
+    assert ensure_daily(later(4)) is not None
+
+
+def test_a_backup_from_before_fingerprints_counts_as_changed():
+    path = create_backup("daily")
+    with zipfile.ZipFile(path) as zf:
+        manifest, db = zf.read("manifest.json"), zf.read("rodeo.db")
+    old = json.loads(manifest)
+    del old["fingerprint"]
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.writestr("manifest.json", json.dumps(old))
+        zf.writestr("rodeo.db", db)
+    assert ensure_daily(datetime.now(UTC) + timedelta(days=2)) is not None
+
+
+def test_a_restore_always_saves_what_it_replaces():
+    name = create_backup("daily").name
+    assert restore(name)["kind"] == "before-restore"  # though nothing changed
