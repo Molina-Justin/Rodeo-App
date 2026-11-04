@@ -1,37 +1,52 @@
 /* Single source: DESIGN.md front matter. Defaults cleared so only these tokens exist. */
 @theme {
   --color-*: initial;
-  --color-primary: #4f7bf7;
-  --color-on-primary: #ffffff;
-  --color-primary-hover: #7397ff;
-  --color-primary-pressed: #3f68db;
-  --color-primary-tint: #4f7bf71f;
-  --color-ink: #f7f8f8;
-  --color-ink-muted: #d0d6e0;
-  --color-ink-subtle: #8a8f98;
-  --color-ink-tertiary: #62666d;
-  --color-canvas: #08090a;
-  --color-frame: #0c0d0e;
-  --color-surface-1: #0f1011;
-  --color-surface-2: #141516;
-  --color-surface-3: #18191a;
-  --color-surface-4: #1c1d1f;
-  --color-hairline: #23252a;
-  --color-hairline-strong: #34343a;
-  --color-easy: #27a644;
-  --color-medium: #e5a33b;
-  --color-hard: #eb5757;
-  --color-overlay: #000000b3;
+  --color-primary: #5b9dff;
+  --color-on-primary: #0b1426;
+  --color-primary-hover: #7db2ff;
+  --color-primary-pressed: #4787eb;
+  --color-primary-tint: #5b9dff1f;
+  --color-ink: #f4f4f5;
+  --color-ink-muted: #c6c6cc;
+  --color-ink-subtle: #8e8e96;
+  --color-ink-tertiary: #64646c;
+  --color-canvas: #050506;
+  --color-frame: #0b0b0c;
+  /* a node: a translucent shell (label row) the grid shows through, around an opaque inset body */
+  --color-node: #ffffff0d;
+  --color-node-body: #121214;
+  --color-surface-1: #1b1b1e;
+  --color-surface-2: #28282c;
+  --color-surface-3: #2e2e33;
+  --color-surface-4: #35353a;
+  --color-hairline: #242427;
+  --color-hairline-strong: #36363b;
+  /* blue's partner in glows: only inside gradients and blooms, never a fill or text of its own */
+  --color-violet: #e07ad8;
+  /* the port colours: clean, slow, tripped */
+  --color-easy: #3dd68c;
+  --color-medium: #f4cf3f;
+  --color-hard: #f0525e;
+  --color-overlay: #000000b8;
 
   --font-*: initial;
-  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-sans: "Urbanist Variable", ui-sans-serif, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --font-display: "Urbanist Variable", ui-sans-serif, sans-serif;
 
   --text-*: initial;
-  --text-page-title: 24px;
+  --text-page-title: 26px;
   --text-page-title--line-height: 1.25;
   --text-page-title--letter-spacing: -0.5px;
-  --text-page-title--font-weight: 600;
+  --text-page-title--font-weight: 500;
+  --text-display: 52px;
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -1.5px;
+  --text-display--font-weight: 300;
+  --text-display-sm: 30px;
+  --text-display-sm--line-height: 1.1;
+  --text-display-sm--letter-spacing: -0.6px;
+  --text-display-sm--font-weight: 300;
   --text-section: 18px;
   --text-section--line-height: 1.3;
   --text-section--letter-spacing: -0.3px;
@@ -42,7 +57,7 @@
   --text-stat--font-weight: 600;
   --text-body: 14px;
   --text-body--line-height: 1.5;
-  --text-body--letter-spacing: -0.05px;
+  --text-body--letter-spacing: 0.1px;
   --text-prose: 15px;
   --text-prose--line-height: 1.65;
   --text-label: 13px;
@@ -63,8 +78,9 @@
   --radius-*: initial;
   --radius-xs: 4px;
   --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-card: 20px;
 
   --shadow-*: initial;
   --shadow-pop: 0 16px 48px #00000080;
@@ -78,6 +94,7 @@
   --animate-sheet-in: sheet-in 180ms ease-out;
   --animate-sheet-out: sheet-in 120ms ease-out reverse;
   --animate-pulse-dot: pulse-dot 2s ease-in-out infinite;
+  --animate-node-in: node-in 640ms cubic-bezier(0.16, 1, 0.3, 1) both;
 
   @keyframes fade-in {
     from {
@@ -88,6 +105,13 @@
     from {
       opacity: 0;
       scale: 0.98;
+    }
+  }
+  @keyframes node-in {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+      filter: blur(6px);
     }
   }
   @keyframes pulse-dot {
@@ -144,25 +168,29 @@
 
 /* Light theme: same roles, light values. index.html sets data-theme before first paint. */
 :root[data-theme='light'] {
-  --color-primary: #3d6ae0;
-  --color-primary-hover: #2f5bd0;
-  --color-primary-pressed: #2a50b8;
-  --color-primary-tint: #3d6ae01a;
-  --color-ink: #16171a;
-  --color-ink-muted: #3a3e45;
-  --color-ink-subtle: #696e77;
-  --color-ink-tertiary: #9a9ea6;
-  --color-canvas: #f3f3f5;
-  --color-frame: #ffffff;
-  --color-surface-1: #f8f8fa;
-  --color-surface-2: #e9e9ed;
+  --color-primary: #2a6ad6;
+  --color-on-primary: #ffffff;
+  --color-primary-hover: #1f5dc6;
+  --color-primary-pressed: #1b52ad;
+  --color-primary-tint: #2a6ad61a;
+  --color-ink: #151517;
+  --color-ink-muted: #3b3b41;
+  --color-ink-subtle: #6a6a72;
+  --color-ink-tertiary: #9c9ca4;
+  --color-canvas: #e9e9ec;
+  --color-frame: #f5f5f7;
+  --color-node: #0000000a;
+  --color-node-body: #ffffff;
+  --color-surface-1: #f7f7f9;
+  --color-surface-2: #ececef;
   --color-surface-3: #ffffff;
-  --color-surface-4: #f0f0f3;
-  --color-hairline: #e4e4e8;
-  --color-hairline-strong: #d2d3d8;
-  --color-easy: #1f9a3d;
-  --color-medium: #d48e1f;
-  --color-hard: #d93636;
+  --color-surface-4: #f2f2f4;
+  --color-hairline: #e0e0e4;
+  --color-hairline-strong: #cfcfd5;
+  --color-violet: #c45ec0;
+  --color-easy: #1d9e5e;
+  --color-medium: #cc9a0a;
+  --color-hard: #d93644;
   --color-overlay: #0b0c0e52;
   --shadow-pop: 0 12px 32px #0000001f, 0 2px 6px #00000014;
   --shadow-lift: 0 1px 2px #0000000a;

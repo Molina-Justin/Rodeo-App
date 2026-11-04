@@ -1,36 +1,38 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { useStartAttempt } from '../api/attempts'
 import { useSyncProblems } from '../api/catalog'
 import { api, type Schemas } from '../api/client'
 import { Page } from '../components/layout/page'
 import { Button } from '../components/ui/button'
-import { DifficultyDot, DifficultyTag } from '../components/ui/difficulty-tag'
+import { DifficultyBars, DifficultyTag } from '../components/ui/difficulty-tag'
+import { SolveStatus } from '../components/ui/solve-status'
 import { EmptyState } from '../components/ui/empty-state'
 import { Input } from '../components/ui/input'
 import { ArrowDownIcon, ArrowUpIcon, ColumnsIcon, FilterIcon, SortIcon } from '../components/ui/icons'
 import { MenuButton, type MenuOption, type MenuSection } from '../components/ui/menu-button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table'
+import { ProblemContextMenu, ProblemMenuButton } from '../components/problem-actions'
 import { ProblemLink } from '../components/problem-sheet'
 import { cn } from '../lib/utils'
 import { useShortcut } from '../lib/shortcut'
 import { readStorage, writeStorage } from '../lib/storage'
 
 const PAGE_SIZE = 50
-const MENU_FILTERS = ['category', 'difficulty', 'status']
+const MENU_FILTERS = ['category', 'difficulty', 'status', 'due']
 const FILTERS = ['q', ...MENU_FILTERS]
 const HIDDEN_COLUMNS = 'rodeo.hiddenColumns'
 
 const difficulties = [
-  { value: 'easy', label: 'Easy', icon: <DifficultyDot difficulty="easy" /> },
-  { value: 'medium', label: 'Medium', icon: <DifficultyDot difficulty="medium" /> },
-  { value: 'hard', label: 'Hard', icon: <DifficultyDot difficulty="hard" /> },
+  { value: 'easy', label: 'Easy', icon: <DifficultyBars difficulty="easy" /> },
+  { value: 'medium', label: 'Medium', icon: <DifficultyBars difficulty="medium" /> },
+  { value: 'hard', label: 'Hard', icon: <DifficultyBars difficulty="hard" /> },
 ]
 const statuses = [
   { value: 'attempted', label: 'Attempted' },
   { value: 'unattempted', label: 'Not attempted' },
 ]
+const reviews = [{ value: 'true', label: 'Due for review' }]
 const sorts = [
   { value: 'number', label: 'Number' },
   { value: 'title', label: 'Title' },
@@ -49,7 +51,7 @@ type Problem = Schemas['ProblemOut']
 type Column = {
   key: string
   label: string
-  header?: string
+  header?: ReactNode
   /** on both th and td: width, alignment, responsive hiding */
   className?: string
   cellClassName?: string
@@ -66,6 +68,14 @@ const columns: Column[] = [
     cellClassName: 'text-ink-subtle',
     bar: 'w-6',
     cell: (p) => p.leetcode_id,
+  },
+  {
+    key: 'status',
+    label: 'Status',
+    header: <span className="sr-only">Status</span>,
+    className: 'w-8',
+    bar: 'w-4',
+    cell: (p) => p.best_outcome && <SolveStatus outcome={p.best_outcome} />,
   },
   {
     key: 'title',
@@ -145,6 +155,7 @@ function problemsQuery(params: URLSearchParams, page: number) {
   // both statuses checked means no status filter
   const status = params.getAll('status')
   if (status.length === 1) query.set('attempted', String(status[0] === 'attempted'))
+  if (params.get('due')) query.set('due', 'true')
   return query.toString()
 }
 
@@ -152,7 +163,6 @@ export default function Problems() {
   const [params, setParams] = useSearchParams()
   const page = Math.max(1, Number(params.get('page')) || 1)
   const hasFilters = FILTERS.some((key) => params.get(key))
-  const startAttempt = useStartAttempt()
 
   // start from the live URL: `params` lags while the router's transition renders, so quick clicks would drop changes
   const editParams = (edit: (next: URLSearchParams) => void) => {
@@ -259,6 +269,7 @@ export default function Problems() {
                 sections={[
                   filterSection('difficulty', 'Difficulty', difficulties),
                   filterSection('status', 'Status', statuses),
+                  filterSection('due', 'Review', reviews),
                   filterSection('category', 'Category', (categories.data ?? []).map((c) => ({ value: c.slug, label: c.name }))),
                 ]}
                 onClear={filterCount ? () => clearParams(MENU_FILTERS) : undefined}
@@ -327,7 +338,7 @@ export default function Problems() {
                         {column.header ?? column.label}
                       </TableHead>
                     ))}
-                    <TableHead className="w-24 max-md:hidden">
+                    <TableHead className="w-12 max-md:hidden">
                       <span className="sr-only">Actions</span>
                     </TableHead>
                   </TableRow>
@@ -335,13 +346,7 @@ export default function Problems() {
                 <TableBody>
                   {problems.data
                     ? problems.data.items.map((problem) => (
-                        <ProblemRow
-                          key={problem.id}
-                          problem={problem}
-                          columns={shown}
-                          onStart={() => startAttempt.start(problem)}
-                          starting={startAttempt.isPending}
-                        />
+                        <ProblemRow key={problem.id} problem={problem} columns={shown} />
                       ))
                     : Array.from({ length: 10 }, (_, i) => <SkeletonRow key={i} columns={shown} />)}
                 </TableBody>
@@ -370,36 +375,20 @@ export default function Problems() {
   )
 }
 
-function ProblemRow({
-  problem,
-  columns,
-  onStart,
-  starting,
-}: {
-  problem: Problem
-  columns: Column[]
-  onStart: () => void
-  starting: boolean
-}) {
+function ProblemRow({ problem, columns }: { problem: Problem; columns: Column[] }) {
   return (
-    <TableRow interactive className="group">
-      {columns.map((column) => (
-        <TableCell key={column.key} className={cn(column.className, column.cellClassName)}>
-          {column.cell(problem)}
+    <ProblemContextMenu problem={problem}>
+      <TableRow interactive className="group">
+        {columns.map((column) => (
+          <TableCell key={column.key} className={cn(column.className, column.cellClassName)}>
+            {column.cell(problem)}
+          </TableCell>
+        ))}
+        <TableCell className="pl-0 text-right max-md:hidden">
+          <ProblemMenuButton problem={problem} />
         </TableCell>
-      ))}
-      <TableCell className="text-right max-md:hidden">
-        {/* z-10 lifts the button above the row's stretched link */}
-        <Button
-          variant="ghost"
-          onClick={onStart}
-          disabled={starting}
-          className="relative z-10 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-        >
-          Start
-        </Button>
-      </TableCell>
-    </TableRow>
+      </TableRow>
+    </ProblemContextMenu>
   )
 }
 
