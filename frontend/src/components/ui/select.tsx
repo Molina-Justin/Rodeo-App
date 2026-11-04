@@ -1,7 +1,7 @@
 import { Select as S } from 'radix-ui'
 import { cx } from '../../lib/cx'
 import { CheckIcon, ChevronDownIcon } from './icons'
-import { control } from './styles'
+import { control, menu, menuItem } from './styles'
 
 export type Option<T extends string = string> = { value: T; label: string }
 
@@ -46,14 +46,14 @@ export function Select<T extends string>({
         <S.Content
           position="popper"
           sideOffset={4}
-          className="z-50 max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden rounded-lg border border-hairline-strong bg-surface-3 p-1 shadow-pop data-[state=open]:animate-fade-in"
+          className={cx(menu, 'max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden')}
         >
           <S.Viewport>
             {options.map((option) => (
               <S.Item
                 key={option.value}
                 value={option.value}
-                className="flex h-7 cursor-default items-center justify-between gap-4 rounded-sm px-2 text-body text-ink-muted outline-none select-none data-highlighted:bg-surface-4 data-highlighted:text-ink data-[state=checked]:text-ink max-md:h-10"
+                className={menuItem}
               >
                 <S.ItemText>{option.label}</S.ItemText>
                 <S.ItemIndicator className="text-ink-subtle">
