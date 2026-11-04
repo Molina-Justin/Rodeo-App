@@ -22,6 +22,7 @@ def seed_categories(session: Session) -> None:
         category.name = item["name"]
         category.position = position
         category.parent_slugs = item["parents"]
+        category.problem_slugs = item.get("problems", [])
         category.tags = [tag(s) for s in item["tags"]]
         session.add(category)
     session.commit()
