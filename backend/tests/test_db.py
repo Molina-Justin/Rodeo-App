@@ -18,6 +18,8 @@ def test_migrations_create_schema_matching_models():
         "attempts",
         "recordings",
         "transcript_segments",
+        "plans",
+        "plan_items",
     }
     # raises if models have drifted from the migrations
     command.check(Config(Path(__file__).parents[1] / "alembic.ini"))

@@ -1,4 +1,3 @@
-import { cn } from '@/lib/utils'
 import { OUTCOMES, labelOf, type Outcome } from '../../lib/answers'
 
 // how much of the solve was your own, Linear-style: a checked disc, then a shrinking pie, then an empty ring
@@ -20,7 +19,7 @@ export function SolveStatus({ outcome }: { outcome: Outcome }) {
       viewBox="0 0 16 16"
       role="img"
       aria-label={label}
-      className={cn('block size-4 shrink-0', outcome === 'alone' ? 'text-primary' : 'text-ink-muted')}
+      className="block size-4 shrink-0 text-primary"
     >
       <title>{label}</title>
       {outcome === 'alone' ? (

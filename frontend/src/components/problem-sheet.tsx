@@ -3,7 +3,9 @@ import { useState, type ComponentProps } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useCurrentAttempt, useStartAttempt, type Attempt } from '../api/attempts'
 import { api, type Schemas } from '../api/client'
+import { useQueue, useSetQueue } from '../api/queue'
 import { AttemptForm, type AttemptValues } from './attempt-form'
+import { AudioPlayer } from './audio-player'
 import { CopyForLlm } from './copy-for-llm'
 import { CodeEditor } from './editors/code-editor'
 import { LANGUAGES } from './editors/languages'
@@ -15,9 +17,18 @@ import { Button } from './ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog'
 import { Badge } from './ui/badge'
 import { DifficultyBars } from './ui/difficulty-tag'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu'
 import { EmptyState } from './ui/empty-state'
-import { BackIcon, ChevronRightIcon, CloseIcon, ExternalIcon, MoreIcon } from './ui/icons'
+import {
+  BackIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  CopyIcon,
+  DeleteIcon,
+  EditIcon,
+  ExternalIcon,
+  QueueAddIcon,
+  QueuedIcon,
+} from './ui/icons'
 import { Panel } from './ui/panel'
 import { Sheet, SheetClose, SheetContent } from './ui/sheet'
 import { SolveStatus } from './ui/solve-status'
@@ -40,6 +51,29 @@ export function ProblemLink({ problemId, ...props }: { problemId: number } & Omi
   next.set(PARAM, String(problemId))
   // marks the history entry, so closing can step back instead of stacking another one
   return <Link to={{ search: `?${next}` }} state={{ sheet: true }} {...props} />
+}
+
+/** Adds the problem to the end of Up next, or takes it out. */
+function QueueToggle({ problem }: { problem: Schemas['ProblemOut'] }) {
+  const queue = useQueue()
+  const setQueue = useSetQueue()
+  const list = queue.data ?? []
+  const at = list.findIndex((q) => q.id === problem.id)
+  return (
+    <Tip label={at < 0 ? 'Add to Up next' : `In Up next · #${at + 1}`}>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="In Up next"
+        aria-pressed={at >= 0}
+        disabled={!queue.data}
+        onClick={() => setQueue.mutate(at < 0 ? [...list, problem] : list.filter((q) => q.id !== problem.id))}
+        className="aria-pressed:bg-surface-2 aria-pressed:text-ink"
+      >
+        {at < 0 ? <QueueAddIcon /> : <QueuedIcon className="text-primary" />}
+      </Button>
+    </Tip>
+  )
 }
 
 /** A problem and its attempts, docked over whichever page linked to it (`?problem=ID`). */
@@ -136,6 +170,8 @@ function ProblemView({ id }: { id: number }) {
   const runningHere = current?.problem.id === p.id
   const list = attempts.data ?? []
   const selected = list.find((a) => a.id === selectedId) ?? (wide ? list[0] : undefined)
+  // retrieval practice: solve it from memory, then compare; topics would give the approach away
+  const hiding = runningHere && list.length > 0
 
   function select(id: number) {
     setSelectedId(id)
@@ -176,17 +212,19 @@ function ProblemView({ id }: { id: number }) {
             <DifficultyBars difficulty={p.difficulty} />
             {DIFFICULTY_LABEL[p.difficulty]}
           </Badge>
-          {p.categories.map((c) => (
-            <Badge key={c.slug} asChild>
-              <Link to={`/categories/${c.slug}`}>{c.name}</Link>
-            </Badge>
-          ))}
+          {!hiding &&
+            p.categories.map((c) => (
+              <Badge key={c.slug} asChild>
+                <Link to={`/categories/${c.slug}`}>{c.name}</Link>
+              </Badge>
+            ))}
           {p.paid_only && <Badge>Premium</Badge>}
           {p.ac_rate != null && (
             <span className="ml-2.5 text-caption text-ink-subtle">{p.ac_rate.toFixed(1)}% acceptance</span>
           )}
           {/* right of the badges while they fit, otherwise its own line; full width on phones */}
           <div className="ml-auto flex items-center gap-1 pl-2 max-sm:w-full max-sm:pl-0">
+            {!runningHere && <QueueToggle problem={p} />}
             {!runningHere && <RecordToggle iconOnly />}
             {runningHere ? (
               <Button variant={primary} onClick={openAttempt} className="max-sm:flex-1">
@@ -206,7 +244,11 @@ function ProblemView({ id }: { id: number }) {
         </div>
       </header>
 
-      {!wide && selected ? (
+      {hiding ? (
+        <div role="status" className="flex-1 overflow-y-auto p-5">
+          <EmptyState message="Your past attempts and this problem's topics are hidden while you solve it, so you recall it instead of rereading it. They come back when you log or discard the attempt. Skip LeetCode's own past submissions too." />
+        </div>
+      ) : !wide && selected ? (
         // key: each attempt opens scrolled to the top
         <div key={selected.id} className="flex-1 overflow-y-auto p-5">
           <Button
@@ -318,6 +360,10 @@ function AttemptItem({
         selected && 'bg-surface-2 hover:bg-surface-2',
       )}
     >
+      {/* the outcome is spelled out beside it, so the icon is only a visual cue here */}
+      <span aria-hidden className="w-4 shrink-0">
+        {attempt.outcome && <SolveStatus outcome={attempt.outcome} />}
+      </span>
       <span className="grid min-w-0 flex-1 grid-cols-[1fr_auto] gap-x-3 gap-y-0.5">
         <span className="truncate text-body text-ink">{formatDateTime(attempt.started_at)}</span>
         <span className="text-right text-body text-ink tabular-nums" aria-label={`Score ${attempt.score}`}>
@@ -370,26 +416,37 @@ function AttemptView({
     <article aria-label={`Attempt on ${formatDateTime(attempt.started_at)}`}>
       <div className="flex items-center gap-3">
         <h3 className="min-w-0 flex-1 text-section text-ink">{formatDateTime(attempt.started_at)}</h3>
-        {/* not modal: Delete opens a dialog straight from the menu */}
-        <DropdownMenu modal={false}>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Attempt actions" className="-mr-2 shrink-0">
-              <MoreIcon />
+        <div className="-mr-2 flex shrink-0 items-center gap-1">
+          {!editing && (
+            <Tip label="Edit">
+              <Button variant="ghost" size="icon" aria-label="Edit" onClick={() => setEditing(true)}>
+                <EditIcon />
+              </Button>
+            </Tip>
+          )}
+          <Tip label="Copy for LLM">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Copy for LLM"
+              disabled={copying}
+              onClick={() => void copy(`attempt=${attempt.id}`)}
+            >
+              <CopyIcon />
             </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuItem disabled={editing} onSelect={() => setEditing(true)}>
-              Edit
-            </DropdownMenuItem>
-            <DropdownMenuItem disabled={copying} onSelect={() => void copy(`attempt=${attempt.id}`)}>
-              Copy for LLM
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => setDeleteOpen(true)} className="text-hard data-highlighted:text-hard">
-              Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+          </Tip>
+          <Tip label="Delete">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Delete"
+              onClick={() => setDeleteOpen(true)}
+              className="hover:text-hard"
+            >
+              <DeleteIcon />
+            </Button>
+          </Tip>
+        </div>
       </div>
 
       {editing ? (
@@ -460,7 +517,8 @@ function AttemptDetails({ attempt }: { attempt: Attempt }) {
   if (!attempt.tripped.length && !attempt.code && !attempt.recordings.length && !attempt.notes_md)
     return <p className="text-body text-ink-subtle">No notes, code or recording for this attempt.</p>
   return (
-    <div className="grid gap-6">
+    // minmax(0, 1fr): a long code line scrolls inside the editor instead of widening the sheet
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       {attempt.tripped.length > 0 && (
         <div>
           <h3 className="text-label text-ink-muted">What tripped you up</h3>
@@ -516,7 +574,7 @@ function RecordingView({ recording }: { recording: Attempt['recordings'][number]
 
   return (
     <div className="grid gap-2">
-      <audio controls preload="metadata" src={`/api/recordings/${recording.id}/audio`} className="h-10 w-full max-w-xl" />
+      <AudioPlayer src={`/api/recordings/${recording.id}/audio`} duration={recording.duration_sec} />
       {(recording.status === 'queued' || recording.status === 'processing') && (
         <p role="status" className="text-caption text-ink-subtle">
           Transcribing{recording.duration_sec ? ` ${formatDuration(recording.duration_sec)} of audio` : ''}… long

@@ -13,6 +13,7 @@ import Export from './pages/export'
 import NotFound from './pages/not-found'
 import SettingsPage from './pages/settings'
 import Problems from './pages/problems'
+import QueuePage from './pages/queue'
 
 // local API: retry once for a hiccup, never for a 4xx (the answer won't change)
 const queryClient = new QueryClient({
@@ -31,6 +32,7 @@ createRoot(document.getElementById('root')!).render(
           <Routes>
             <Route element={<AppLayout />}>
               <Route index element={<Dashboard />} />
+              <Route path="queue" element={<QueuePage />} />
               <Route path="problems" element={<Problems />} />
               <Route path="categories/:slug" element={<CategoryPage />} />
               <Route path="export" element={<Export />} />
