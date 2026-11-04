@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Categories */
+        get: operations["list_categories_api_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/problems": {
         parameters: {
             query?: never;
@@ -166,13 +183,35 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_categories_api_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryRef"][];
+                };
+            };
+        };
+    };
     list_problems_api_problems_get: {
         parameters: {
             query?: {
-                category?: string | null;
-                difficulty?: components["schemas"]["Difficulty"] | null;
+                category?: string[] | null;
+                difficulty?: components["schemas"]["Difficulty"][] | null;
                 attempted?: boolean | null;
                 q?: string | null;
+                sort?: "number" | "title" | "difficulty" | "acceptance" | "attempts" | "best_score" | "last_attempted";
+                order?: "asc" | "desc";
                 limit?: number;
                 offset?: number;
             };
