@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -60,6 +60,27 @@ def test_log_accepts_edited_date_in_any_timezone():
     logged = client.post(f"/api/attempts/{attempt_id}/log", json=body).json()
     assert logged["started_at"] == "2026-10-01T13:00:00Z"
     assert logged["ended_at"] == "2026-10-01T13:18:00Z"
+
+
+def test_start_times_in_the_future_are_rejected():
+    attempt_id = start().json()["id"]
+    tomorrow = (datetime.now(UTC) + timedelta(days=1)).isoformat()
+    response = client.post(
+        f"/api/attempts/{attempt_id}/log", json={**ANSWERS, "started_at": tomorrow}
+    )
+    assert response.status_code == 422 and "in the future" in response.text
+    # a couple of minutes ahead is clock skew, not a mistake
+    soon = (datetime.now(UTC) + timedelta(minutes=2)).isoformat()
+    assert (
+        client.post(
+            f"/api/attempts/{attempt_id}/log", json={**ANSWERS, "started_at": soon}
+        ).status_code
+        == 200
+    )
+    assert (
+        client.patch(f"/api/attempts/{attempt_id}", json={"started_at": tomorrow}).status_code
+        == 422
+    )
 
 
 def test_patch_recomputes_score_and_rejects_empty_answers():

@@ -290,6 +290,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Queue */
+        get: operations["get_queue_api_queue_get"];
+        /** Set Queue */
+        put: operations["set_queue_api_queue_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/queue/prompt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Prompt */
+        get: operations["get_prompt_api_queue_prompt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/queue/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description Reads a pasted reply; applies nothing (the client PUTs the rows it keeps).
+         */
+        post: operations["preview_api_queue_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stats": {
         parameters: {
             query?: never;
@@ -452,6 +507,14 @@ export interface components {
             /** Score */
             score: number | null;
             rating: components["schemas"]["Rating"];
+            /** Quality */
+            quality: number | null;
+            /** Points */
+            points: number;
+            /** Target */
+            target: number;
+            /** First Tries */
+            first_tries: number;
             /** Trend */
             trend: (number | null)[];
         };
@@ -466,6 +529,26 @@ export interface components {
          * @enum {string}
          */
         Difficulty: "easy" | "medium" | "hard";
+        /** DueItem */
+        DueItem: {
+            /** Problem Id */
+            problem_id: number;
+            /** Leetcode Id */
+            leetcode_id: number | null;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            difficulty: components["schemas"]["Difficulty"];
+            outcome: components["schemas"]["Outcome"] | null;
+            /**
+             * Due
+             * Format: date
+             */
+            due: string;
+            /** Days Late */
+            days_late: number;
+        };
         /** ExportOut */
         ExportOut: {
             /** Markdown */
@@ -484,6 +567,29 @@ export interface components {
          * @enum {string}
          */
         Outcome: "alone" | "hint" | "solution" | "unfinished";
+        /** PlanPreview */
+        PlanPreview: {
+            /** Summary */
+            summary: string | null;
+            /** Rows */
+            rows: components["schemas"]["PlanRow"][];
+            /** Warnings */
+            warnings: string[];
+        };
+        /** PlanRow */
+        PlanRow: {
+            /** Given */
+            given: string;
+            /** Why */
+            why: string | null;
+            problem: components["schemas"]["ProblemOut"] | null;
+            /** Checked */
+            checked: boolean;
+            /** Note */
+            note: string | null;
+            /** Known */
+            known: boolean;
+        };
         /** ProblemCreate */
         ProblemCreate: {
             /** Title */
@@ -545,11 +651,33 @@ export interface components {
             url: string;
             difficulty: components["schemas"]["Difficulty"];
         };
+        /** QueuePaste */
+        QueuePaste: {
+            /** Text */
+            text: string;
+        };
+        /** QueuePromptOut */
+        QueuePromptOut: {
+            /** Markdown */
+            markdown: string;
+        };
+        /** QueueSet */
+        QueueSet: {
+            /** Problem Ids */
+            problem_ids: number[];
+        };
         /**
          * Rating
          * @enum {string}
          */
         Rating: "unstarted" | "learning" | "practicing" | "solid" | "interview_ready";
+        /** ReadyNeeds */
+        ReadyNeeds: {
+            /** Quality */
+            quality: number;
+            /** First Tries */
+            first_tries: number;
+        };
         /** RecordingOut */
         RecordingOut: {
             /** Id */
@@ -569,6 +697,19 @@ export interface components {
          * @enum {string}
          */
         RecordingStatus: "queued" | "processing" | "done" | "failed";
+        /** ReviewStats */
+        ReviewStats: {
+            /** Items */
+            items: components["schemas"]["DueItem"][];
+            /** Due */
+            due: number;
+            /** Reviewed Today */
+            reviewed_today: number;
+            /** Per Day */
+            per_day: number;
+            /** Next Due */
+            next_due: string | null;
+        };
         /** SolvedCount */
         SolvedCount: {
             /** Solved */
@@ -582,6 +723,8 @@ export interface components {
             counts: {
                 [key: string]: components["schemas"]["SolvedCount"];
             };
+            /** Newly Solved */
+            newly_solved: number;
             /** Tripped */
             tripped: {
                 [key: string]: number;
@@ -590,10 +733,30 @@ export interface components {
             attempts: number;
             /** Streak */
             streak: number;
+            /** Days */
+            days: {
+                [key: string]: number;
+            };
             /** Weeks */
             weeks: components["schemas"]["WeekStats"][];
+            /** Readiness */
+            readiness: (number | null)[];
+            /** Solve Sec */
+            solve_sec: {
+                [key: string]: number | null;
+            };
+            /** Target Min */
+            target_min: {
+                [key: string]: number;
+            };
+            review: components["schemas"]["ReviewStats"];
             /** Categories */
             categories: components["schemas"]["CategoryStats"][];
+            ready_needs: components["schemas"]["ReadyNeeds"];
+            /** Topic Of */
+            topic_of: {
+                [key: string]: string;
+            };
         };
         /**
          * Trip
@@ -1027,6 +1190,7 @@ export interface operations {
                 category?: string[] | null;
                 difficulty?: components["schemas"]["Difficulty"][] | null;
                 attempted?: boolean | null;
+                due?: boolean;
                 q?: string | null;
                 sort?: "number" | "title" | "difficulty" | "acceptance" | "attempts" | "best_score" | "last_attempted";
                 order?: "asc" | "desc";
@@ -1159,6 +1323,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_queue_api_queue_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"][];
+                };
+            };
+        };
+    };
+    set_queue_api_queue_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueueSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_prompt_api_queue_prompt_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueuePromptOut"];
+                };
+            };
+        };
+    };
+    preview_api_queue_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueuePaste"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

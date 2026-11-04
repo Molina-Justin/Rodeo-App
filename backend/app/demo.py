@@ -17,23 +17,26 @@ from pathlib import Path
 
 import av
 import numpy as np
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 
 from app.audio import AUDIO_DIR
 from app.config import DB_PATH
-from app.db import Session
+from app.db import Session, migrate
 from app.demo_content import CONTENT
 from app.models import (
     Attempt,
     AttemptStatus,
     Confidence,
     Outcome,
+    PlanItem,
     Problem,
     Recording,
     RecordingStatus,
     TranscriptSegment,
     Trip,
 )
+from app.problems import in_category, load_categories, primary_category
+from app.queue import UP_NEXT
 from app.scoring import TARGET_MINUTES, attempt_score
 
 DAYS = 180
@@ -46,6 +49,7 @@ def main(source: Path) -> None:
         sys.exit("Set RODEO_DATA_DIR to a scratch folder: the demo replaces every attempt in it.")
     with sqlite3.connect(source) as src, sqlite3.connect(DB_PATH) as dst:
         src.backup(dst)
+    migrate()  # the copy may predate this branch's tables
 
     rng = random.Random(7)
     now = datetime.now(UTC)
@@ -59,25 +63,37 @@ def main(source: Path) -> None:
         )
         rng.shuffle(pool)
         classics = [p for p in pool if p.slug in CONTENT]
+        knack = _knacks(session, rng)
+        last_day = {}  # problem -> days ago it was last attempted
+        not_yet = set()  # problems whose latest attempt said "Not yet", as Up next lists them
         for day in range(DAYS, -1, -1):
             if rng.random() < 0.35:
                 continue
-            skill = 1 - day / DAYS  # 0 at the start, 1 today
-            for _ in range(rng.randint(1, 3)):
-                # the classics get a quarter of the practice, so their content shows up
-                problem = rng.choice(
-                    classics if rng.random() < 0.25 else pool[: 30 + int(skill * 120)]
-                )
-                outcome = rng.choices(list(Outcome), [0.2 + skill, 0.35, 0.25, 0.5 - 0.4 * skill])[
-                    0
-                ]
+            skill = min(1.0, 1.5 * (1 - day / DAYS))  # 0 at the start, full for the last two months
+            for _ in range(rng.randint(2, 4)):
+                due = [p for p, last in last_day.items() if last - day >= 7]
+                # redoing problems a week or more later grows with practice, Up next's first;
+                # the classics get a quarter of the rest, so their content shows up
+                if due and rng.random() < 0.15 + 0.45 * skill:
+                    problem = rng.choice([p for p in due if p in not_yet] or due)
+                else:
+                    reach = pool[: 40 + int(skill * 200)]
+                    new = [p for p in reach if p not in last_day] or reach
+                    rested = [c for c in classics if last_day.get(c, DAYS + 7) - day >= 7]
+                    problem = rng.choice(rested if rested and rng.random() < 0.25 else new)
+                last_day[problem] = day
+                ease = min(1.0, skill * knack(problem))
+                outcome = rng.choices(
+                    list(Outcome), [0.2 + 4 * ease, 0.35, 0.25, 0.5 - 0.45 * ease]
+                )[0]
                 alone = outcome == Outcome.alone
                 confidence = rng.choices(
-                    list(Confidence), [0.6, 0.3, 0.1] if alone else [0.1, 0.4, 0.5]
+                    list(Confidence), [0.3 + 0.6 * ease, 0.3, 0.1] if alone else [0.1, 0.4, 0.5]
                 )[0]
+                (not_yet.add if confidence == Confidence.not_yet else not_yet.discard)(problem)
                 tripped = rng.sample(list(Trip), rng.choice([0, 1] if alone else [0, 1, 1, 2]))
                 target = TARGET_MINUTES[problem.difficulty] * 60
-                duration = int(target * rng.uniform(0.5, 2.2 - skill))
+                duration = int(target * rng.uniform(0.5, 2.2 - 1.3 * ease))
                 session.add(
                     Attempt(
                         problem=problem,
@@ -90,9 +106,32 @@ def main(source: Path) -> None:
                         score=attempt_score(problem.difficulty, outcome, duration),
                     )
                 )
+        # a few unseen problems to start Up next with
+        session.execute(delete(PlanItem))
+        unseen = [p for p in pool if p not in last_day][:5]
+        session.add_all(
+            PlanItem(plan_id=UP_NEXT, problem_id=p.id, position=i) for i, p in enumerate(unseen)
+        )
         session.commit()
         _flesh_out(session, rng)
         print(f"Logged {session.query(Attempt).count()} made-up attempts in {DB_PATH}")
+
+
+def _knacks(session, rng: random.Random):
+    """How readily the made-up learner takes to each problem's topic, so some topics end up
+    strong and others weak instead of all alike."""
+    categories = load_categories(session)
+    sizes = {
+        c.slug: session.scalar(select(func.count(Problem.id)).where(in_category(c, categories)))
+        for c in categories
+    }
+    aptitude = {c.slug: rng.uniform(0.4, 2.2) for c in categories}
+
+    def knack(problem: Problem) -> float:
+        topic = primary_category(problem, categories, sizes)
+        return aptitude[topic.slug] if topic else 1.0
+
+    return knack
 
 
 def _flesh_out(session, rng: random.Random) -> None:

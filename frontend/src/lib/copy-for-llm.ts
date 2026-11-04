@@ -4,19 +4,18 @@ import { useToast } from '../components/ui/use-toast'
 
 const copied = (attempts: number) => `Copied ${attempts} attempt${attempts === 1 ? '' : 's'} for LLM`
 
-/** Fetches the export for a query (e.g. "problem=4") and puts the markdown on the clipboard. */
+/** Puts an export (`copy("problem=4")`) or Up next's plan request (`copyPlanRequest()`) on the clipboard. */
 export function useCopyForLlm() {
   const toast = useToast()
   const [copying, setCopying] = useState(false)
 
-  async function copy(query: string) {
+  async function copyFrom<T extends { markdown: string }>(exported: Promise<T>, done: (result: T) => string) {
     setCopying(true)
-    const exported = api<Schemas['ExportOut']>(`/export?${query}`)
     try {
       // hand the clipboard a promise, so Safari still counts the click while the export loads
       const markdown = exported.then((e) => new Blob([e.markdown], { type: 'text/plain' }))
       await navigator.clipboard.write([new ClipboardItem({ 'text/plain': markdown })])
-      toast(copied((await exported).attempts))
+      toast(done(await exported))
     } catch {
       const failed = await exported.then(
         () => null,
@@ -32,5 +31,13 @@ export function useCopyForLlm() {
     }
   }
 
-  return { copy, copying }
+  const copy = (query: string) =>
+    copyFrom(api<Schemas['ExportOut']>(`/export?${query}`), (e) => copied(e.attempts))
+  const copyPlanRequest = () =>
+    copyFrom(
+      api<Schemas['QueuePromptOut']>('/queue/prompt'),
+      () => 'Copied. Paste it into any chat, fill in your goal, then paste the reply back here.',
+    )
+
+  return { copy, copyPlanRequest, copying }
 }
