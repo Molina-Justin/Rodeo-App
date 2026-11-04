@@ -257,7 +257,7 @@ function Review({ review, className }: { review: Stats['review']; className?: st
   const startAttempt = useStartAttempt()
   const { items, due, reviewed_today: reviewed, per_day: perDay, next_due: next } = review
   return (
-    <Node title="Due for review" live order={2} className={className} bodyClassName="min-h-80 p-5">
+    <Node title="Due for review" live order={2} className={className} bodyClassName="p-5">
       {due > 0 ? (
         <p className="text-caption text-ink-subtle tabular-nums">
           <span className="mr-1.5 font-display text-display-sm text-ink">{due}</span>due · most overdue first
@@ -300,7 +300,8 @@ function Review({ review, className }: { review: Stats['review']; className?: st
       {due > BACKLOG && (
         <p className="mt-4 text-caption text-ink-subtle">{due} waiting. Log fewer new problems for a few days so they drain.</p>
       )}
-      {due > 0 && (
+      {/* only when the list above doesn't already show them all */}
+      {due > items.length && (
         <div className="mt-auto pt-6">
           <Button asChild className="h-10 w-full">
             <Link to="/problems?due=true">See all {due} due</Link>
