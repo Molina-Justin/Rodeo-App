@@ -227,7 +227,7 @@ function Attempts({ weeks, labels, total }: { weeks: Stats['weeks']; labels: str
 
 function Activity({ days, streak }: { days: Stats['days']; streak: number }) {
   const ref = useRef<HTMLDivElement>(null)
-  const weeks = useWeeksThatFit(ref)
+  const { weeks, cell } = useWeeksThatFit(ref)
   const practiceDays = Object.keys(days).length
   return (
     <Block title="Activity" port={streak > 0 ? CLEAN : undefined} order={3} aside={weeks > 0 && `Last ${weeks} weeks`}>
@@ -245,7 +245,7 @@ function Activity({ days, streak }: { days: Stats['days']; streak: number }) {
         </div>
       </dl>
       <div ref={ref} className="mx-5 mt-5 mb-5 flex-1">
-        <ActivityHeatmap days={days} weeks={weeks} />
+        <ActivityHeatmap days={days} weeks={weeks} cell={cell} />
       </div>
     </Block>
   )

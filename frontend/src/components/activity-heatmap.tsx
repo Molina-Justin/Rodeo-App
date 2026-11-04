@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DAY_NAMES, GAP, MAX_CELL } from '../lib/heatmap'
+import { DAY_NAMES, GAP } from '../lib/heatmap'
 import { formatDay, toDay } from '../lib/time'
 
 // 1, 2 and 3+ attempts: deepening blue; the busiest days are lit
@@ -11,8 +11,8 @@ const SHADES = [
 const shade = (n: number) => (n ? SHADES[Math.min(n, 3) - 1] : 'var(--color-hairline)')
 const glow = (n: number) => (n >= 3 ? '0 2px 8px -2px color-mix(in srgb, var(--color-primary) 80%, transparent)' : undefined)
 
-/** Attempts per day, one column per week (Monday on top) ending with this one, then a total and a legend. Squares stretch a little to fill the width. */
-export function ActivityHeatmap({ days, weeks }: { days: Record<string, number>; weeks: number }) {
+/** Attempts per day, one column per week (Monday on top) ending with this one, then a total and a legend. Squares are `cell` px, so every gap is the same. */
+export function ActivityHeatmap({ days, weeks, cell }: { days: Record<string, number>; weeks: number; cell: number }) {
   const [today] = useState(() => new Date())
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7) - (weeks - 1) * 7)
   const columns = Array.from({ length: weeks }, (_, c) =>
@@ -36,9 +36,10 @@ export function ActivityHeatmap({ days, weeks }: { days: Record<string, number>;
         aria-label={`${total} attempts on ${active} days over the last ${weeks} weeks`}
         className="grid text-caption text-ink-subtle"
         style={{
-          gridTemplateColumns: `${DAY_NAMES}px repeat(${weeks}, minmax(0, 1fr))`,
+          gridTemplateColumns: `${DAY_NAMES}px repeat(${weeks}, ${cell}px)`,
+          // fixed, so the rows with day names aren't taller than the rest
+          gridTemplateRows: `auto repeat(7, ${cell}px)`,
           gap: GAP,
-          maxWidth: DAY_NAMES + weeks * (MAX_CELL + GAP),
         }}
       >
         {months.map((m) => (
@@ -48,7 +49,7 @@ export function ActivityHeatmap({ days, weeks }: { days: Record<string, number>;
           </span>
         ))}
         {['Mon', 'Wed', 'Fri'].map((name, i) => (
-          <span key={name} className="self-center" style={{ gridColumn: 1, gridRow: 2 + i * 2 }}>
+          <span key={name} className="self-center leading-none" style={{ gridColumn: 1, gridRow: 2 + i * 2 }}>
             {name}
           </span>
         ))}
@@ -60,7 +61,7 @@ export function ActivityHeatmap({ days, weeks }: { days: Record<string, number>;
               <span
                 key={key}
                 title={`${formatDay(key)}: ${n} ${n === 1 ? 'attempt' : 'attempts'}`}
-                className="aspect-square rounded-[3px]"
+                className="rounded-[3px]"
                 style={{ gridColumn: c + 2, gridRow: r + 2, background: shade(n), boxShadow: glow(n) }}
               />
             )
