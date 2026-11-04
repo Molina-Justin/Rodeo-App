@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.db import Session
 from app.main import app
-from app.models import Attempt, AttemptStatus, Problem
+from app.models import Attempt, AttemptStatus, Outcome, Problem
 from app.seed import seed_categories
 from app.sync import upsert_problems
 
@@ -51,6 +51,24 @@ def test_list_orders_by_leetcode_id_and_counts_only_logged_attempts():
     two_sum = page["items"][0]
     assert (two_sum["attempt_count"], two_sum["best_score"]) == (1, 80)
     assert [c["slug"] for c in two_sum["categories"]] == ["arrays-hashing"]
+
+
+def test_best_outcome_is_the_best_logged_result():
+    with Session() as session:
+        two_sum = session.query(Problem).filter_by(slug="two-sum").one()
+        for outcome, status in [
+            (Outcome.solution, AttemptStatus.logged),
+            (Outcome.hint, AttemptStatus.logged),
+            (Outcome.alone, AttemptStatus.in_progress),
+        ]:
+            session.add(
+                Attempt(
+                    problem=two_sum, status=status, started_at=datetime.now(UTC), outcome=outcome
+                )
+            )
+        session.commit()
+    items = client.get("/api/problems").json()["items"]
+    assert [p["best_outcome"] for p in items] == ["hint", None, None, None]
 
 
 def test_override_category_replaces_tag_categories():
@@ -109,3 +127,9 @@ def test_sort():
     for order in ("asc", "desc"):
         assert slugs(sort="best_score", order=order)[0] == "two-sum"
     assert client.get("/api/problems", params={"sort": "nope"}).status_code == 422
+
+
+def test_catalog_reports_size_and_last_sync():
+    catalog = client.get("/api/problems/catalog").json()
+    assert catalog["problems"] == 4
+    assert catalog["synced_at"] is not None

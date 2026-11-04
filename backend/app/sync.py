@@ -111,7 +111,7 @@ def upsert_problems(session: Session, questions: list[dict]) -> int:
         problem.leetcode_id = (
             int(q["frontendQuestionId"]) if q["frontendQuestionId"].isdigit() else None
         )
-        problem.title = q["title"]
+        problem.title = q["title"].strip()  # some LeetCode titles carry stray spaces
         problem.url = f"https://leetcode.com/problems/{q['titleSlug']}/"
         problem.difficulty = Difficulty(q["difficulty"].lower())
         problem.ac_rate = q["acRate"]
