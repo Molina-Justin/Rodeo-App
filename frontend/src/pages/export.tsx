@@ -1,11 +1,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { api, type Schemas } from '../api/client'
 import { CopyForLlm } from '../components/copy-for-llm'
 import { Page } from '../components/layout/page'
 import { Button } from '../components/ui/button'
+import { DatePicker } from '../components/ui/date-picker'
 import { EmptyState } from '../components/ui/empty-state'
-import { Input } from '../components/ui/field'
 import { FilterIcon } from '../components/ui/icons'
 import { MenuButton } from '../components/ui/menu-button'
 import { Panel } from '../components/ui/panel'
@@ -46,10 +46,7 @@ export default function Export() {
   const markdown = preview.data?.markdown ?? ''
 
   return (
-    <Page
-      title="Export"
-      actions={<CopyForLlm query={query} variant="primary" disabled={backwards || !preview.data?.attempts} />}
-    >
+    <Page title="Export">
       <div className="flex flex-wrap items-center gap-2">
         <div className="w-48 max-md:w-full">
           <MenuButton
@@ -71,16 +68,16 @@ export default function Export() {
         </div>
         <div className="flex items-center gap-2 max-md:w-full">
           <div className="w-40 max-md:flex-1">
-            <Input type="date" aria-label="From" value={since} onChange={(e) => update('since', () => (e.target.value ? [e.target.value] : []))} />
+            <DatePicker aria-label="From" placeholder="Start date" value={since} onChange={(day) => update('since', () => (day ? [day] : []))} />
           </div>
           <span className="text-caption text-ink-subtle">to</span>
           <div className="w-40 max-md:flex-1">
-            <Input
-              type="date"
+            <DatePicker
               aria-label="To"
+              placeholder="End date"
               aria-invalid={backwards || undefined}
               value={until}
-              onChange={(e) => update('until', () => (e.target.value ? [e.target.value] : []))}
+              onChange={(day) => update('until', () => (day ? [day] : []))}
             />
           </div>
         </div>
@@ -91,21 +88,33 @@ export default function Export() {
           <p className="text-caption text-hard">The end date is before the start date. Pick a later one.</p>
         ) : preview.isError ? (
           <EmptyState
-            message={`The export didn't load: ${preview.error.message}`}
+            message={`Couldn't load the export: ${preview.error.message}`}
             action={<Button onClick={() => preview.refetch()}>Try again</Button>}
           />
         ) : preview.data?.attempts === 0 ? (
           <EmptyState
             message={filtered ? 'No attempts match. Widen the dates or pick other categories.' : 'Log an attempt and it can be exported here.'}
-            action={filtered && <Button onClick={() => setParams({}, { replace: true })}>Clear filters</Button>}
+            action={
+              filtered ? (
+                <Button onClick={() => setParams({}, { replace: true })}>Clear filters</Button>
+              ) : (
+                <Button asChild>
+                  <Link to="/problems">Browse problems</Link>
+                </Button>
+              )
+            }
           />
         ) : (
           preview.data && (
             <div className={preview.isPlaceholderData ? 'opacity-60' : undefined}>
-              <p className="mb-3 text-caption text-ink-subtle tabular-nums">
-                {preview.data.attempts.toLocaleString()} {preview.data.attempts === 1 ? 'attempt' : 'attempts'},{' '}
-                {markdown.length.toLocaleString()} characters, about {Math.ceil(markdown.length / 4).toLocaleString()} tokens
-              </p>
+              {/* the copy sits on the preview it copies */}
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+                <p className="text-caption text-ink-subtle tabular-nums">
+                  {preview.data.attempts.toLocaleString()} {preview.data.attempts === 1 ? 'attempt' : 'attempts'},{' '}
+                  {markdown.length.toLocaleString()} characters, about {Math.ceil(markdown.length / 4).toLocaleString()} tokens
+                </p>
+                <CopyForLlm query={query} variant="primary" className="max-sm:w-full" />
+              </div>
               <Panel>
                 <pre className="max-h-[60vh] overflow-auto font-mono text-mono break-words whitespace-pre-wrap text-ink-muted">
                   {markdown}

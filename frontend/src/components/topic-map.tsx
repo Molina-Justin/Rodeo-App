@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import type { Schemas } from '../api/client'
 import type { CategoryStats } from '../api/stats'
 import { DIFFICULTIES } from '../lib/difficulty'
 import { RATINGS } from '../lib/rating'
-
-const fill = { easy: 'bg-easy', medium: 'bg-medium', hard: 'bg-hard' }
+import { cn } from '@/lib/utils'
+import { Badge } from './ui/badge'
 
 // Roadmap position as [column, row]. Presentation only: edges come from each category's parents.
 const PLACES: Record<string, [number, number]> = {
@@ -28,12 +29,10 @@ const PLACES: Record<string, [number, number]> = {
   'math-geometry': [3, 7],
 }
 const COLUMNS = 4.5
-const NODE = 60
+const NODE = 76
 const CHANNEL = 28
 const PITCH = NODE + CHANNEL
 const GAP = 12
-
-const centre = (column: number) => `${((column + 0.5) / COLUMNS) * 100}%`
 
 /** The category and everything above it, so hovering lights its path to the root. */
 function lineage(slug: string, bySlug: Map<string, CategoryStats>, found = new Set<string>()) {
@@ -54,94 +53,117 @@ export function TopicMap({ categories }: { categories: CategoryStats[] }) {
     // lit edges last, so they draw over unlit ones sharing a channel
     .sort((a, b) => Number(a.lit) - Number(b.lit))
   const rows = Math.max(0, ...placed.map((c) => PLACES[c.slug][1])) + 1
+  const height = rows * PITCH - CHANNEL
 
   return (
-    <>
-      <div className="relative max-lg:hidden" style={{ height: rows * PITCH - CHANNEL }}>
-        <svg aria-hidden className="absolute inset-0 size-full overflow-visible" shapeRendering="crispEdges">
-          {edges.map(({ from, to, lit }) => {
-            const [fromColumn, fromRow] = PLACES[from]
-            const [toColumn, toRow] = PLACES[to]
-            const turn = toRow * PITCH - CHANNEL / 2
-            return (
-              <g
-                key={`${from}-${to}`}
-                className="transition-[stroke] duration-120 ease-out"
-                style={{ stroke: lit ? 'var(--color-ink-subtle)' : 'var(--color-hairline-strong)' }}
-              >
-                <line x1={centre(fromColumn)} x2={centre(fromColumn)} y1={fromRow * PITCH + NODE} y2={turn} />
-                <line x1={centre(fromColumn)} x2={centre(toColumn)} y1={turn} y2={turn} />
-                <line x1={centre(toColumn)} x2={centre(toColumn)} y1={turn} y2={toRow * PITCH} />
-              </g>
-            )
-          })}
-        </svg>
-        {placed.map((c) => {
-          const [column, row] = PLACES[c.slug]
-          const ramp = RATINGS[c.rating].color
+    // capped, so edges stay short on wide screens
+    <div className="relative mx-auto max-w-6xl" style={{ height }}>
+      {/* x in hundredths of a column, y in pixels; strokes stay 1px however it stretches */}
+      <svg
+        aria-hidden
+        viewBox={`0 0 ${COLUMNS * 100} ${height}`}
+        preserveAspectRatio="none"
+        className="absolute inset-0 size-full overflow-visible"
+      >
+        {edges.map(({ from, to, lit }) => {
+          const [fromColumn, fromRow] = PLACES[from]
+          const [toColumn, toRow] = PLACES[to]
+          const [x1, y1, x2, y2] = [(fromColumn + 0.5) * 100, fromRow * PITCH + NODE, (toColumn + 0.5) * 100, toRow * PITCH]
+          // leave and enter vertically, like a node editor's wires
+          const bend = Math.min(48, (y2 - y1) / 2 + CHANNEL)
           return (
-            <Link
-              key={c.slug}
-              to={`/categories/${c.slug}`}
-              aria-label={label(c)}
-              onMouseEnter={() => setActive(c.slug)}
-              onMouseLeave={() => setActive(null)}
-              onFocus={() => setActive(c.slug)}
-              onBlur={() => setActive(null)}
-              className="absolute flex flex-col justify-center gap-2 overflow-hidden rounded-lg border bg-surface-1 py-2 pr-3 pl-4 shadow-lift transition-colors duration-120 ease-out hover:bg-surface-2 focus-visible:bg-surface-2"
-              style={{
-                left: `calc(${(column / COLUMNS) * 100}% + ${GAP / 2}px)`,
-                width: `calc(${100 / COLUMNS}% - ${GAP}px)`,
-                top: row * PITCH,
-                height: NODE,
-                // half strength, so the left edge leads and a ready node doesn't read as selected
-                borderColor: `color-mix(in srgb, ${ramp} 50%, var(--color-hairline))`,
-              }}
-            >
-              <span aria-hidden className="absolute inset-y-0 left-0 w-0.75" style={{ background: ramp }} />
-              <span className="line-clamp-2 text-label text-ink">{c.name}</span>
-              <Bars counts={c.counts} />
-            </Link>
+            <path
+              key={`${from}-${to}`}
+              d={`M${x1} ${y1}C${x1} ${y1 + bend} ${x2} ${y2 - bend} ${x2} ${y2}`}
+              fill="none"
+              vectorEffect="non-scaling-stroke"
+              strokeWidth={lit ? 1.5 : 1}
+              className="transition-[stroke] duration-120 ease-out"
+              style={{ stroke: lit ? 'var(--color-primary)' : 'var(--color-hairline-strong)' }}
+            />
           )
         })}
-      </div>
+      </svg>
+      {placed.map((c) => {
+        const [column, row] = PLACES[c.slug]
+        const ramp = RATINGS[c.rating].color
+        return (
+          <Link
+            key={c.slug}
+            to={`/categories/${c.slug}`}
+            aria-label={label(c)}
+            onMouseEnter={() => setActive(c.slug)}
+            onMouseLeave={() => setActive(null)}
+            onFocus={() => setActive(c.slug)}
+            onBlur={() => setActive(null)}
+            className={cn(
+              'absolute flex flex-col justify-center gap-1.5 rounded-lg border bg-node-body px-3 py-3 shadow-[inset_0_1px_0_#ffffff0a,0_8px_20px_-12px_#000000b3] transition-colors duration-120 ease-out hover:bg-surface-2 focus-visible:bg-surface-2',
+              // ready topics glow blue into pink; the rest sit quiet
+              c.rating === 'interview_ready' &&
+                'shadow-[inset_0_1px_0_#ffffff0a,-8px_10px_24px_-12px_var(--color-primary),8px_10px_24px_-12px_var(--color-violet)]',
+            )}
+            style={{
+              left: `calc(${(column / COLUMNS) * 100}% + ${GAP / 2}px)`,
+              width: `calc(${100 / COLUMNS}% - ${GAP}px)`,
+              top: row * PITCH,
+              height: NODE,
+              borderColor: `color-mix(in srgb, ${ramp} 45%, var(--color-hairline))`,
+            }}
+          >
+            {/* sockets where the wires attach */}
+            {c.parents.some((p) => PLACES[p]) && <Port color={ramp} className="-top-[4.5px]" />}
+            {placed.some((child) => child.parents.includes(c.slug)) && <Port color={ramp} className="-bottom-[4.5px]" />}
+            <span className="flex min-w-0 items-center gap-2 text-label text-ink">
+              <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: ramp }} />
+              <span className="truncate">{c.name}</span>
+            </span>
+            <Progress category={c} />
+          </Link>
+        )
+      })}
+    </div>
+  )
+}
 
-      <ul className="border-t border-hairline lg:hidden">
-        {categories.map((c) => (
-          <li key={c.slug} className="border-b border-hairline">
-            <Link
-              to={`/categories/${c.slug}`}
-              aria-label={label(c)}
-              className="relative flex min-h-14 flex-col justify-center gap-2 py-2 pr-1 pl-4 transition-colors duration-120 ease-out active:bg-surface-1"
-            >
-              <span aria-hidden className="absolute inset-y-3 left-0 w-0.75 rounded-full" style={{ background: RATINGS[c.rating].color }} />
-              <span className="flex items-baseline justify-between gap-4">
-                <span className="text-label text-ink">{c.name}</span>
-                <span className="text-caption text-ink-subtle">{RATINGS[c.rating].label}</span>
-              </span>
-              <Bars counts={c.counts} />
-            </Link>
-          </li>
-        ))}
-      </ul>
+function Port({ color, className }: { color: string; className: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn('absolute left-1/2 size-2.25 -translate-x-1/2 rounded-full border-2 border-frame bg-surface-3', className)}
+      style={{ background: `color-mix(in srgb, ${color}, var(--color-surface-3))` }}
+    />
+  )
+}
+
+/** The topic's score as a bar in its rating color, then how many of its problems are solved and the score. */
+function Progress({ category }: { category: CategoryStats }) {
+  const solved = DIFFICULTIES.reduce((n, d) => n + category.counts[d].solved, 0)
+  return (
+    <>
+      <ScoreBar category={category} />
+      <span className="flex items-baseline justify-between gap-2 text-caption text-ink-subtle">
+        {category.score == null ? 'Not started' : `${solved} solved`}
+        {category.score != null && <span className="text-label text-ink tabular-nums">{category.score}</span>}
+      </span>
     </>
   )
 }
 
-/** Easy, medium and hard: solved out of all problems in the category. */
-function Bars({ counts }: { counts: CategoryStats['counts'] }) {
+/** A 3px bar for the topic's 0–100 score in its rating's mastery color. */
+export function ScoreBar({ category, className }: { category: CategoryStats; className?: string }) {
   return (
-    <span aria-hidden className="flex gap-1">
-      {DIFFICULTIES.map((d) => {
-        const { solved, total } = counts[d]
-        return (
-          <span key={d} className="h-0.5 flex-1 overflow-hidden rounded-full bg-hairline-strong">
-            {/* at least 2px, so a first solve shows */}
-            <span className={`block h-full ${fill[d]}`} style={{ width: solved ? `max(2px, ${(solved / total) * 100}%)` : 0 }} />
-          </span>
-        )
-      })}
+    <span aria-hidden className={cn('block h-0.75 overflow-hidden rounded-full bg-hairline-strong', className)}>
+      <span className="block h-full rounded-full" style={{ width: `${category.score ?? 0}%`, background: RATINGS[category.rating].color }} />
     </span>
+  )
+}
+
+export function RatingBadge({ rating }: { rating: Schemas['Rating'] }) {
+  return (
+    <Badge>
+      <span aria-hidden className="size-2 rounded-[2px]" style={{ background: RATINGS[rating].color }} />
+      {RATINGS[rating].label}
+    </Badge>
   )
 }
 
