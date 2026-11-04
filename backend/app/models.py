@@ -200,3 +200,22 @@ class TranscriptSegment(Base):
     text: Mapped[str] = mapped_column(Text)
     # [{"w": word, "s": start, "e": end, "p": probability}] — export only, never shown in UI
     words_json: Mapped[list[dict]] = mapped_column(JSON, default=list)
+
+
+class Plan(Base):
+    """An ordered list of problems to do next; one for now, "Up next" (docs/PLAN.md "Up next")."""
+
+    __tablename__ = "plans"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+
+
+class PlanItem(Base):
+    __tablename__ = "plan_items"
+    plan_id: Mapped[int] = mapped_column(
+        ForeignKey("plans.id", ondelete="CASCADE"), primary_key=True
+    )
+    problem_id: Mapped[int] = mapped_column(
+        ForeignKey("problems.id", ondelete="CASCADE"), primary_key=True
+    )
+    position: Mapped[int]

@@ -196,19 +196,20 @@ def test_solve_time_is_the_recent_median_against_the_target():
     assert s.target_min == {"easy": 15, "medium": 25, "hard": 40}
 
 
-def test_redo_lists_problems_last_marked_not_yet_oldest_first():
-    with Session() as session:
-        for a in session.query(Attempt).filter_by(status=AttemptStatus.logged):
-            a.confidence = Confidence.not_yet
-        # a later attempt that went fine takes add-two-numbers off the list
-        session.query(Attempt).filter_by(
-            started_at=datetime(2026, 10, 13, 9)
-        ).one().confidence = Confidence.yes
-        session.commit()
-    redo = stats().redo
-    assert [r.title for r in redo] == ["Kth Largest Element in an Array", "Two Sum"]
-    assert redo[0].outcome == "hint"
+def test_review_lists_problems_due_and_leaves_out_the_running_one():
+    review = stats().review
+    # two-sum was clean on the first try; add-two-numbers has an attempt running
+    assert [(i.title, i.days_late, i.outcome) for i in review.items] == [
+        ("Kth Largest Element in an Array", 27, "hint")
+    ]
+    assert (review.due, review.reviewed_today, review.next_due) == (1, 0, None)
 
 
 def test_stats_endpoint():
     assert TestClient(app).get("/api/stats").json()["attempts"] == 4
+
+
+def test_problems_filter_by_due():
+    titles = [p["title"] for p in TestClient(app).get("/api/problems?due=true").json()["items"]]
+    assert "Kth Largest Element in an Array" in titles
+    assert "Two Sum" not in titles  # clean on the first try

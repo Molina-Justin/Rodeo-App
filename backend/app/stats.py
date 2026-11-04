@@ -5,9 +5,10 @@ from statistics import median
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.models import SOLVED, Attempt, AttemptStatus, Confidence, Difficulty, Problem
+from app.models import SOLVED, Attempt, AttemptStatus, Difficulty, Problem
 from app.problems import in_category, load_categories, primary_category
-from app.schemas import CategoryStats, ReadyNeeds, RedoItem, SolvedCount, Stats, WeekStats
+from app.review import local_date, review_stats
+from app.schemas import CategoryStats, ReadyNeeds, SolvedCount, Stats, WeekStats
 from app.scoring import (
     FIRST_TRIES_NEEDED,
     READY,
@@ -21,11 +22,6 @@ from app.scoring import (
 MIN_WEEKS = 12
 RECENT_DAYS = 30
 ACTIVITY_DAYS = 365
-
-
-def local_date(moment: datetime) -> date:
-    # the server runs on the user's machine, so its time zone is theirs
-    return moment.astimezone().date()
 
 
 def _week_of(day: date) -> date:
@@ -153,7 +149,6 @@ def build_stats(session: Session, now: datetime) -> Stats:
     for a in attempts:
         if a.outcome in SOLVED:
             first_solved.setdefault(a.problem_id, a.started_at)
-    latest = {a.problem_id: a for a in attempts}
     since = local_date(now) - timedelta(days=ACTIVITY_DAYS)
     return Stats(
         counts=_counts(session),
@@ -175,19 +170,15 @@ def build_stats(session: Session, now: datetime) -> Stats:
             for d in Difficulty
         },
         target_min=TARGET_MINUTES,
-        redo=[
-            RedoItem(
-                problem_id=a.problem_id,
-                leetcode_id=a.problem.leetcode_id,
-                title=a.problem.title,
-                url=a.problem.url,
-                difficulty=a.problem.difficulty,
-                outcome=a.outcome,
-                attempted_at=a.started_at,
-            )
-            for a in sorted(latest.values(), key=lambda a: a.started_at)
-            if a.confidence == Confidence.not_yet
-        ],
+        review=review_stats(
+            attempts,
+            set(
+                session.scalars(
+                    select(Attempt.problem_id).where(Attempt.status == AttemptStatus.in_progress)
+                )
+            ),
+            local_date(now),
+        ),
         categories=category_stats,
         ready_needs=ReadyNeeds(quality=READY, first_tries=FIRST_TRIES_NEEDED),
         topic_of=topic_of,

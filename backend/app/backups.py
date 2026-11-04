@@ -1,8 +1,10 @@
 """Whole-app backups: one zip each, with a consistent database copy, the audio and a manifest.
 
-Daily backups run in the background. A restore saves the current state first, so it can be undone.
+Daily backups run in the background, when something changed. A restore saves the current state
+first, so it can be undone.
 """
 
+import hashlib
 import json
 import logging
 import re
@@ -21,7 +23,7 @@ from app.db import Session, engine, migrate
 from app.seed import seed_categories
 
 BACKUP_DIR = DATA_DIR / "backups"
-KEEP = 20
+KEEP = 10
 DAILY = timedelta(days=1)
 CHECK_EVERY_SEC = 3600
 NAME = re.compile(r"(?P<stamp>\d{8}T\d{6}\.\d{3}Z)-(?P<kind>daily|before-restore)\.zip")
@@ -49,22 +51,34 @@ def _copy_db(source: Path, target: Path) -> None:
         dst.close()
 
 
-def _manifest(db: Path, kind: str, created_at: datetime) -> dict:
-    conn = sqlite3.connect(db)
-    try:
-        count = lambda sql: conn.execute(sql).fetchone()[0]  # noqa: E731
-        return {
-            "kind": kind,
-            "created_at": created_at.isoformat(),
-            "attempts": count("SELECT count(*) FROM attempts WHERE status = 'logged'"),
-            "recordings": count("SELECT count(*) FROM recordings"),
-            "schema": count("SELECT version_num FROM alembic_version"),
-        }
-    finally:
-        conn.close()
+def _fingerprint(conn: sqlite3.Connection) -> str:
+    """The rows and the audio files' names and sizes, not SQLite's page layout, which changes
+    with writes that change nothing."""
+    digest = hashlib.sha256()
+    for line in conn.iterdump():
+        digest.update(line.encode())
+    if audio.AUDIO_DIR.exists():
+        for file in sorted(audio.AUDIO_DIR.rglob("*")):
+            if file.is_file():
+                name = file.relative_to(audio.AUDIO_DIR)
+                digest.update(f"{name}:{file.stat().st_size}".encode())
+    return digest.hexdigest()
 
 
-def _create(kind: str) -> Path:
+def _manifest(conn: sqlite3.Connection, kind: str, created_at: datetime, fingerprint: str) -> dict:
+    count = lambda sql: conn.execute(sql).fetchone()[0]  # noqa: E731
+    return {
+        "kind": kind,
+        "created_at": created_at.isoformat(),
+        "attempts": count("SELECT count(*) FROM attempts WHERE status = 'logged'"),
+        "recordings": count("SELECT count(*) FROM recordings"),
+        "schema": count("SELECT version_num FROM alembic_version"),
+        "fingerprint": fingerprint,
+    }
+
+
+def _create(kind: str, unless: str | None = None) -> Path | None:
+    """Makes a backup, or none when its fingerprint is `unless` (nothing changed)."""
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
     now = datetime.now(UTC)
     path = BACKUP_DIR / f"{now:%Y%m%dT%H%M%S}.{now.microsecond // 1000:03d}Z-{kind}.zip"
@@ -75,8 +89,16 @@ def _create(kind: str) -> Path:
     with tempfile.TemporaryDirectory() as tmp:
         db = Path(tmp) / "rodeo.db"
         _copy_db(DB_PATH, db)
+        conn = sqlite3.connect(db)
+        try:
+            fingerprint = _fingerprint(conn)
+            if fingerprint == unless:
+                return None
+            manifest = _manifest(conn, kind, now, fingerprint)
+        finally:
+            conn.close()
         with zipfile.ZipFile(partial, "w") as zf:
-            zf.writestr("manifest.json", json.dumps(_manifest(db, kind, now)))
+            zf.writestr("manifest.json", json.dumps(manifest))
             zf.write(db, "rodeo.db", compress_type=zipfile.ZIP_DEFLATED)
             # audio is already compressed; store it as is
             if audio.AUDIO_DIR.exists():
@@ -90,9 +112,9 @@ def _create(kind: str) -> Path:
     return path
 
 
-def create_backup(kind: str) -> Path:
+def create_backup(kind: str, unless: str | None = None) -> Path | None:
     with _lock:
-        return _create(kind)
+        return _create(kind, unless)
 
 
 def _read(path: Path) -> dict:
@@ -157,12 +179,13 @@ def restore(name: str) -> dict:
 
 
 def ensure_daily(now: datetime | None = None) -> Path | None:
-    """Back up if the newest backup of any kind is a day old, or there is none."""
+    """Back up if the newest backup of any kind is a day old, or there is none, and something
+    changed since it. One made before fingerprints has none, so it counts as changed."""
     now = now or datetime.now(UTC)
     newest = next(iter(list_backups()), None)
     if newest and now - datetime.fromisoformat(newest["created_at"]) < DAILY:
         return None
-    return create_backup("daily")
+    return create_backup("daily", unless=newest and newest.get("fingerprint"))
 
 
 def _run() -> None:
