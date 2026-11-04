@@ -1,28 +1,14 @@
-import { useState } from 'react'
-import { writeStorage } from '../../lib/storage'
+import { useTheme } from '../../lib/theme'
 import { Button } from '../ui/button'
 import { MoonIcon, SunIcon } from '../ui/icons'
 import { Tip } from '../ui/tooltip'
 
-// index.html reads this key before first paint
-const THEME_KEY = 'rodeo.theme'
-
-export function ThemeToggle() {
-  const [theme, setTheme] = useState(() => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'))
-  const next = theme === 'light' ? 'dark' : 'light'
+export function ThemeToggle({ className }: { className?: string }) {
+  const { theme, next, toggle } = useTheme()
   const label = `Switch to ${next} theme`
   return (
     <Tip label={label}>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={label}
-        onClick={() => {
-          document.documentElement.dataset.theme = next
-          writeStorage(THEME_KEY, next)
-          setTheme(next)
-        }}
-      >
+      <Button variant="outline" size="icon" aria-label={label} onClick={toggle} className={className}>
         {theme === 'light' ? <MoonIcon /> : <SunIcon />}
       </Button>
     </Tip>
