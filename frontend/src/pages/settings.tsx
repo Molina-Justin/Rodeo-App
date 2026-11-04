@@ -50,8 +50,8 @@ function Backups() {
   return (
     <Section title="Backups">
       <p className="mb-4 max-w-[68ch] text-body text-ink-subtle">
-        Rodeo backs up your data and recordings once a day and keeps the last 20. Restoring one puts everything back
-        the way it was then; what you have now is saved as a backup first, so you can undo it.
+        Rodeo backs up your data and recordings once a day when something changed, and keeps the last 10. Restoring
+        one puts everything back the way it was then; what you have now is saved as a backup first, so you can undo it.
       </p>
       {backups.isError ? (
         <EmptyState
