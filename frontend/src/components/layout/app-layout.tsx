@@ -1,111 +1,139 @@
-import { useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router'
-import { useCurrentAttempt, useFinishedAt, type Attempt } from '../../api/attempts'
-import { cx } from '../../lib/cx'
-import { formatClock, useNow } from '../../lib/time'
-import { Button } from '../ui/button'
-import { MenuIcon } from '../ui/icons'
+import { useEffect, useRef, useState } from 'react'
+import { Link, Outlet, useLocation } from 'react-router'
+import { finishAttempt, useCurrentAttempt } from '../../api/attempts'
+import { useRecorder } from '../../lib/recorder'
+import { cn } from '../../lib/utils'
+import { useShortcut } from '../../lib/shortcut'
+import { readStorage, writeStorage } from '../../lib/storage'
+import { AttemptSheet } from '../attempt-sheet'
+import { LogAttemptDialog } from '../log-attempt-dialog'
+import { ProblemSheet } from '../problem-sheet'
+import { Tip, TooltipProvider } from '../ui/tooltip'
+import { useToast } from '../ui/use-toast'
+import { ChromeContext, nav } from './chrome-context'
 
-const nav = [
-  { to: '/', label: 'Dashboard' },
-  { to: '/problems', label: 'Problems' },
-  { to: '/export', label: 'Export' },
-]
+const COLLAPSED_KEY = 'rodeo.sidebarCollapsed'
 
-function NavItems({ onNavigate }: { onNavigate?: () => void }) {
+function NavItems({ collapsed, items }: { collapsed: boolean; items: typeof nav }) {
+  const { pathname } = useLocation()
   return (
-    <nav aria-label="Main" className="flex flex-col gap-px">
-      {nav.map(({ to, label }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={to === '/'}
-          onClick={onNavigate}
-          className={({ isActive }) =>
-            cx(
-              'flex h-7 items-center rounded-sm px-2 text-label transition-colors duration-120 ease-out max-md:h-10',
-              isActive ? 'bg-surface-2 text-ink' : 'text-ink-subtle hover:bg-surface-1 hover:text-ink',
-            )
-          }
-        >
-          {label}
-        </NavLink>
-      ))}
-    </nav>
-  )
-}
-
-const wordmark = <span className="text-body font-semibold text-ink">Rodeo</span>
-
-/** Live attempt: pulsing dot + elapsed time; links back to the attempt. */
-function AttemptPill({ attempt, compact }: { attempt: Attempt; compact?: boolean }) {
-  const finishedAt = useFinishedAt(attempt.id)
-  const now = useNow()
-  const elapsed = formatClock(((finishedAt ?? now) - Date.parse(attempt.started_at)) / 1000)
-  return (
-    <Link
-      to="/attempt"
-      aria-label={`Attempt on ${attempt.problem.title}, ${elapsed}`}
-      className={cx(
-        'flex items-center gap-2 rounded-md border border-hairline bg-surface-1 shadow-lift transition-colors duration-120 ease-out hover:bg-surface-2',
-        compact ? 'h-8 px-2.5' : 'h-10 px-3',
-      )}
-    >
-      <span
-        aria-hidden
-        className={cx('size-1.5 shrink-0 rounded-full', finishedAt ? 'bg-ink-tertiary' : 'animate-pulse-dot bg-primary')}
-      />
-      <span className="font-mono text-mono text-ink">{elapsed}</span>
-      {!compact && <span className="min-w-0 truncate text-caption text-ink-subtle">{attempt.problem.title}</span>}
-    </Link>
+    <div className="flex flex-col gap-1">
+      {items.map(({ to, label, Icon, owns }) => {
+        const link = (
+          <Link
+            key={to}
+            to={to}
+            aria-current={owns(pathname) ? 'page' : undefined}
+            aria-label={collapsed ? label : undefined}
+            // collapsed: a 32px square; margin and padding trade off so the 18px icon stays put, centred under the logo
+            className={cn(
+              'flex h-8 items-center gap-2.5 overflow-hidden rounded-md text-label whitespace-nowrap text-ink-subtle transition-colors duration-120 ease-out hover:bg-surface-2/50 hover:text-ink aria-[current=page]:bg-node aria-[current=page]:text-ink aria-[current=page]:shadow-[inset_0_1px_0_#ffffff0a,0_0_0_1px_var(--color-hairline)] [&[aria-current=page]_svg]:text-primary',
+              collapsed ? 'mx-1 px-1.75' : 'px-2.75',
+            )}
+          >
+            <span className="shrink-0">
+              <Icon className="size-4.5" />
+            </span>
+            <span className={cn('transition-opacity duration-180 ease-out', collapsed && 'opacity-0')}>{label}</span>
+          </Link>
+        )
+        return collapsed ? (
+          <Tip key={to} label={label} side="right">
+            {link}
+          </Tip>
+        ) : (
+          link
+        )
+      })}
+    </div>
   )
 }
 
 export function AppLayout() {
-  const [menuOpen, setMenuOpen] = useState(false)
-  const attempt = useCurrentAttempt().data
+  const [logOpen, setLogOpen] = useState(false)
+  const [attemptOpen, setAttemptOpen] = useState(false)
+  // without a saved choice, start collapsed where the content needs the room
+  const [collapsed, setCollapsed] = useState(() => (readStorage(COLLAPSED_KEY) ?? (innerWidth < 1024 ? 'yes' : 'no')) === 'yes')
+
+  function toggleSidebar() {
+    writeStorage(COLLAPSED_KEY, collapsed ? 'no' : 'yes')
+    setCollapsed(!collapsed)
+  }
+  const openLog = () => setLogOpen(true)
+  const current = useCurrentAttempt().data
+  // the microphone fails out of sight (blocked, unplugged), so say so wherever you are
+  const recorder = useRecorder()
+  const toast = useToast()
+  useEffect(() => {
+    if (recorder.status === 'error') toast(recorder.message)
+  }, [recorder, toast])
+  // opening the sheet is finishing: the clock stops and the log form shows
+  const openAttempt = () => {
+    if (!current) return
+    finishAttempt(current.id)
+    setAttemptOpen(true)
+  }
+  useShortcut('[', toggleSidebar)
+  useShortcut('l', openLog)
+  useShortcut('f', !!current && openAttempt)
+
+  // the frame scrolls on its own, so a new page has to start at its top
+  const frame = useRef<HTMLElement>(null)
+  const { pathname } = useLocation()
+  useEffect(() => {
+    frame.current?.scrollTo(0, 0)
+    window.scrollTo(0, 0)
+  }, [pathname])
 
   return (
-    <div className="min-h-dvh md:flex">
-      <aside className="sticky top-0 hidden h-dvh w-55 shrink-0 flex-col border-r border-hairline md:flex">
-        <div className="flex h-14 items-center px-4">{wordmark}</div>
-        <div className="px-2 pt-1">
-          <NavItems />
-        </div>
-        {attempt && (
-          <div className="mt-auto p-2">
-            <AttemptPill attempt={attempt} />
-          </div>
-        )}
-      </aside>
-
-      <div className="sticky top-0 z-30 border-b border-hairline bg-canvas md:hidden">
-        <div className="flex h-14 items-center justify-between pr-2 pl-4">
-          {wordmark}
-          <div className="flex items-center gap-1">
-            {attempt && <AttemptPill attempt={attempt} compact />}
-            <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Menu"
-            aria-expanded={menuOpen}
-            aria-controls="mobile-nav"
-            onClick={() => setMenuOpen((open) => !open)}
+    <ChromeContext value={{ collapsed, toggleSidebar, openLog, openAttempt }}>
+      <TooltipProvider>
+        <div className="min-h-dvh md:flex">
+          <aside
+            className={cn(
+              // clip: the faded-out labels still take up room and would cover the frame's header
+              'sticky top-0 hidden h-dvh shrink-0 flex-col gap-2 overflow-hidden px-2 transition-[width] duration-180 ease-out md:flex',
+              collapsed ? 'w-14' : 'w-55',
+            )}
           >
-            <MenuIcon />
-          </Button>
-          </div>
-        </div>
-        {menuOpen && (
-          <div id="mobile-nav" className="border-t border-hairline p-2">
-            <NavItems onNavigate={() => setMenuOpen(false)} />
-          </div>
-        )}
-      </div>
+            {/* level with the page title row in the frame */}
+            <div className="mt-2 flex h-16 items-center pl-1.5">
+              <Link to="/" aria-label="Rodeo, dashboard" className="flex items-center gap-1 text-body font-semibold text-ink">
+                {/* the logo as a mask, so it takes the ink color of whichever theme is on */}
+                <span
+                  aria-hidden
+                  className="size-7 shrink-0 bg-ink mask-[url(/rodeo-logo.svg)] mask-contain mask-center mask-no-repeat"
+                />
+                <span
+                  className={cn(
+                    'ml-1.5 font-display text-[19px] leading-tight font-semibold tracking-[-0.2px] transition-opacity duration-180 ease-out',
+                    collapsed && 'opacity-0',
+                  )}
+                >
+                  Rodeo
+                </span>
+              </Link>
+            </div>
+            <nav aria-label="Main" className="flex flex-1 flex-col">
+              <NavItems collapsed={collapsed} items={nav.filter((item) => !item.footer)} />
+              <div className="mt-auto pb-3">
+                <NavItems collapsed={collapsed} items={nav.filter((item) => item.footer)} />
+              </div>
+            </nav>
+          </aside>
 
-      <main className="min-w-0 flex-1">
-        <Outlet />
-      </main>
-    </div>
+          {/* the floating frame: inset beside the sidebar, scrolls its own content */}
+          <main
+            ref={frame}
+            className="frame-grid min-w-0 flex-1 overflow-x-clip md:my-2 md:mr-2 md:h-[calc(100dvh-1rem)] md:overflow-y-auto md:rounded-card md:border md:border-hairline md:shadow-lift"
+          >
+            <Outlet />
+          </main>
+        </div>
+        <LogAttemptDialog open={logOpen} onOpenChange={setLogOpen} />
+        <ProblemSheet />
+        <AttemptSheet open={attemptOpen} onOpenChange={setAttemptOpen} />
+      </TooltipProvider>
+    </ChromeContext>
   )
 }
