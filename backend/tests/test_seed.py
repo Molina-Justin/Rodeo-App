@@ -1,12 +1,11 @@
 from sqlalchemy import func, select
 
-from app.db import Session, migrate
+from app.db import Session
 from app.models import Category, Tag
 from app.seed import CATEGORIES, seed_categories
 
 
 def test_seed_categories_is_idempotent_and_consistent():
-    migrate()
     with Session() as session:
         seed_categories(session)
         seed_categories(session)

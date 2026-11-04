@@ -1,13 +1,13 @@
 from pathlib import Path
 from typing import Annotated
 
+from alembic import command
 from alembic.config import Config
 from fastapi import Depends
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session as OrmSession
 from sqlalchemy.orm import sessionmaker
 
-from alembic import command
 from app.config import DATA_DIR, DB_PATH
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
