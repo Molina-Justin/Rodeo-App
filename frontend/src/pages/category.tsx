@@ -1,11 +1,13 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { api, type Schemas } from '../api/client'
+import { useStartAttempt } from '../api/attempts'
 import { useStats } from '../api/stats'
 import { CopyForLlm } from '../components/copy-for-llm'
 import { GlowChart } from '../components/glow-chart'
 import { Page } from '../components/layout/page'
 import { Metric, Trend } from '../components/metric'
+import { ProblemRow } from '../components/problem-row'
 import { RatingBadge } from '../components/topic-map'
 import { Button } from '../components/ui/button'
 import { DifficultyBars, DifficultyTag } from '../components/ui/difficulty-tag'
@@ -13,6 +15,7 @@ import { SolveStatus } from '../components/ui/solve-status'
 import { EmptyState } from '../components/ui/empty-state'
 import { Node } from '../components/ui/node'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table'
+import { ProblemContextMenu, ProblemMenuButton } from '../components/problem-actions'
 import { ProblemLink } from '../components/problem-sheet'
 import { DIFFICULTIES, DIFFICULTY_LABEL } from '../lib/difficulty'
 import { RATINGS, SCORE_TICKS } from '../lib/rating'
@@ -40,6 +43,7 @@ export default function CategoryPage() {
   const stats = useStats()
   const category = stats.data?.categories.find((c) => c.slug === slug)
   const problems = useProblems(slug, 'attempted', 'attempted=true&sort=last_attempted&order=desc&limit=500', !!category)
+  const due = useProblems(slug, 'due', 'due=true&limit=5', !!category)
 
   if (stats.isError)
     return (
@@ -72,11 +76,15 @@ export default function CategoryPage() {
       }
     >
       <div className="grid grid-cols-1 gap-5">
-        <Score
-          category={category}
-          trend={category.trend.slice(start)}
-          labels={stats.data.weeks.slice(start).map((w) => formatDay(w.start))}
-        />
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_380px]">
+          <Score
+            category={category}
+            trend={category.trend.slice(start)}
+            labels={stats.data.weeks.slice(start).map((w) => formatDay(w.start))}
+          />
+          {/* the next thing to do: beside the score when there's room, above it when there isn't */}
+          <Next category={category} due={due} className="max-xl:order-first" />
+        </div>
         <Levers category={category} needs={stats.data.ready_needs} />
         <YourProblems category={category} problems={problems} scoredIn={scoredIn} />
       </div>
@@ -125,6 +133,65 @@ function Score({ category, trend, labels }: { category: Category; trend: (number
         />
       )}
     </Metric>
+  )
+}
+
+/** What to do here now: reviews due in this topic; what's new is the LLM plan's call, on Up next. */
+function Next({ category, due, className }: { category: Category; due: Problems; className?: string }) {
+  const startAttempt = useStartAttempt()
+  const dueItems = due.data?.items ?? []
+  const start = (p: Schemas['ProblemOut'], label: string, title: string) => (
+    <Button className="relative" title={title} disabled={startAttempt.isPending} onClick={() => startAttempt.start(p)}>
+      {label}
+    </Button>
+  )
+
+  let body
+  if (due.isError) {
+    body = (
+      <div className="grid justify-items-start gap-3">
+        <p className="text-body text-ink-muted">Couldn't load what's next here.</p>
+        <Button onClick={() => due.refetch()}>Try again</Button>
+      </div>
+    )
+  } else if (due.isPending) {
+    body = null
+  } else if (dueItems.length) {
+    body = (
+      <>
+        <p className="text-caption text-ink-subtle tabular-nums">
+          <span className="mr-1.5 font-display text-display-sm text-ink">{due.data!.total}</span>due for review
+        </p>
+        <ul className="mt-4 divide-y divide-hairline">
+          {dueItems.map((p) => (
+            <ProblemRow
+              key={p.id}
+              problemId={p.id}
+              leetcodeId={p.leetcode_id}
+              title={p.title}
+              outcome={p.best_outcome}
+              meta={`${DIFFICULTY_LABEL[p.difficulty]}${p.best_score == null ? '' : ` · best ${p.best_score}`}`}
+              action={start(p, 'Redo', 'Solve it again from memory (opens LeetCode)')}
+            />
+          ))}
+        </ul>
+      </>
+    )
+  } else {
+    body = (
+      <div className="grid justify-items-start gap-3">
+        <p className="max-w-[36ch] text-body text-ink-muted">Nothing due here. Problems you don't solve cleanly come back here.</p>
+        <Button asChild>
+          <Link to={`/problems?category=${encodeURIComponent(category.slug)}`}>Browse problems</Link>
+        </Button>
+      </div>
+    )
+  }
+
+  return (
+    <Node title={`Next in ${category.name}`} live order={1} className={className} bodyClassName="min-h-48 p-5">
+      {body}
+    </Node>
   )
 }
 
@@ -236,7 +303,7 @@ function YourProblems({
         </div>
       ) : problems.data?.items.length === 0 ? (
         <div className="p-5">
-          <EmptyState message={`No attempts in ${category.name} yet. Browse its problems to start one.`} />
+          <EmptyState message={`No attempts in ${category.name} yet. Start one from Next, or browse its problems.`} />
         </div>
       ) : (
         problems.data && (
@@ -251,32 +318,40 @@ function YourProblems({
                 <TableHead className={`${HEAD} w-24 text-right max-lg:hidden`}>Attempts</TableHead>
                 <TableHead className={`${HEAD} w-20 text-right max-lg:pr-5`}>Best</TableHead>
                 <TableHead className={`${HEAD} w-36 text-right max-lg:hidden`}>Last attempt</TableHead>
+                <TableHead className={`${HEAD} w-12 max-lg:hidden`}>
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="[&>tr:last-child>td]:border-b-0">
               {problems.data.items.map((p) => {
                 const elsewhere = scoredIn(p.id)
                 return (
-                  <TableRow key={p.id} interactive>
-                    <TableCell>{p.best_outcome && <SolveStatus outcome={p.best_outcome} />}</TableCell>
-                    <TableCell>
-                      {/* the note wraps whole, under the title when it doesn't fit beside it */}
-                      <div className="flex flex-wrap items-baseline gap-x-2">
-                        <ProblemLink problemId={p.id} className="text-ink after:absolute after:inset-0">
-                          {p.title}
-                        </ProblemLink>
-                        {elsewhere && <span className="text-caption whitespace-nowrap text-ink-subtle">Counts toward {elsewhere}</span>}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <DifficultyTag difficulty={p.difficulty} />
-                    </TableCell>
-                    <TableCell className="text-right text-ink-muted max-lg:hidden">{p.attempt_count}</TableCell>
-                    <TableCell className="text-right text-ink-muted max-lg:pr-5">{p.best_score}</TableCell>
-                    <TableCell className="text-right text-ink-subtle max-lg:hidden">
-                      {p.last_attempt_at && formatDate(p.last_attempt_at)}
-                    </TableCell>
-                  </TableRow>
+                  <ProblemContextMenu key={p.id} problem={p}>
+                    <TableRow interactive className="group">
+                      <TableCell>{p.best_outcome && <SolveStatus outcome={p.best_outcome} />}</TableCell>
+                      <TableCell>
+                        {/* the note wraps whole, under the title when it doesn't fit beside it */}
+                        <div className="flex flex-wrap items-baseline gap-x-2">
+                          <ProblemLink problemId={p.id} className="text-ink after:absolute after:inset-0">
+                            {p.title}
+                          </ProblemLink>
+                          {elsewhere && <span className="text-caption whitespace-nowrap text-ink-subtle">Counts toward {elsewhere}</span>}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <DifficultyTag difficulty={p.difficulty} />
+                      </TableCell>
+                      <TableCell className="text-right text-ink-muted max-lg:hidden">{p.attempt_count}</TableCell>
+                      <TableCell className="text-right text-ink-muted max-lg:pr-5">{p.best_score}</TableCell>
+                      <TableCell className="text-right text-ink-subtle max-lg:hidden">
+                        {p.last_attempt_at && formatDate(p.last_attempt_at)}
+                      </TableCell>
+                      <TableCell className="pl-0 text-right max-lg:hidden">
+                        <ProblemMenuButton problem={p} />
+                      </TableCell>
+                    </TableRow>
+                  </ProblemContextMenu>
                 )
               })}
             </TableBody>

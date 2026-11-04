@@ -24,14 +24,15 @@ import { useWeeksThatFit } from '../lib/heatmap'
 import { useMedia } from '../lib/media'
 import { RATINGS, ratingOf, SCORE_TICKS } from '../lib/rating'
 import { readStorage, writeStorage } from '../lib/storage'
-import { formatDate, formatDay } from '../lib/time'
+import { formatDay, formatDue } from '../lib/time'
 import { cn } from '@/lib/utils'
 
 // how far back "Change" and the topic sparklines look: 8 weeks, so 9 week-end points
 const CHANGE_WEEKS = 8
 // the headline charts' range
 const HISTORY_WEEKS = 26
-const UP_NEXT = 5
+// over this many due, reviews pile up faster than 3 a day clear them
+const BACKLOG = 9
 
 export default function Dashboard() {
   const stats = useStats()
@@ -87,7 +88,7 @@ function Overview({ stats }: { stats: Stats }) {
   return (
     <div className="grid grid-cols-1 gap-5">
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_380px]">
-        {/* the cards follow their column's width, which the sidebar and the Up next card both take from */}
+        {/* the cards follow their column's width, which the sidebar and the review card both take from */}
         <div className="@container grid grid-cols-1 content-start gap-5">
           <div className="grid grid-cols-1 gap-5 @md:grid-cols-2 @xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]">
             <Readiness readiness={stats.readiness.slice(-HISTORY_WEEKS)} labels={labels} className="@md:col-span-2 @xl:col-span-1" />
@@ -97,7 +98,7 @@ function Overview({ stats }: { stats: Stats }) {
           <Activity days={stats.days} streak={stats.streak} />
         </div>
         {/* the next thing to do: beside the numbers when there's room, above them when there isn't */}
-        <UpNext redo={stats.redo} className="max-xl:order-first" />
+        <Review review={stats.review} className="max-xl:order-first" />
       </div>
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <Tripped counts={stats.tripped} />
@@ -251,36 +252,41 @@ function Activity({ days, streak }: { days: Stats['days']; streak: number }) {
   )
 }
 
-/** Problems last marked "Not yet" for solving again, longest waiting first, each a click from a new attempt. */
-function UpNext({ redo, className }: { redo: Stats['redo']; className?: string }) {
+/** Problems due to be solved again from memory, most days late first, each a click from a new attempt. */
+function Review({ review, className }: { review: Stats['review']; className?: string }) {
   const startAttempt = useStartAttempt()
+  const { items, due, reviewed_today: reviewed, per_day: perDay, next_due: next } = review
   return (
-    <Node
-      title="Up next"
-      live
-      order={2}
-      aside={redo.length > UP_NEXT ? `${UP_NEXT} of ${redo.length} marked "Not yet"` : 'Marked "Not yet"'}
-      className={className}
-      bodyClassName="min-h-80 p-5"
-    >
-      {redo.length === 0 ? (
-        <p className="max-w-[36ch] text-body text-ink-muted">
-          Answer "Not yet" to solving a problem again and it waits here until you redo it.
+    <Node title="Due for review" live order={2} className={className} bodyClassName="p-5">
+      {due > 0 ? (
+        <p className="text-caption text-ink-subtle tabular-nums">
+          <span className="mr-1.5 font-display text-display-sm text-ink">{due}</span>due · most overdue first
         </p>
       ) : (
-        <ul className="divide-y divide-hairline">
-          {redo.slice(0, UP_NEXT).map((item) => (
+        <p className="text-caption text-ink-subtle">Problems you don’t solve cleanly come back here</p>
+      )}
+      {items.length === 0 ? (
+        <p className="mt-6 max-w-[36ch] text-body text-ink-muted">
+          {reviewed >= perDay && due > 0
+            ? `${reviewed} reviewed today. The rest come back tomorrow.`
+            : next
+              ? `${reviewed ? `${reviewed} reviewed today. ` : ''}Nothing due. Next review ${formatDay(next)}.`
+              : 'Nothing to review yet. They come back spaced out until they stick.'}
+        </p>
+      ) : (
+        <ul className="mt-4 divide-y divide-hairline">
+          {items.map((item) => (
             <ProblemRow
               key={item.problem_id}
               problemId={item.problem_id}
               leetcodeId={item.leetcode_id}
               title={item.title}
               outcome={item.outcome}
-              meta={formatDate(item.attempted_at)}
+              meta={formatDue(item)}
               action={
                 <Button
                   className="relative"
-                  title="Start an attempt (opens LeetCode)"
+                  title="Solve it again from memory (opens LeetCode)"
                   disabled={startAttempt.isPending}
                   onClick={() => startAttempt.start({ id: item.problem_id, url: item.url })}
                 >
@@ -290,6 +296,17 @@ function UpNext({ redo, className }: { redo: Stats['redo']; className?: string }
             />
           ))}
         </ul>
+      )}
+      {due > BACKLOG && (
+        <p className="mt-4 text-caption text-ink-subtle">{due} waiting. Log fewer new problems for a few days so they drain.</p>
+      )}
+      {/* only when the list above doesn't already show them all */}
+      {due > items.length && (
+        <div className="mt-auto pt-6">
+          <Button asChild className="h-10 w-full">
+            <Link to="/problems?due=true">See all {due} due</Link>
+          </Button>
+        </div>
       )}
     </Node>
   )
