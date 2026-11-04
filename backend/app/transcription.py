@@ -15,6 +15,8 @@ FILLER_PROMPT = "Umm, let me think, uh, so... like, I mean, hmm, okay."
 IDLE_POLL_SEC = 30
 
 _wake = threading.Event()
+# held for a whole job, so a restore waits for a transcription to land before swapping the database
+JOB_LOCK = threading.Lock()
 _model = None
 
 
@@ -58,7 +60,7 @@ def transcribe(path) -> tuple[list[dict], float]:
 
 def process_next() -> bool:
     """Transcribe the oldest queued recording. Returns False when there was nothing to do."""
-    with Session() as session:
+    with JOB_LOCK, Session() as session:
         recording = session.scalar(
             select(Recording)
             .where(Recording.status == RecordingStatus.queued)
@@ -100,8 +102,8 @@ def _run() -> None:
         _wake.clear()
 
 
-def start_worker() -> None:
-    """Requeue anything interrupted by a restart, then transcribe in the background."""
+def requeue_interrupted() -> None:
+    """Recordings left mid-transcription by a restart or a restore go back in the queue."""
     with Session() as session:
         session.execute(
             update(Recording)
@@ -109,4 +111,9 @@ def start_worker() -> None:
             .values(status=RecordingStatus.queued)
         )
         session.commit()
+
+
+def start_worker() -> None:
+    """Requeue anything interrupted by a restart, then transcribe in the background."""
+    requeue_interrupted()
     threading.Thread(target=_run, name="transcription", daemon=True).start()

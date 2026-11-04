@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "./styles/tokens.css";
-@import "@fontsource-variable/inter";
 @import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource-variable/urbanist";
 
 /* for the few surfaces whose role flips in the light theme (raised = white, not grey) */
 @custom-variant light (&:where([data-theme=light], [data-theme=light] *));
@@ -16,17 +16,12 @@
 
   body {
     @apply bg-canvas font-sans text-body text-ink antialiased;
-    font-feature-settings: "cv11", "ss01";
     font-variant-numeric: tabular-nums;
   }
 
-  /* native date pickers: the calendar icon can't take our colors, so quiet it to match the ink ladder */
+  /* days come from the Calendar and times are typed, so the native picker icon goes */
   ::-webkit-calendar-picker-indicator {
-    cursor: pointer;
-    opacity: 0.5;
-  }
-  ::-webkit-calendar-picker-indicator:hover {
-    opacity: 0.9;
+    display: none;
   }
 
   /* native clear button can't take our colors */
@@ -34,11 +29,21 @@
     appearance: none;
   }
 
-  /* lucide icons, ours and shadcn's: 16px with 1.5px strokes to sit with Inter; size utilities still win */
+  /* lucide icons, ours and shadcn's: 16px with 1.5px strokes to sit with Urbanist; size utilities still win */
   svg.lucide {
     width: 1rem;
     height: 1rem;
     stroke-width: 1.5;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-primary) 40%, transparent);
+    color: var(--color-ink);
+  }
+
+  * {
+    scrollbar-color: var(--color-hairline-strong) transparent;
+    scrollbar-width: thin;
   }
 
   :focus-visible {
@@ -53,6 +58,73 @@
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+@layer components {
+  /* the frame: a node editor's ground, a fine dot grid that scrolls with the content */
+  .frame-grid {
+    background:
+      radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--color-ink) 9%, transparent) 1px, transparent 0) 0 0 / 22px 22px,
+      var(--color-frame);
+    background-attachment: local;
+  }
+
+  /* a node: a lighter shell holding its label row, around a darker inset body */
+  .node {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 5px;
+    border: 1px solid #ffffff0d;
+    border-radius: var(--radius-card);
+    background: var(--color-node);
+    box-shadow: 0 24px 48px -32px #000000;
+    animation: var(--animate-node-in);
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+  /* no border: the body reads as a recessed well, darker than its shell with a soft inner shadow */
+  .node-body {
+    border-radius: calc(var(--radius-card) - 5px);
+    background: var(--color-node-body);
+    box-shadow: inset 0 1px 2px #00000080;
+  }
+  :root[data-theme='light'] .node {
+    border-color: var(--color-hairline);
+    box-shadow: 0 1px 2px #0000000a, 0 20px 40px -30px #1b1b2b40;
+  }
+  :root[data-theme='light'] .node-body {
+    box-shadow: 0 1px 2px #0000000d;
+  }
+
+  /* the live node, the one thing to do now: blue and pink light blooming behind its top corner */
+  .node-live,
+  :root[data-theme='light'] .node-live {
+    isolation: isolate;
+    border-color: color-mix(in srgb, var(--color-primary) 30%, var(--color-hairline));
+  }
+  /* over the shell, under the body: the light shows in the label row and spills past the edge */
+  .node-live::before {
+    content: '';
+    position: absolute;
+    inset: -36px -16px auto auto;
+    width: min(64%, 300px);
+    height: 120px;
+    background:
+      radial-gradient(70px 46px at 76% 58%, var(--color-primary), transparent 75%),
+      radial-gradient(100px 44px at 38% 66%, color-mix(in srgb, var(--color-violet) 85%, transparent), transparent 75%);
+    filter: blur(18px);
+    opacity: 0.8;
+    pointer-events: none;
+  }
+  .node-live > * {
+    position: relative;
+  }
+
+  /* the topic map's canvas, a denser grid than the frame's */
+  .dot-grid {
+    background-image: radial-gradient(circle at 1px 1px, var(--color-hairline-strong) 1px, transparent 0);
+    background-size: 20px 20px;
   }
 }
 
