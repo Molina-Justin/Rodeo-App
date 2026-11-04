@@ -1,0 +1,10 @@
+services:
+  rodeo:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8000"  # this machine only; 8000 stays free for `make dev`
+    volumes:
+      - ./data:/app/data
+    environment:
+      TZ: ${TZ:-UTC}  # days and streaks follow the local time zone; `make docker` passes the host's
+    restart: unless-stopped
