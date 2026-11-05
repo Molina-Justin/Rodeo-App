@@ -42,6 +42,8 @@ Open http://localhost:5173.
 Go to **Settings** and click **Sync from LeetCode**. It loads the full problem list and takes about 20 seconds.
 
 ## How to use it
+Watch the [one-minute how-to video](docs/how-to.mp4), or read the steps below.
+
 
 ### 1. Start a problem
 
