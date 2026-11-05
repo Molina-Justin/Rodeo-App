@@ -103,3 +103,11 @@ def test_upsert_strips_stray_spaces_from_titles():
     with Session() as session:
         sync.upsert_problems(session, [{**PAGE["questions"][0], "title": "  Two Sum "}])
         assert session.scalar(select(Problem.title)) == "Two Sum"
+
+
+def test_upsert_follows_a_renamed_slug():
+    question = PAGE["questions"][0]
+    with Session() as session:
+        sync.upsert_problems(session, [question])
+        sync.upsert_problems(session, [{**question, "titleSlug": "two-sum-renamed"}])
+        assert session.scalars(select(Problem.slug)).all() == ["two-sum-renamed"]

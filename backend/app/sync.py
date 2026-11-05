@@ -102,15 +102,17 @@ def upsert_problems(session: Session, questions: list[dict]) -> int:
     now = datetime.now(UTC)
     tags = {t.slug: t for t in session.scalars(select(Tag))}
     problems = {p.slug: p for p in session.scalars(select(Problem))}
+    by_number = {p.leetcode_id: p for p in problems.values() if p.leetcode_id is not None}
 
     for q in questions:
         for t in q["topicTags"]:
             tags.setdefault(t["slug"], Tag(slug=t["slug"])).name = t["name"]
 
-        problem = problems.get(q["titleSlug"]) or Problem(slug=q["titleSlug"])
-        problem.leetcode_id = (
-            int(q["frontendQuestionId"]) if q["frontendQuestionId"].isdigit() else None
-        )
+        number = int(q["frontendQuestionId"]) if q["frontendQuestionId"].isdigit() else None
+        # LeetCode renames slugs now and then; the number keeps the problem and its attempts
+        problem = problems.get(q["titleSlug"]) or by_number.get(number) or Problem()
+        problem.slug = q["titleSlug"]
+        problem.leetcode_id = number
         problem.title = q["title"].strip()  # some LeetCode titles carry stray spaces
         problem.url = f"https://leetcode.com/problems/{q['titleSlug']}/"
         problem.difficulty = Difficulty(q["difficulty"].lower())
