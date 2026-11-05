@@ -82,7 +82,7 @@ Click any topic on the dashboard to see its score over time, what it still needs
 
 Everything is in the `data/` folder: the database, your recordings and the transcription model. It's not tracked by git.
 
-Rodeo backs it up once a day when something changed and keeps the last 10. You can restore one from **Settings**. To keep the data somewhere else, set `RODEO_DATA_DIR`.
+Rodeo backs it up once a day when something changed and keeps the last 10. You can restore or delete one from **Settings**. **Delete all data**, at the bottom of Settings, wipes everything, backups included. To keep the data somewhere else, set `RODEO_DATA_DIR`.
 
 Recordings are transcribed on your computer with Whisper. The model (about 500 MB) downloads the first time you record. For better accuracy at 2 to 3 times the wait, set `RODEO_WHISPER_MODEL=medium.en`.
 

@@ -2,6 +2,7 @@ import json
 import zipfile
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
@@ -75,6 +76,35 @@ def test_restore_brings_back_the_backup_and_saves_what_it_replaced():
     assert (AUDIO_DIR / "1" / "b.webm").read_bytes() == b"extra"
 
 
+def test_an_interrupted_restore_finishes_on_the_next_start(monkeypatch):
+    log_attempt("two-sum")
+    write_audio("a.webm", b"old")
+    saved = create_backup("daily")
+    log_attempt("lru-cache")
+    write_audio("a.webm", b"new")
+
+    copy, copies = backups._copy_db, []
+
+    def killed_at_the_swap(source, target):  # the before-restore backup's copy goes through
+        if copies:
+            raise OSError("killed")
+        copies.append(target)
+        copy(source, target)
+
+    monkeypatch.setattr(backups, "_copy_db", killed_at_the_swap)
+    with pytest.raises(OSError):
+        restore(saved.name)
+    monkeypatch.undo()
+    assert titles() == ["lru-cache", "two-sum"]
+
+    backups.resume_restore()
+    assert titles() == ["two-sum"]
+    assert (AUDIO_DIR / "1" / "a.webm").read_bytes() == b"old"
+    assert not backups.PENDING.exists()
+    backups.resume_restore()  # nothing left to finish
+    assert len(list_backups()) == 3
+
+
 def test_restore_endpoint():
     log_attempt("two-sum")
     name = create_backup("daily").name
@@ -125,3 +155,32 @@ def test_a_backup_from_before_fingerprints_counts_as_changed():
 def test_a_restore_always_saves_what_it_replaces():
     name = create_backup("daily").name
     assert restore(name)["kind"] == "before-restore"  # though nothing changed
+
+
+def test_restoring_the_oldest_backup_keeps_it(monkeypatch):
+    monkeypatch.setattr(backups, "KEEP", 2)
+    oldest = create_backup("daily").name
+    create_backup("daily")
+    restore(oldest)
+    assert oldest in [b["name"] for b in list_backups()]
+
+
+def test_delete_backup_endpoint():
+    name = create_backup("daily").name
+    assert client.delete(f"/api/backups/{name}").status_code == 200
+    assert list_backups() == []
+    assert client.delete(f"/api/backups/{name}").status_code == 404
+    assert client.delete("/api/backups/rodeo.db").status_code == 404
+
+
+def test_reset_wipes_problems_audio_and_backups_and_leaves_a_working_app():
+    log_attempt("two-sum")
+    write_audio("a.webm", b"sound")
+    create_backup("daily")
+    assert client.post("/api/backups/reset").status_code == 200
+    assert titles() == [] and list_backups() == []
+    assert not AUDIO_DIR.exists() or not any(AUDIO_DIR.rglob("*.webm"))
+    assert client.get("/api/categories").json()  # migrated and seeded again
+    log_attempt("two-sum")
+    with Session() as session:
+        assert session.scalar(select(Attempt.id)) == 1

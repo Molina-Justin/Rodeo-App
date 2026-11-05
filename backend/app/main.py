@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 
 from app import config
-from app.backups import start_scheduler
+from app.backups import resume_restore, start_scheduler
 from app.db import Session, migrate
 from app.routers import attempts, backups, categories, export, problems, queue, stats
 from app.seed import seed_categories
@@ -16,6 +16,7 @@ async def lifespan(_: FastAPI):
     migrate()
     with Session() as session:
         seed_categories(session)
+    resume_restore()
     start_worker()
     start_scheduler()
     yield

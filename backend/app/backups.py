@@ -20,9 +20,12 @@ from pathlib import Path
 from app import audio, transcription
 from app.config import DATA_DIR, DB_PATH
 from app.db import Session, engine, migrate
+from app.models import Base
 from app.seed import seed_categories
 
 BACKUP_DIR = DATA_DIR / "backups"
+# names the backup while a restore is swapping it in, so a killed one can be finished
+PENDING = DATA_DIR / "restore.pending"
 KEEP = 10
 DAILY = timedelta(days=1)
 CHECK_EVERY_SEC = 3600
@@ -77,8 +80,9 @@ def _manifest(conn: sqlite3.Connection, kind: str, created_at: datetime, fingerp
     }
 
 
-def _create(kind: str, unless: str | None = None) -> Path | None:
-    """Makes a backup, or none when its fingerprint is `unless` (nothing changed)."""
+def _create(kind: str, unless: str | None = None, keep: Path | None = None) -> Path | None:
+    """Makes a backup, or none when its fingerprint is `unless` (nothing changed).
+    `keep` is never pruned: the backup a restore is reading."""
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
     now = datetime.now(UTC)
     path = BACKUP_DIR / f"{now:%Y%m%dT%H%M%S}.{now.microsecond // 1000:03d}Z-{kind}.zip"
@@ -107,7 +111,7 @@ def _create(kind: str, unless: str | None = None) -> Path | None:
                         zf.write(file, f"audio/{file.relative_to(audio.AUDIO_DIR)}")
     # renamed only when complete, so a half-written backup never shows up
     partial.rename(path)
-    for old in sorted(BACKUP_DIR.glob("*.zip"))[:-KEEP]:
+    for old in sorted(p for p in BACKUP_DIR.glob("*.zip") if p != keep)[:-KEEP]:
         old.unlink()
     return path
 
@@ -136,6 +140,30 @@ def list_backups() -> list[dict]:
     return found
 
 
+def delete_backup(name: str) -> None:
+    """Delete a single backup zip."""
+    with _lock:  # never under a restore that is reading it
+        if not NAME.fullmatch(name) or not (BACKUP_DIR / name).is_file():
+            raise BackupNotFound(name)
+        (BACKUP_DIR / name).unlink()
+
+
+def reset_all() -> None:
+    """Wipe everything: database tables, audio files, and backups."""
+    with _lock, transcription.JOB_LOCK:
+        # dropped, not unlinked: a request mid-flight would keep writing to a deleted file
+        Base.metadata.drop_all(engine)
+        with engine.begin() as conn:
+            conn.exec_driver_sql("DROP TABLE IF EXISTS alembic_version")
+        shutil.rmtree(audio.AUDIO_DIR, ignore_errors=True)
+        shutil.rmtree(BACKUP_DIR, ignore_errors=True)
+        migrate()
+        with Session() as session:
+            seed_categories(session)
+        with engine.connect() as conn:
+            conn.exec_driver_sql("VACUUM")  # dropped rows stay in the file until then
+
+
 def restore(name: str) -> dict:
     """Swap in a backup's database and audio, after saving the current state as a backup."""
     if not NAME.fullmatch(name) or not (BACKUP_DIR / name).is_file():
@@ -151,10 +179,11 @@ def restore(name: str) -> dict:
                 for member in zf.namelist():
                     if member.startswith("audio/") and not member.endswith("/"):
                         zf.extract(member, staged)
-        except (zipfile.BadZipFile, KeyError) as error:
+        except (zipfile.BadZipFile, KeyError, FileNotFoundError) as error:
             raise BackupUnreadable(name) from error
-        saved = _read(_create("before-restore"))
+        saved = _read(_create("before-restore", keep=source))
 
+        PENDING.write_text(name)
         engine.dispose()
         _copy_db(Path(tmp) / "rodeo.db", DB_PATH)
         engine.dispose()
@@ -174,8 +203,23 @@ def restore(name: str) -> dict:
         with Session() as session:
             seed_categories(session)
         transcription.requeue_interrupted()
+        PENDING.unlink()
     transcription.notify()
     return saved
+
+
+def resume_restore() -> None:
+    """Redo a restore the last run died in the middle of: it may have left the new database
+    beside the old audio."""
+    if not PENDING.exists():
+        return
+    try:
+        restore(PENDING.read_text())
+    except BackupNotFound:
+        log.error("The backup an interrupted restore was reading is gone")
+        PENDING.unlink()
+    except Exception:  # the app must still start; the next start tries again
+        log.exception("Couldn't finish the interrupted restore")
 
 
 def ensure_daily(now: datetime | None = None) -> Path | None:
