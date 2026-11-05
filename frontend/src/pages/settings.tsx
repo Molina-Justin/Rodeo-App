@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { forgetAllAttempts } from '../api/attempts'
 import { api, type Schemas } from '../api/client'
 import { useCatalog, useSyncProblems } from '../api/catalog'
 import { Page } from '../components/layout/page'
@@ -10,6 +11,7 @@ import { EmptyState } from '../components/ui/empty-state'
 import { Spinner } from '../components/ui/spinner'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table'
 import { useToast } from '../components/ui/use-toast'
+import { stopRecording } from '../lib/recorder'
 import { readStorage, writeStorage } from '../lib/storage'
 import { formatDateTime } from '../lib/time'
 
@@ -103,8 +105,12 @@ function Backups() {
 /** Confirm, then a spinner while the server swaps the data in, then a reload so every screen shows the restored data. */
 function RestoreDialog({ backup, onClose }: { backup: Backup | null; onClose: () => void }) {
   const restore = useMutation({
-    mutationFn: (name: string) => api<Backup>(`/backups/${encodeURIComponent(name)}/restore`, { method: 'POST' }),
+    mutationFn: async (name: string) => {
+      await stopRecording() // a running recording would block the reload and upload into the restored data
+      return api<Backup>(`/backups/${encodeURIComponent(name)}/restore`, { method: 'POST' })
+    },
     onSuccess: () => {
+      forgetAllAttempts()
       writeStorage(RESTORED_KEY, formatDateTime(backup!.created_at))
       window.location.reload()
     },

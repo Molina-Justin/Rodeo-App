@@ -399,7 +399,7 @@ Rules and docs only.
 
 ### 37 · lean-backups
 - A daily backup is skipped when nothing changed since the newest backup: each manifest stores a fingerprint of the rows (SQLite's dump, so page layout and startup writes that change nothing don't count) and the audio files' names and sizes. A before-restore backup is always made
-- The newest 10 kept, of either kind
+- The newest 10 kept, of either kind; a restore never prunes the backup it is reading
 - Settings copy: "once a day when something changed, and keeps the last 10"
 
 **Done when:** an unchanged day makes no backup, a new attempt or recording does, an older backup without a fingerprint counts as changed, and `make check` passes.

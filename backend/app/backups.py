@@ -23,6 +23,8 @@ from app.db import Session, engine, migrate
 from app.seed import seed_categories
 
 BACKUP_DIR = DATA_DIR / "backups"
+# names the backup while a restore is swapping it in, so a killed one can be finished
+PENDING = DATA_DIR / "restore.pending"
 KEEP = 10
 DAILY = timedelta(days=1)
 CHECK_EVERY_SEC = 3600
@@ -77,8 +79,9 @@ def _manifest(conn: sqlite3.Connection, kind: str, created_at: datetime, fingerp
     }
 
 
-def _create(kind: str, unless: str | None = None) -> Path | None:
-    """Makes a backup, or none when its fingerprint is `unless` (nothing changed)."""
+def _create(kind: str, unless: str | None = None, keep: Path | None = None) -> Path | None:
+    """Makes a backup, or none when its fingerprint is `unless` (nothing changed).
+    `keep` is never pruned: the backup a restore is reading."""
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
     now = datetime.now(UTC)
     path = BACKUP_DIR / f"{now:%Y%m%dT%H%M%S}.{now.microsecond // 1000:03d}Z-{kind}.zip"
@@ -107,7 +110,7 @@ def _create(kind: str, unless: str | None = None) -> Path | None:
                         zf.write(file, f"audio/{file.relative_to(audio.AUDIO_DIR)}")
     # renamed only when complete, so a half-written backup never shows up
     partial.rename(path)
-    for old in sorted(BACKUP_DIR.glob("*.zip"))[:-KEEP]:
+    for old in sorted(p for p in BACKUP_DIR.glob("*.zip") if p != keep)[:-KEEP]:
         old.unlink()
     return path
 
@@ -151,10 +154,11 @@ def restore(name: str) -> dict:
                 for member in zf.namelist():
                     if member.startswith("audio/") and not member.endswith("/"):
                         zf.extract(member, staged)
-        except (zipfile.BadZipFile, KeyError) as error:
+        except (zipfile.BadZipFile, KeyError, FileNotFoundError) as error:
             raise BackupUnreadable(name) from error
-        saved = _read(_create("before-restore"))
+        saved = _read(_create("before-restore", keep=source))
 
+        PENDING.write_text(name)
         engine.dispose()
         _copy_db(Path(tmp) / "rodeo.db", DB_PATH)
         engine.dispose()
@@ -174,8 +178,23 @@ def restore(name: str) -> dict:
         with Session() as session:
             seed_categories(session)
         transcription.requeue_interrupted()
+        PENDING.unlink()
     transcription.notify()
     return saved
+
+
+def resume_restore() -> None:
+    """Redo a restore the last run died in the middle of: it may have left the new database
+    beside the old audio."""
+    if not PENDING.exists():
+        return
+    try:
+        restore(PENDING.read_text())
+    except BackupNotFound:
+        log.error("The backup an interrupted restore was reading is gone")
+        PENDING.unlink()
+    except Exception:  # the app must still start; the next start tries again
+        log.exception("Couldn't finish the interrupted restore")
 
 
 def ensure_daily(now: datetime | None = None) -> Path | None:

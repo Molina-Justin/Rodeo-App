@@ -82,6 +82,17 @@ export function forgetAttempt(id: number) {
   writeStorage(draftKey(id), null)
 }
 
+/** Drops it for every attempt: after a restore or a wipe the same ids are other attempts. */
+export function forgetAllAttempts() {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (/^rodeo\.(draft|finished)\./.test(key)) localStorage.removeItem(key)
+    }
+  } catch {
+    // storage unavailable: nothing was kept
+  }
+}
+
 export function useFinishedAt(id: number | undefined): number | null {
   return useSyncExternalStore(
     (listener) => {
