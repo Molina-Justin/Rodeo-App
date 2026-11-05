@@ -40,6 +40,7 @@ export function useStartAttempt() {
     mutation.mutate(problem.id, {
       onSuccess: (attempt) => {
         queryClient.setQueryData(currentAttemptKey, attempt)
+        queryClient.invalidateQueries({ queryKey: ['stats'] })
         if (recordsByDefault()) void startRecording(attempt.id)
       },
       onError: (error) => toast(error.message),

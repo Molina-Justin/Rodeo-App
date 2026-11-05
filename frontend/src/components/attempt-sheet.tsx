@@ -62,7 +62,10 @@ function LogAttempt({ attempt, finishedAt, onDone }: { attempt: Attempt; finishe
       await stopRecording() // no chunk may land after the delete
       return api(`/attempts/${attempt.id}`, { method: 'DELETE' })
     },
-    onSuccess: () => done('Attempt discarded'),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['stats'] })
+      done('Attempt discarded')
+    },
     onError: (error) => toast(error.message),
   })
   const log = useMutation({
