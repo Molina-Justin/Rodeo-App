@@ -113,7 +113,13 @@ def delete_attempt(attempt_id: int, session: DbSession) -> Response:
 
 @router.post("/attempts/{attempt_id}/audio", status_code=204)
 async def upload_audio(
-    attempt_id: int, session_id: str, seq: int, mime: str, request: Request, session: DbSession
+    attempt_id: int,
+    session_id: str,
+    seq: int,
+    mime: str,
+    request: Request,
+    session: DbSession,
+    offset: int | None = None,
 ) -> Response:
     """Append one MediaRecorder chunk; uploading every few seconds means a refresh loses little."""
     attempt = _get(session, attempt_id)
@@ -123,10 +129,16 @@ async def upload_audio(
         raise HTTPException(422, "Invalid recording session.")
     if audio.base_mime(mime) not in audio.FORMATS:
         raise HTTPException(415, f"Unsupported audio type {mime}.")
+    declared = request.headers.get("content-length", "0")
+    if declared.isdigit() and int(declared) > audio.MAX_CHUNK_BYTES:  # before reading it all
+        raise HTTPException(413, "Audio chunk is too large.")
     data = await request.body()
     if len(data) > audio.MAX_CHUNK_BYTES:
         raise HTTPException(413, "Audio chunk is too large.")
-    audio.append_chunk(audio.session_path(attempt_id, session_id, mime), seq, data)
+    try:
+        audio.append_chunk(audio.session_path(attempt_id, session_id, mime), seq, data, offset)
+    except audio.MissingChunk as error:
+        raise HTTPException(409, "An earlier audio chunk is missing.") from error
     return Response(status_code=204)
 
 

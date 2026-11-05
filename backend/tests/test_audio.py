@@ -107,3 +107,21 @@ def test_decode_for_whisper_is_16k_mono():
     samples = audio.decode_for_whisper(path)
     assert samples.dtype.name == "float32"
     assert 31_000 <= len(samples) <= 33_000  # ~2s at 16 kHz
+
+
+def test_a_retried_chunk_replaces_its_first_try_and_a_gap_is_refused():
+    attempt_id = start()
+    path = audio.session_path(attempt_id, "session-aaaa", "audio/webm")
+
+    def send(data, seq, offset):
+        params = {"session_id": "session-aaaa", "seq": seq, "mime": "audio/webm", "offset": offset}
+        return client.post(
+            f"/api/attempts/{attempt_id}/audio", params=params, content=data
+        ).status_code
+
+    assert send(b"aa", 0, 0) == 204
+    assert send(b"bb", 1, 2) == 204
+    assert send(b"bb", 1, 2) == 204  # the retry of a chunk that had landed
+    assert path.read_bytes() == b"aabb"
+    assert send(b"dd", 3, 6) == 409  # chunk 2 never arrived
+    assert path.read_bytes() == b"aabb"
