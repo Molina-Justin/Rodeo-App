@@ -404,6 +404,13 @@ Rules and docs only.
 
 **Done when:** an unchanged day makes no backup, a new attempt or recording does, an older backup without a fingerprint counts as changed, and `make check` passes.
 
+### 38 · readme
+- README rewritten for a first-time reader: what Rodeo does, how to run it (Docker or directly), a four-step how-to, shortcuts, data and backups, dev commands
+- Screenshots of the dashboard, a problem, Up next and a topic in `docs/screenshots/`, taken with headless Chrome at 1440px, 2x
+- Shortcuts fixed to the real ones (`L`, `F`, `/`, `[`); the catalog sync is in Settings
+
+**Done when:** someone new can run the app and log an attempt from the README alone.
+
 ---
 
 ## Decisions
