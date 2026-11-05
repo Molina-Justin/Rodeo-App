@@ -19,6 +19,8 @@ const languageSupport: Record<string, () => ReturnType<typeof python>> = {
   cpp: () => cpp(),
   go: () => go(),
 }
+// an attempt can carry a language this list doesn't have; it still has to open
+const support = (language: string) => (languageSupport[language] ?? languageSupport.python)()
 
 // Syntax colors stay inside the ink ladder plus the one accent (DESIGN.md: code editor).
 const highlight = HighlightStyle.define([
@@ -105,7 +107,7 @@ export function CodeEditor({
             : [highlightActiveLine(), keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab])],
           theme,
           syntaxHighlighting(highlight),
-          languageSlot.current.of(languageSupport[language]()),
+          languageSlot.current.of(support(language)),
           EditorView.contentAttributes.of({ 'aria-label': label }),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) onChangeRef.current?.(update.state.doc.toString())
@@ -119,7 +121,7 @@ export function CodeEditor({
   }, [])
 
   useEffect(() => {
-    view.current?.dispatch({ effects: languageSlot.current.reconfigure(languageSupport[language]()) })
+    view.current?.dispatch({ effects: languageSlot.current.reconfigure(support(language)) })
   }, [language])
 
   return <div ref={host} />
