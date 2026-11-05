@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from app import config
 from app.backups import start_scheduler
@@ -22,6 +22,17 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Rodeo", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def refuse_cross_site_writes(request, call_next):
+    # no auth here, so any page open in the browser could otherwise post to the API and wipe data
+    site = request.headers.get("sec-fetch-site", "same-origin")  # curl and tests send no header
+    if request.method not in ("GET", "HEAD") and site not in ("same-origin", "none"):
+        return JSONResponse({"detail": "Cross-site request refused"}, 403)
+    return await call_next(request)
+
+
 app.include_router(attempts.router)
 app.include_router(backups.router)
 app.include_router(categories.router)
