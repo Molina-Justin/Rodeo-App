@@ -1,45 +1,106 @@
 # Rodeo
 
-Personal DSA interview-practice tracker: log LeetCode attempts, see progress by topic, and copy your attempts as markdown for an LLM to review. Local only, single user.
+A practice tracker for LeetCode interview prep. You log every attempt, and Rodeo tells you how ready you are, topic by topic, and what to solve next.
 
-## Requirements
+It runs on your own computer, for one person. Nothing leaves your machine.
 
-- [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you)
-- Node 20.19+ or 22.12+, and [pnpm](https://pnpm.io/installation)
+![The dashboard](docs/screenshots/dashboard.png)
 
-## Setup
+## What it does
 
-```bash
+- **Logs each attempt.** The time it took, how it went, what tripped you up, your code, notes, and an optional voice recording that gets transcribed.
+- **Scores each topic.** The score is how likely you'd solve a new problem in that topic on your own and in time. First tries count most. Readiness is the average across all 18 topics.
+- **Brings problems back.** Anything you didn't solve cleanly comes back for review, spaced further apart each time, until it sticks.
+- **Keeps a list of what's next.** Reviews come first, then your own queue. You can have any chat LLM (ChatGPT, Claude, Gemini) plan the queue for you. No API keys needed.
+- **Exports for an LLM.** Copy any set of attempts as Markdown and paste it into a chat for feedback.
+
+## Run it
+
+You need one of these two setups.
+
+### Option 1: Docker
+
+Needs [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+
+```sh
+make docker
+```
+
+Open http://localhost:8080. To stop it, run `docker compose down`.
+
+### Option 2: Run it directly
+
+Needs [uv](https://docs.astral.sh/uv/) (it installs Python for you), Node 20.19 or newer, and [pnpm](https://pnpm.io/installation).
+
+```sh
 make setup
 make dev
 ```
 
-Open http://localhost:5173 (the API runs on :8000). The database is created on first start. Then go to **Problems → Sync from LeetCode** to load the catalog (about 20 seconds).
+Open http://localhost:5173.
 
-## Commands
+### First time only
 
-- `make dev`: backend and frontend with reload
-- `make check`: lint, format check, tests and type-check; run before a commit
-- `make sync-problems`: the LeetCode sync, from the terminal
-- `make demo`: the app on made-up attempts in `data/demo`, built from your synced problems, with code, notes and spoken think-aloud recordings on a dozen classics; your own data is untouched
-- `make docker`: build and run the app in Docker at http://localhost:8080, on the same `data/`; `docker compose down` stops it
-- `make api-types`: regenerate `frontend/src/api/schema.d.ts` after changing the API
+Go to **Settings** and click **Sync from LeetCode**. It loads the full problem list and takes about 20 seconds.
 
-## Data
+## How to use it
 
-Everything lives in `data/` (gitignored): `rodeo.db`, recorded `audio/`, and the transcription `models/`. Copy the folder to back it up. `RODEO_DATA_DIR` points the app somewhere else.
+### 1. Start a problem
 
-Transcription uses faster-whisper `small.en` on the CPU. The model downloads to `data/models` the first time a recording is transcribed. Set `RODEO_WHISPER_MODEL=medium.en` for more accuracy at 2–3x the time.
+Open **Problems**, find one (press `/` to search), and click **Start attempt**. LeetCode opens in a new tab and the clock starts.
 
-## Keyboard
+![A problem and its attempts](docs/screenshots/problem.png)
 
-- `/` search problems
-- `S` start an attempt (problem page)
-- `F` finish the running attempt
+### 2. Log it
 
-## Docs
+When you're done, come back and click **Log attempt** (or press `L`). Answer three quick questions, paste your code, and add a note if you want. Click the mic beside Start attempt to record yourself thinking out loud.
 
-- `docs/SPEC.md`: what the app does
-- `docs/PLAN.md`: build steps and the score formula
-- `DESIGN.md`: the design system
-- `AGENTS.md`: rules for working in this repo
+### 3. See what's next
+
+**Up next** shows the one problem to do now. Reviews that are due come first, then your queue. Drag to reorder.
+
+To have an LLM plan it: click **Plan with LLM**, then **Copy for LLM**. Paste that into any chat, add your goal ("Google onsite in 6 weeks"), and paste the reply back. You see every change before anything is saved.
+
+![Up next](docs/screenshots/up-next.png)
+
+### 4. Check a topic
+
+Click any topic on the dashboard to see its score over time, what it still needs to reach Interview-ready, and every problem you've tried there.
+
+![A topic page](docs/screenshots/topic.png)
+
+## Keyboard shortcuts
+
+| Key | Does |
+| --- | --- |
+| `L` | Log an attempt |
+| `F` | Open the running attempt |
+| `/` | Search problems |
+| `[` | Show or hide the sidebar |
+
+## Your data
+
+Everything is in the `data/` folder: the database, your recordings and the transcription model. It's not tracked by git.
+
+Rodeo backs it up once a day when something changed and keeps the last 10. You can restore one from **Settings**. To keep the data somewhere else, set `RODEO_DATA_DIR`.
+
+Recordings are transcribed on your computer with Whisper. The model (about 500 MB) downloads the first time you record. For better accuracy at 2 to 3 times the wait, set `RODEO_WHISPER_MODEL=medium.en`.
+
+## For development
+
+| Command | Does |
+| --- | --- |
+| `make dev` | Runs the backend (port 8000) and frontend (port 5173) with live reload |
+| `make check` | Lint, tests and type-check. Run it before every commit |
+| `make demo` | Runs the app on made-up data in `data/demo`. Your own data isn't touched |
+| `make sync-problems` | Syncs the LeetCode problem list from the terminal |
+| `make api-types` | Regenerates the frontend's API types after you change the backend |
+
+More detail lives in these files:
+
+- [docs/SPEC.md](docs/SPEC.md): what the app does
+- [docs/PLAN.md](docs/PLAN.md): how it's built, step by step, and how the scores work
+- [DESIGN.md](DESIGN.md): the design system
+- [AGENTS.md](AGENTS.md): rules for working in this repo
+
+Built with React, TypeScript and Tailwind on the front, FastAPI and SQLite on the back.
