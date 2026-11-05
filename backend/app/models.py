@@ -1,12 +1,27 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import StrEnum
 
-from sqlalchemy import JSON, Column, Enum, ForeignKey, String, Table, Text
+from sqlalchemy import JSON, Column, DateTime, Enum, ForeignKey, String, Table, Text, TypeDecorator
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
+class UtcDateTime(TypeDecorator):
+    """SQLite drops timezones: store naive UTC, hand back aware UTC so the API always sends `Z`."""
+
+    impl = DateTime
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        if value is not None and value.tzinfo is not None:
+            value = value.astimezone(UTC).replace(tzinfo=None)
+        return value
+
+    def process_result_value(self, value, dialect):
+        return value.replace(tzinfo=UTC) if value is not None else None
+
+
 class Base(DeclarativeBase):
-    pass
+    type_annotation_map = {datetime: UtcDateTime}
 
 
 class Difficulty(StrEnum):
@@ -20,23 +35,35 @@ class AttemptStatus(StrEnum):
     logged = "logged"
 
 
-class Result(StrEnum):
-    solved = "solved"
-    partial = "partial"
-    unsolved = "unsolved"
+class Outcome(StrEnum):
+    """How did it go?"""
 
-
-class Help(StrEnum):
-    none = "none"
+    alone = "alone"
     hint = "hint"
-    ai = "ai"
     solution = "solution"
+    unfinished = "unfinished"
 
 
-class Feel(StrEnum):
-    easy = "easy"
-    ok = "ok"
-    hard = "hard"
+SOLVED = (Outcome.alone, Outcome.hint, Outcome.solution)
+
+
+class Confidence(StrEnum):
+    """Could you redo it cold, say next week?"""
+
+    yes = "yes"
+    probably = "probably"
+    not_yet = "not_yet"
+
+
+class Trip(StrEnum):
+    """What tripped you up? Any of them, or none."""
+
+    understanding = "understanding"
+    approach = "approach"
+    edge_cases = "edge_cases"
+    bugs = "bugs"
+    complexity = "complexity"
+    time = "time"
 
 
 class RecordingStatus(StrEnum):
@@ -115,10 +142,9 @@ class Attempt(Base):
     started_at: Mapped[datetime]
     ended_at: Mapped[datetime | None]
     duration_sec: Mapped[int | None]
-    result: Mapped[Result | None] = mapped_column(_enum(Result))
-    help: Mapped[Help | None] = mapped_column(_enum(Help))
-    feel: Mapped[Feel | None] = mapped_column(_enum(Feel))
-    struggle: Mapped[str | None] = mapped_column(Text)
+    outcome: Mapped[Outcome | None] = mapped_column(_enum(Outcome))
+    confidence: Mapped[Confidence | None] = mapped_column(_enum(Confidence))
+    tripped: Mapped[list[Trip]] = mapped_column(JSON, default=list, server_default="[]")
     code: Mapped[str | None] = mapped_column(Text)
     language: Mapped[str | None]
     notes_md: Mapped[str | None] = mapped_column(Text)
@@ -145,6 +171,23 @@ class Recording(Base):
         order_by="TranscriptSegment.start", cascade="all, delete-orphan", passive_deletes=True
     )
 
+    @property
+    def transcript(self) -> str | None:
+        """Plain text for reading: no timestamps, a paragraph break wherever the speaker paused."""
+        if self.status != RecordingStatus.done:
+            return None
+        paragraphs: list[list[str]] = []
+        last_end = None
+        for segment in self.segments:
+            if not paragraphs or segment.start - last_end > PARAGRAPH_GAP_SEC:
+                paragraphs.append([])
+            paragraphs[-1].append(segment.text.strip())
+            last_end = segment.end
+        return "\n\n".join(" ".join(p) for p in paragraphs)
+
+
+PARAGRAPH_GAP_SEC = 2.5
+
 
 class TranscriptSegment(Base):
     __tablename__ = "transcript_segments"
@@ -157,3 +200,22 @@ class TranscriptSegment(Base):
     text: Mapped[str] = mapped_column(Text)
     # [{"w": word, "s": start, "e": end, "p": probability}] — export only, never shown in UI
     words_json: Mapped[list[dict]] = mapped_column(JSON, default=list)
+
+
+class Plan(Base):
+    """An ordered list of problems to do next; one for now, "Up next" (docs/PLAN.md "Up next")."""
+
+    __tablename__ = "plans"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+
+
+class PlanItem(Base):
+    __tablename__ = "plan_items"
+    plan_id: Mapped[int] = mapped_column(
+        ForeignKey("plans.id", ondelete="CASCADE"), primary_key=True
+    )
+    problem_id: Mapped[int] = mapped_column(
+        ForeignKey("problems.id", ondelete="CASCADE"), primary_key=True
+    )
+    position: Mapped[int]
