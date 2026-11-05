@@ -1,6 +1,6 @@
 # Rodeo — build plan
 
-Each step is one branch: `Rodeo-App-NN`. Finish, review, commit, open a PR, merge to `main`, then start the next. A step is **done** when its "Done when" list is all true and `make check` passes.
+Each step is one branch: `Rodeo-App-NN`. Finish, review, commit, merge to `develop` (no PR), then start the next. A step is **done** when its "Done when" list is all true and `make check` passes.
 
 ## Architecture
 
@@ -11,7 +11,7 @@ data/      rodeo.db, audio/  (gitignored)
 ```
 
 - **Frontend libs:** react-router, TanStack Query, shadcn/ui (Radix primitives, lucide icons), CodeMirror 6 (code), Tiptap + markdown serializer (notes).
-- **Backend libs:** fastapi, uvicorn, sqlalchemy, alembic, pydantic-settings, httpx (LeetCode), faster-whisper. Dev: pytest, ruff.
+- **Backend libs:** fastapi, uvicorn, sqlalchemy, alembic, faster-whisper. Settings come from environment variables and LeetCode is fetched with urllib, so neither needs a library. Dev: pytest, ruff.
 - **Tooling:** `uv` for Python 3.12, `pnpm` for Node. Root `Makefile`: `make dev`, `make check`, `make sync-problems`.
 - **Transcription:** one in-process worker thread pulls queued recordings from the DB, so jobs survive restarts.
 
@@ -134,7 +134,7 @@ Transcript (142 wpm, 7 fillers, 4 pauses > 2s):
   ```
 - **Reading the paste:** every balanced `{…}` holding `"rodeo_plan"`, in or out of code fences, the last valid one wins (so pasting the prompt's own example back fails). Strict JSON first, then repaired for trailing commas, `//` comments, smart quotes and a BOM. Cut off, no block, or `rodeo_plan` ≠ 1: nothing applies, "Couldn't find a complete plan in the reply. Ask the chat to send only the JSON block." Slugs given as URLs or in odd case are normalised; unknown fields ignored; duplicates keep the first; past 30 truncated; `why` cut to 140 characters. Input capped at 200 KB.
 - **Preview before applying:** the new order with each row's change (`+ Added`, `↑3`, `↓2`, unchanged), removed ones struck through at the end, the reply's `summary` and each `why` as plain text, and a tally ("3 added · 1 removed · 2 moved"). Each row has a checkbox; Apply writes only the checked ones. Unchecked to start: an unknown slug (resolved by number, then a close match at 0.85: "Did you mean 630 Course Schedule III?"), a slug and number that disagree, Premium. Known problems get a badge. No change: "Already in this order." Undo in the toast restores the previous list.
-- **Untrusted text:** parsed with `json.loads` and pydantic (slug pattern, length limits), never executed or rendered as markup. A reply can only order problems already in the catalog; titles, URLs and difficulty always come from the catalog.
+- **Untrusted text:** parsed with `json.loads` and pydantic (typed fields, the first 30 items kept), never executed or rendered as markup. A reply can only order problems already in the catalog; titles, URLs and difficulty always come from the catalog.
 
 ---
 
@@ -145,7 +145,7 @@ Rules and docs only.
 - `AGENTS.md`, `CLAUDE.md`, `docs/SPEC.md`, `docs/PLAN.md`, `DESIGN.md`, `.gitignore`
 - `.githooks/commit-msg`: rejects messages without `[Rodeo-App-NN] ` matching the branch, and any `Co-Authored-By` / AI attribution line
 - `git config core.hooksPath .githooks`; Claude Code `attribution` setting off in `.claude/settings.json`
-- Private GitHub repo `Rodeo-App`; each branch merges to `main` via PR
+- Private GitHub repo `Rodeo-App`; each branch merges straight to `develop`, the default branch
 
 **Done when:** a test commit with a bad prefix or a co-author line is rejected.
 
@@ -168,7 +168,7 @@ Rules and docs only.
 **Done when:** seeding is idempotent and tested.
 
 ### 04 · leetcode-sync
-- httpx client for `leetcode.com/graphql` (verify current query name first), paginated
+- urllib client for `leetcode.com/graphql` (verify current query name first), paginated
 - Upsert problems + tags; `make sync-problems` and `POST /api/problems/sync`
 - Tests against a saved response fixture (no network in tests)
 
@@ -368,7 +368,7 @@ Rules and docs only.
 ### 34 · docker
 - One image: the frontend built with Vite, served by the backend alongside the API; unknown paths fall back to `index.html` for client-side routes, `/api/*` still 404s
 - `compose.yaml` runs it at `127.0.0.1:8080` (this machine only, 8000 left for `make dev`) with `data/` mounted, so the database, audio, backups and the Whisper model are the same ones `make dev` uses
-- `make docker` passes the host's time zone, since days and streaks are local
+- `make docker` passes the host's time zone, since days and streaks are local; plain `docker compose up` reads `TZ` from `.env` and falls back to UTC
 
 **Done when:** `make docker` serves the app at :8080 on your data, deep links load, and `make check` passes.
 
@@ -407,6 +407,7 @@ Rules and docs only.
 ### 38 · readme
 - README rewritten for a first-time reader: what Rodeo does, how to run it (Docker or directly), a four-step how-to, shortcuts, data and backups, dev commands
 - Shortcuts fixed to the real ones (`L`, `F`, `/`, `[`); the catalog sync is in Settings
+- From a review of the whole codebase: writes from another site are refused (the API has no login, so any open page could have wiped the data), sync follows a renamed LeetCode slug by its number, the dashboard refreshes after an attempt is edited, deleted, discarded or started, a retried audio chunk replaces its first try, a render error shows a reload screen, and `make check` builds the frontend
 
 **Done when:** someone new can run the app and log an attempt from the README alone.
 

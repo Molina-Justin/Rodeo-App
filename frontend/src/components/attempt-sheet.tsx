@@ -44,7 +44,8 @@ export function AttemptSheet({ open, onOpenChange }: { open: boolean; onOpenChan
 const clockTime = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 function LogAttempt({ attempt, finishedAt, onDone }: { attempt: Attempt; finishedAt: number | null; onDone: () => void }) {
-  const now = useNow()
+  // the sheet opens with the clock stopped, so there is nothing to tick for
+  const now = useNow(finishedAt === null ? 1000 : 3_600_000)
   const elapsed = ((finishedAt ?? now) - Date.parse(attempt.started_at)) / 1000
   const [discardOpen, setDiscardOpen] = useState(false)
   const toast = useToast()
@@ -62,7 +63,10 @@ function LogAttempt({ attempt, finishedAt, onDone }: { attempt: Attempt; finishe
       await stopRecording() // no chunk may land after the delete
       return api(`/attempts/${attempt.id}`, { method: 'DELETE' })
     },
-    onSuccess: () => done('Attempt discarded'),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['stats'] })
+      done('Attempt discarded')
+    },
     onError: (error) => toast(error.message),
   })
   const log = useMutation({

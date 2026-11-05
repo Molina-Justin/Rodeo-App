@@ -29,3 +29,11 @@ def test_frontend_is_absent_without_a_build(tmp_path, monkeypatch):
 
     monkeypatch.setattr(config, "STATIC_DIR", tmp_path / "dist")
     assert TestClient(app).get("/").status_code == 404
+
+
+def test_cross_site_writes_are_refused():
+    client = TestClient(app)
+    cross_site = {"Sec-Fetch-Site": "cross-site"}
+    assert client.post("/api/backups/reset", headers=cross_site).status_code == 403
+    assert client.get("/api/health", headers=cross_site).status_code == 200
+    assert client.post("/api/backups", headers={"Sec-Fetch-Site": "same-origin"}).status_code != 403

@@ -18,13 +18,19 @@ You need one of these two setups.
 
 ### Option 1: Docker
 
-Needs [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+Needs [Docker Desktop](https://www.docker.com/products/docker-desktop/), nothing else. In the Rodeo folder, run:
 
 ```sh
-make docker
+docker compose up -d --build
 ```
 
 Open http://localhost:8080. To stop it, run `docker compose down`.
+
+Days and streaks follow your time zone, which Docker can't see. Tell it once: make a file named `.env` next to `compose.yaml` with your zone from [this list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), then run the command above again.
+
+```
+TZ=America/New_York
+```
 
 ### Option 2: Run it directly
 
@@ -42,6 +48,8 @@ Open http://localhost:5173.
 Go to **Settings** and click **Sync from LeetCode**. It loads the full problem list and takes about 20 seconds.
 
 ## How to use it
+Watch the [one-minute how-to video](docs/how-to.mp4), or read the steps below.
+
 
 ### 1. Start a problem
 
@@ -83,7 +91,7 @@ Recordings are transcribed on your computer with Whisper. The model (about 500 M
 | Command | Does |
 | --- | --- |
 | `make dev` | Runs the backend (port 8000) and frontend (port 5173) with live reload |
-| `make check` | Lint, tests and type-check. Run it before every commit |
+| `make check` | Lint, tests, type-check and a frontend build. Run it before every commit |
 | `make demo` | Runs the app on made-up data in `data/demo`. Your own data isn't touched |
 | `make sync-problems` | Syncs the LeetCode problem list from the terminal |
 | `make api-types` | Regenerates the frontend's API types after you change the backend |

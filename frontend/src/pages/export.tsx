@@ -113,7 +113,7 @@ export default function Export() {
                   {preview.data.attempts.toLocaleString()} {preview.data.attempts === 1 ? 'attempt' : 'attempts'},{' '}
                   {markdown.length.toLocaleString()} characters, about {Math.ceil(markdown.length / 4).toLocaleString()} tokens
                 </p>
-                <CopyForLlm query={query} variant="primary" className="max-sm:w-full" />
+                <CopyForLlm query={query} loaded={preview.isPlaceholderData ? undefined : preview.data} variant="primary" className="max-sm:w-full" />
               </div>
               <Panel>
                 <pre className="max-h-[60vh] overflow-auto font-mono text-mono break-words whitespace-pre-wrap text-ink-muted">

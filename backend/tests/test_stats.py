@@ -94,6 +94,11 @@ def test_weeks_reach_back_to_the_first_attempt():
     assert len(weeks) == 25
 
 
+def test_weeks_stop_at_the_longest_chart():
+    weeks = stats(NOW + timedelta(weeks=60)).weeks
+    assert len(weeks) == 26
+
+
 def test_streak_counts_back_from_today_or_yesterday():
     assert stats().streak == 3
     assert stats(NOW + timedelta(days=1)).streak == 3

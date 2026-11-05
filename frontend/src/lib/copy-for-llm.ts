@@ -31,8 +31,9 @@ export function useCopyForLlm() {
     }
   }
 
-  const copy = (query: string) =>
-    copyFrom(api<Schemas['ExportOut']>(`/export?${query}`), (e) => copied(e.attempts))
+  // `loaded`: the export already on screen, so the copy is what the preview shows, without a second fetch
+  const copy = (query: string, loaded?: Schemas['ExportOut']) =>
+    copyFrom(loaded ? Promise.resolve(loaded) : api<Schemas['ExportOut']>(`/export?${query}`), (e) => copied(e.attempts))
   const copyPlanRequest = () =>
     copyFrom(
       api<Schemas['QueuePromptOut']>('/queue/prompt'),

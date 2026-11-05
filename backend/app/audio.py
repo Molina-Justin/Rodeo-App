@@ -22,10 +22,19 @@ def session_path(attempt_id: int, session: str, mime: str) -> Path:
     return AUDIO_DIR / f"{attempt_id}-{session}.{FORMATS[base_mime(mime)]}"
 
 
-def append_chunk(path: Path, seq: int, data: bytes) -> None:
-    """Chunks arrive in order; chunk 0 starts the file (and replaces a half-written retry)."""
+class MissingChunk(Exception):
+    pass
+
+
+def append_chunk(path: Path, seq: int, data: bytes, offset: int | None = None) -> None:
+    """Chunks arrive in order; chunk 0 starts the file (and replaces a half-written retry).
+    `offset` is where this chunk belongs: a retry overwrites its first try, a gap is refused."""
     path.parent.mkdir(parents=True, exist_ok=True)
+    if seq and offset is not None and (path.stat().st_size if path.exists() else 0) < offset:
+        raise MissingChunk
     with path.open("wb" if seq == 0 else "ab") as file:
+        if seq and offset is not None:
+            file.truncate(offset)
         file.write(data)
 
 

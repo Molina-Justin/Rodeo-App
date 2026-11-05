@@ -958,6 +958,7 @@ export interface operations {
                 session_id: string;
                 seq: number;
                 mime: string;
+                offset?: number | null;
             };
             header?: never;
             path: {

@@ -3,7 +3,7 @@ import { useState, type ComponentProps } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useCurrentAttempt, useStartAttempt, type Attempt } from '../api/attempts'
 import { api, type Schemas } from '../api/client'
-import { useQueue, useSetQueue } from '../api/queue'
+import { queueKey, useQueue, useSetQueue } from '../api/queue'
 import { AttemptForm, type AttemptValues } from './attempt-form'
 import { AudioPlayer } from './audio-player'
 import { CopyForLlm } from './copy-for-llm'
@@ -399,6 +399,7 @@ function AttemptView({
     onSuccess: () => {
       setEditing(false)
       queryClient.invalidateQueries({ queryKey: ['problems'] })
+      queryClient.invalidateQueries({ queryKey: ['stats'] })
       toast('Changes saved')
     },
   })
@@ -407,6 +408,8 @@ function AttemptView({
     onSuccess: () => {
       setDeleteOpen(false)
       queryClient.invalidateQueries({ queryKey: ['problems'] })
+      queryClient.invalidateQueries({ queryKey: ['stats'] })
+      queryClient.invalidateQueries({ queryKey: queueKey })
       toast('Attempt deleted')
     },
     onError: (error) => toast(error.message),

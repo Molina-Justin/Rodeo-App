@@ -20,6 +20,7 @@ from app.scoring import (
 )
 
 MIN_WEEKS = 12
+MAX_WEEKS = 26  # the longest chart
 RECENT_DAYS = 30
 ACTIVITY_DAYS = 365
 
@@ -28,19 +29,29 @@ def _week_of(day: date) -> date:
     return day - timedelta(days=day.weekday())
 
 
-def _counts(session: Session, *where: ColumnElement[bool]) -> dict[Difficulty, SolvedCount]:
+def _counts(
+    session: Session, *where: ColumnElement[bool]
+) -> tuple[dict[Difficulty, SolvedCount], dict[Difficulty, int]]:
+    """Solved and total per difficulty, and how many of the total are free."""
     solved = select(Attempt.problem_id).where(
         Attempt.status == AttemptStatus.logged, Attempt.outcome.in_(SOLVED)
     )
     rows = session.execute(
-        select(Problem.difficulty, func.count(), func.count().filter(Problem.id.in_(solved)))
+        select(
+            Problem.difficulty,
+            func.count(),
+            func.count().filter(Problem.id.in_(solved)),
+            func.count().filter(Problem.paid_only.is_(False)),
+        )
         .where(*where)
         .group_by(Problem.difficulty)
     )
     counts = {d: SolvedCount(solved=0, total=0) for d in Difficulty}
-    for difficulty, total, solved_count in rows:
+    free = dict.fromkeys(Difficulty, 0)
+    for difficulty, total, solved_count, free_count in rows:
         counts[difficulty] = SolvedCount(solved=solved_count, total=total)
-    return counts
+        free[difficulty] = free_count
+    return counts, free
 
 
 def _streak(days: set[date], today: date) -> int:
@@ -84,6 +95,7 @@ def build_stats(session: Session, now: datetime) -> Stats:
 
     this_week = _week_of(local_date(now))
     first = min([*by_week, this_week - timedelta(weeks=MIN_WEEKS - 1)])
+    first = max(first, this_week - timedelta(weeks=MAX_WEEKS - 1))
     starts = [first + timedelta(weeks=i) for i in range((this_week - first).days // 7 + 1)]
     # the current week's trend point is now, so a category's trend ends on its score
     ends = [min(datetime.combine(s + timedelta(weeks=1), time()).astimezone(), now) for s in starts]
@@ -107,7 +119,8 @@ def build_stats(session: Session, now: datetime) -> Stats:
     ]
 
     categories = load_categories(session)
-    counts = {c.slug: _counts(session, in_category(c, categories)) for c in categories}
+    counted = {c.slug: _counts(session, in_category(c, categories)) for c in categories}
+    counts = {slug: by for slug, (by, _) in counted.items()}
     sizes = {slug: sum(n.total for n in by.values()) for slug, by in counts.items()}
     topic_of: dict[int, str] = {}
     # category slug -> problem id -> its attempts, oldest first
@@ -123,8 +136,7 @@ def build_stats(session: Session, now: datetime) -> Stats:
     category_stats = []
     for category in categories:
         mine = list(histories[category.slug].values())
-        free = _counts(session, in_category(category, categories), Problem.paid_only.is_(False))
-        target = topic_target({d: n.total for d, n in free.items()})
+        target = topic_target(counted[category.slug][1])
         # the last point is now and counts every attempt, even one a few minutes ahead of the clock
         topic = topic_score(mine, now, target)
         trend = [_topic_at(mine, end, target).score for end in ends[:-1]] + [topic.score]
@@ -151,7 +163,7 @@ def build_stats(session: Session, now: datetime) -> Stats:
             first_solved.setdefault(a.problem_id, a.started_at)
     since = local_date(now) - timedelta(days=ACTIVITY_DAYS)
     return Stats(
-        counts=_counts(session),
+        counts=_counts(session)[0],
         newly_solved=sum(now - at <= timedelta(days=RECENT_DAYS) for at in first_solved.values()),
         tripped=Counter(trip for a in recent for trip in a.tripped),
         attempts=len(attempts),

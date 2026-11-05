@@ -149,6 +149,8 @@ def render(
         f"Dates: {start or '—'} to {end or '—'} · {count}",
         f"Score is 0–100 from the outcome ({bases}), minus up to {MAX_TIME_PENALTY} past the target"
         f" time ({targets}). Transcripts are think-aloud recordings, timed [mm:ss.s–mm:ss.s].",
+        "Review my problem-solving and my think-aloud communication: pace (wpm), filler words"
+        " and long pauses, citing specific moments by timestamp.",
     ]
     for group in by_problem.values():
         lines += ["", *_problem(group[0].problem, categories)]
