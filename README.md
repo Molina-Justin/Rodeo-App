@@ -91,7 +91,7 @@ Recordings are transcribed on your computer with Whisper. The model (about 500 M
 | Command | Does |
 | --- | --- |
 | `make dev` | Runs the backend (port 8000) and frontend (port 5173) with live reload |
-| `make check` | Lint, tests and type-check. Run it before every commit |
+| `make check` | Lint, tests, type-check and a frontend build. Run it before every commit |
 | `make demo` | Runs the app on made-up data in `data/demo`. Your own data isn't touched |
 | `make sync-problems` | Syncs the LeetCode problem list from the terminal |
 | `make api-types` | Regenerates the frontend's API types after you change the backend |
