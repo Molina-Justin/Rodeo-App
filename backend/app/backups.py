@@ -20,6 +20,7 @@ from pathlib import Path
 from app import audio, transcription
 from app.config import DATA_DIR, DB_PATH
 from app.db import Session, engine, migrate
+from app.models import Base
 from app.seed import seed_categories
 
 BACKUP_DIR = DATA_DIR / "backups"
@@ -137,6 +138,30 @@ def list_backups() -> list[dict]:
         except (zipfile.BadZipFile, KeyError, ValueError):
             log.warning("Skipping unreadable backup %s", path.name)
     return found
+
+
+def delete_backup(name: str) -> None:
+    """Delete a single backup zip."""
+    with _lock:  # never under a restore that is reading it
+        if not NAME.fullmatch(name) or not (BACKUP_DIR / name).is_file():
+            raise BackupNotFound(name)
+        (BACKUP_DIR / name).unlink()
+
+
+def reset_all() -> None:
+    """Wipe everything: database tables, audio files, and backups."""
+    with _lock, transcription.JOB_LOCK:
+        # dropped, not unlinked: a request mid-flight would keep writing to a deleted file
+        Base.metadata.drop_all(engine)
+        with engine.begin() as conn:
+            conn.exec_driver_sql("DROP TABLE IF EXISTS alembic_version")
+        shutil.rmtree(audio.AUDIO_DIR, ignore_errors=True)
+        shutil.rmtree(BACKUP_DIR, ignore_errors=True)
+        migrate()
+        with Session() as session:
+            seed_categories(session)
+        with engine.connect() as conn:
+            conn.exec_driver_sql("VACUUM")  # dropped rows stay in the file until then
 
 
 def restore(name: str) -> dict:

@@ -163,3 +163,24 @@ def test_restoring_the_oldest_backup_keeps_it(monkeypatch):
     create_backup("daily")
     restore(oldest)
     assert oldest in [b["name"] for b in list_backups()]
+
+
+def test_delete_backup_endpoint():
+    name = create_backup("daily").name
+    assert client.delete(f"/api/backups/{name}").status_code == 200
+    assert list_backups() == []
+    assert client.delete(f"/api/backups/{name}").status_code == 404
+    assert client.delete("/api/backups/rodeo.db").status_code == 404
+
+
+def test_reset_wipes_problems_audio_and_backups_and_leaves_a_working_app():
+    log_attempt("two-sum")
+    write_audio("a.webm", b"sound")
+    create_backup("daily")
+    assert client.post("/api/backups/reset").status_code == 200
+    assert titles() == [] and list_backups() == []
+    assert not AUDIO_DIR.exists() or not any(AUDIO_DIR.rglob("*.webm"))
+    assert client.get("/api/categories").json()  # migrated and seeded again
+    log_attempt("two-sum")
+    with Session() as session:
+        assert session.scalar(select(Attempt.id)) == 1

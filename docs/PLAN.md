@@ -407,6 +407,7 @@ Rules and docs only.
 ### 38 · readme
 - README rewritten for a first-time reader: what Rodeo does, how to run it (Docker or directly), a four-step how-to, shortcuts, data and backups, dev commands
 - Shortcuts fixed to the real ones (`L`, `F`, `/`, `[`); the catalog sync is in Settings
+- Settings: delete a single backup; a Danger zone deletes everything (problems, attempts, recordings, backups) after a confirm, and the browser's drafts with it
 - From a review of the whole codebase: writes from another site are refused (the API has no login, so any open page could have wiped the data), sync follows a renamed LeetCode slug by its number, the dashboard refreshes after an attempt is edited, deleted, discarded or started, a retried audio chunk replaces its first try, a render error shows a reload screen, and `make check` builds the frontend
 
 **Done when:** someone new can run the app and log an attempt from the README alone.
