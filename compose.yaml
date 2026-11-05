@@ -2,9 +2,9 @@ services:
   rodeo:
     build: .
     ports:
-      - "127.0.0.1:8080:8000"  # this machine only; 8000 stays free for `make dev`
+      - "127.0.0.1:8080:8000"  # this machine only; 8000 stays free for running it directly
     volumes:
       - ./data:/app/data
     environment:
-      TZ: ${TZ:-UTC}  # days and streaks follow the local time zone; `make docker` passes the host's
+      TZ: ${TZ:-UTC}  # days and streaks are local; set TZ in .env, e.g. TZ=America/New_York
     restart: unless-stopped

@@ -18,13 +18,19 @@ You need one of these two setups.
 
 ### Option 1: Docker
 
-Needs [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+Needs [Docker Desktop](https://www.docker.com/products/docker-desktop/), nothing else. In the Rodeo folder, run:
 
 ```sh
-make docker
+docker compose up -d --build
 ```
 
 Open http://localhost:8080. To stop it, run `docker compose down`.
+
+Days and streaks follow your time zone, which Docker can't see. Tell it once: make a file named `.env` next to `compose.yaml` with your zone from [this list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), then run the command above again.
+
+```
+TZ=America/New_York
+```
 
 ### Option 2: Run it directly
 

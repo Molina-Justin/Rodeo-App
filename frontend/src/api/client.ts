@@ -22,8 +22,8 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     const detail = Array.isArray(body?.detail)
       ? body.detail.map((d: { msg: string }) => d.msg).join('; ')
       : body?.detail
-    // no detail on a 5xx: the dev proxy couldn't reach the backend, or it crashed
-    const fallback = response.status >= 500 ? "The backend didn't respond. Make sure it's running (make dev)." : response.statusText
+    // no detail on a 5xx: the backend couldn't be reached, or it crashed
+    const fallback = response.status >= 500 ? "The backend didn't respond. Make sure Rodeo is running, then try again." : response.statusText
     throw new ApiError(response.status, detail ?? fallback)
   }
   // 204 No Content (e.g. DELETE) has no body to parse
