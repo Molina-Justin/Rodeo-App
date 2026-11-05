@@ -126,6 +126,8 @@ Dates: 2026-10-01 to 2026-10-01 · 1 attempt on 1 problem
 Score is 0–100 from the outcome (solved on my own 100, solved with help 75, used a solution 45, \
 didn't finish 20), minus up to 15 past the target time (easy 15m, medium 25m, hard 40m). \
 Transcripts are think-aloud recordings, timed [mm:ss.s–mm:ss.s].
+Review my problem-solving and my think-aloud communication: pace (wpm), filler words and long \
+pauses, citing specific moments by timestamp.
 
 ## 1. Two Sum — Easy
 Categories: Arrays & Hashing · Acceptance: 58.0%
