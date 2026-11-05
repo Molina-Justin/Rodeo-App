@@ -106,7 +106,7 @@ def list_problems(
         query = query.where(Problem.id.in_(due_ids(session, local_date(datetime.now(UTC)))))
     if q:
         term = q.strip()
-        conditions = [Problem.title.icontains(term)]
+        conditions = [Problem.title.icontains(term, autoescape=True)]
         if term.isdigit():
             conditions.append(Problem.leetcode_id == int(term))
         query = query.where(or_(*conditions))
@@ -145,7 +145,7 @@ def get_problem(problem_id: int, session: DbSession) -> ProblemOut:
 
 @router.post("", status_code=201)
 def create_problem(body: ProblemCreate, session: DbSession) -> ProblemOut:
-    slug = "custom-" + re.sub(r"[^a-z0-9]+", "-", body.title.lower()).strip("-")
+    slug = "custom-" + re.sub(r"[\W_]+", "-", body.title.lower()).strip("-")
     if session.scalar(select(Problem).where(Problem.slug == slug)):
         raise HTTPException(409, f"A problem named '{body.title}' already exists")
     tags = list(session.scalars(select(Tag).where(Tag.slug.in_(body.tag_slugs))))

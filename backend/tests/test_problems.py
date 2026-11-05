@@ -133,3 +133,14 @@ def test_catalog_reports_size_and_last_sync():
     catalog = client.get("/api/problems/catalog").json()
     assert catalog["problems"] == 4
     assert catalog["synced_at"] is not None
+
+
+def test_search_takes_percent_and_underscore_literally():
+    assert slugs(q="%") == [] and slugs(q="_") == []
+
+
+def test_custom_problems_with_non_latin_titles_get_their_own_slugs():
+    first = client.post("/api/problems", json={"title": "二分", "difficulty": "easy"})
+    second = client.post("/api/problems", json={"title": "回溯", "difficulty": "easy"})
+    assert first.status_code == second.status_code == 201
+    assert first.json()["slug"] == "custom-二分"
