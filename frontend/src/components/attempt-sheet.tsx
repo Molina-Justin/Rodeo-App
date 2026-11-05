@@ -44,7 +44,8 @@ export function AttemptSheet({ open, onOpenChange }: { open: boolean; onOpenChan
 const clockTime = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 function LogAttempt({ attempt, finishedAt, onDone }: { attempt: Attempt; finishedAt: number | null; onDone: () => void }) {
-  const now = useNow()
+  // the sheet opens with the clock stopped, so there is nothing to tick for
+  const now = useNow(finishedAt === null ? 1000 : 3_600_000)
   const elapsed = ((finishedAt ?? now) - Date.parse(attempt.started_at)) / 1000
   const [discardOpen, setDiscardOpen] = useState(false)
   const toast = useToast()
