@@ -4,8 +4,6 @@ A practice tracker for LeetCode interview prep. You log every attempt, and Rodeo
 
 It runs on your own computer, for one person. Nothing leaves your machine.
 
-![The dashboard](docs/screenshots/dashboard.png)
-
 ## What it does
 
 - **Logs each attempt.** The time it took, how it went, what tripped you up, your code, notes, and an optional voice recording that gets transcribed.
@@ -49,8 +47,6 @@ Go to **Settings** and click **Sync from LeetCode**. It loads the full problem l
 
 Open **Problems**, find one (press `/` to search), and click **Start attempt**. LeetCode opens in a new tab and the clock starts.
 
-![A problem and its attempts](docs/screenshots/problem.png)
-
 ### 2. Log it
 
 When you're done, come back and click **Log attempt** (or press `L`). Answer three quick questions, paste your code, and add a note if you want. Click the mic beside Start attempt to record yourself thinking out loud.
@@ -61,13 +57,9 @@ When you're done, come back and click **Log attempt** (or press `L`). Answer thr
 
 To have an LLM plan it: click **Plan with LLM**, then **Copy for LLM**. Paste that into any chat, add your goal ("Google onsite in 6 weeks"), and paste the reply back. You see every change before anything is saved.
 
-![Up next](docs/screenshots/up-next.png)
-
 ### 4. Check a topic
 
 Click any topic on the dashboard to see its score over time, what it still needs to reach Interview-ready, and every problem you've tried there.
-
-![A topic page](docs/screenshots/topic.png)
 
 ## Keyboard shortcuts
 
