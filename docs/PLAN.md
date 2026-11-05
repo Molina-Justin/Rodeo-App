@@ -1,6 +1,6 @@
 # Rodeo — build plan
 
-Each step is one branch: `Rodeo-App-NN`. Finish, review, commit, open a PR, merge to `main`, then start the next. A step is **done** when its "Done when" list is all true and `make check` passes.
+Each step is one branch: `Rodeo-App-NN`. Finish, review, commit, merge to `develop` (no PR), then start the next. A step is **done** when its "Done when" list is all true and `make check` passes.
 
 ## Architecture
 
@@ -145,7 +145,7 @@ Rules and docs only.
 - `AGENTS.md`, `CLAUDE.md`, `docs/SPEC.md`, `docs/PLAN.md`, `DESIGN.md`, `.gitignore`
 - `.githooks/commit-msg`: rejects messages without `[Rodeo-App-NN] ` matching the branch, and any `Co-Authored-By` / AI attribution line
 - `git config core.hooksPath .githooks`; Claude Code `attribution` setting off in `.claude/settings.json`
-- Private GitHub repo `Rodeo-App`; each branch merges to `main` via PR
+- Private GitHub repo `Rodeo-App`; each branch merges straight to `develop`, the default branch
 
 **Done when:** a test commit with a bad prefix or a co-author line is rejected.
 
