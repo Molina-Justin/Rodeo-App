@@ -195,6 +195,8 @@ class Stats(BaseModel):
     streak: int
     # attempts per local day over the last year; days without any are left out
     days: dict[date, int]
+    # problems solved per local day, same window
+    solved_days: dict[date, int]
     weeks: list[WeekStats]
     # every topic's score averaged (unstarted ones as 0) at the end of each week in `weeks`
     readiness: list[int | None]

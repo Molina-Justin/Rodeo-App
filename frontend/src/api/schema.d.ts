@@ -774,6 +774,10 @@ export interface components {
             days: {
                 [key: string]: number;
             };
+            /** Solved Days */
+            solved_days: {
+                [key: string]: number;
+            };
             /** Weeks */
             weeks: components["schemas"]["WeekStats"][];
             /** Readiness */

@@ -169,6 +169,13 @@ def build_stats(session: Session, now: datetime) -> Stats:
         attempts=len(attempts),
         streak=_streak({local_date(a.started_at) for a in attempts}, local_date(now)),
         days=Counter(d for a in attempts if (d := local_date(a.started_at)) > since),
+        solved_days=Counter(
+            d
+            for d, _ in {
+                (local_date(a.started_at), a.problem_id) for a in attempts if a.outcome in SOLVED
+            }
+            if d > since
+        ),
         weeks=weeks,
         readiness=[_readiness([c.trend[i] for c in category_stats]) for i in range(len(starts))],
         solve_sec={

@@ -95,7 +95,7 @@ function Overview({ stats }: { stats: Stats }) {
             <Solved stats={stats} />
             <Attempts weeks={weeks} labels={labels} total={stats.attempts} />
           </div>
-          <Activity days={stats.days} streak={stats.streak} />
+          <Activity days={stats.days} solved={stats.solved_days} streak={stats.streak} />
         </div>
         {/* the next thing to do: beside the numbers when there's room, above them when there isn't */}
         <Review review={stats.review} className="max-xl:order-first" />
@@ -226,7 +226,7 @@ function Attempts({ weeks, labels, total }: { weeks: Stats['weeks']; labels: str
   )
 }
 
-function Activity({ days, streak }: { days: Stats['days']; streak: number }) {
+function Activity({ days, solved, streak }: { days: Stats['days']; solved: Stats['solved_days']; streak: number }) {
   const ref = useRef<HTMLDivElement>(null)
   const { weeks, cell } = useWeeksThatFit(ref)
   const practiceDays = Object.keys(days).length
@@ -246,7 +246,7 @@ function Activity({ days, streak }: { days: Stats['days']; streak: number }) {
         </div>
       </dl>
       <div ref={ref} className="mx-5 mt-5 mb-5 flex-1">
-        <ActivityHeatmap days={days} weeks={weeks} cell={cell} />
+        <ActivityHeatmap days={days} solved={solved} weeks={weeks} cell={cell} />
       </div>
     </Block>
   )

@@ -188,6 +188,10 @@ def test_days_count_attempts_per_day_for_a_year():
     assert date(2026, 9, 14) not in stats(NOW + timedelta(days=340)).days
 
 
+def test_solved_days_count_problems_solved_per_day():
+    assert stats().solved_days == {date(2026, 9, 14): 1, date(2026, 10, 14): 1}
+
+
 def test_readiness_averages_every_topic_with_unstarted_ones_as_zero():
     s = stats()
     assert s.readiness[-1] == round((48 + 0 + 57) / 18)
