@@ -418,6 +418,12 @@ Rules and docs only.
 
 **Done when:** a long pasted line stays inside the editor, hovering a day shows its counts, and `make check` passes.
 
+### 40 · readme-preview
+- The README opens with the dashboard (linking to the how-to video), a link to the video, and two smaller screenshots: logging an attempt and Plan with LLM
+- Screenshots are frames from `docs/how-to.mp4`, in `docs/screenshots/`
+
+**Done when:** someone on the repo page can see what Rodeo looks like before cloning it.
+
 ---
 
 ## Decisions

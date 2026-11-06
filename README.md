@@ -4,6 +4,15 @@ A practice tracker for LeetCode interview prep. You log every attempt, and Rodeo
 
 It runs on your own computer, for one person. Nothing leaves your machine.
 
+[![The Rodeo dashboard: readiness, problems solved, attempts this week, activity, and problems due for review](docs/screenshots/dashboard.jpg)](docs/how-to.mp4)
+
+▶ [Watch the one-minute how-to video](docs/how-to.mp4)
+
+<p>
+  <img src="docs/screenshots/log-attempt.jpg" width="49%" alt="Logging an attempt: how it went, what tripped you up, and notes">
+  <img src="docs/screenshots/plan-with-llm.jpg" width="49%" alt="Plan with LLM: reviewing the changes a chat LLM made to the queue">
+</p>
+
 ## What it does
 
 - **Logs each attempt.** The time it took, how it went, what tripped you up, your code, notes, and an optional voice recording that gets transcribed.
