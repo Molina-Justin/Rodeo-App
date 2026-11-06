@@ -128,7 +128,7 @@ export function AttemptForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-8">
+    <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-8">
       {/* three equal columns: the start's day and time, then time taken */}
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="sm:col-span-2">
@@ -220,7 +220,7 @@ export function AttemptForm({
         )}
       </div>
 
-      <section className="grid gap-1.5">
+      <section className="grid grid-cols-1 gap-1.5">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-label text-ink-muted">Code</h2>
           <div className="w-36">
