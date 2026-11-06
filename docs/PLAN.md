@@ -412,6 +412,12 @@ Rules and docs only.
 
 **Done when:** someone new can run the app and log an attempt from the README alone.
 
+### 39 · polish
+- The attempt sheet no longer scrolls sideways when pasted code has long lines; the editor scrolls instead
+- Activity heatmap: each day's tooltip shows its date, attempts and problems solved (stats gain `solved_days`); shades step at 1, 2, 3–4 and 5+ attempts
+
+**Done when:** a long pasted line stays inside the editor, hovering a day shows its counts, and `make check` passes.
+
 ---
 
 ## Decisions

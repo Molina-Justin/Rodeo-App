@@ -1,18 +1,32 @@
 import { useState } from 'react'
 import { DAY_NAMES, GAP } from '../lib/heatmap'
-import { formatDay, toDay } from '../lib/time'
+import { fromDay, toDay } from '../lib/time'
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
 
-// 1, 2 and 3+ attempts: deepening blue; the busiest days are lit
+// 1, 2, 3–4 and 5+ attempts: deepening blue; the busiest days are lit
 const SHADES = [
-  'color-mix(in srgb, var(--color-primary) 30%, var(--color-hairline))',
-  'color-mix(in srgb, var(--color-primary) 62%, var(--color-hairline))',
+  'color-mix(in srgb, var(--color-primary) 25%, var(--color-hairline))',
+  'color-mix(in srgb, var(--color-primary) 50%, var(--color-hairline))',
+  'color-mix(in srgb, var(--color-primary) 75%, var(--color-hairline))',
   'var(--color-primary)',
 ]
-const shade = (n: number) => (n ? SHADES[Math.min(n, 3) - 1] : 'var(--color-hairline)')
-const glow = (n: number) => (n >= 3 ? '0 2px 8px -2px color-mix(in srgb, var(--color-primary) 80%, transparent)' : undefined)
+const LEGEND = [0, 1, 2, 3, 5]
+const shade = (n: number) => (n ? SHADES[n >= 5 ? 3 : n >= 3 ? 2 : n - 1] : 'var(--color-hairline)')
+const glow = (n: number) => (n >= 5 ? '0 2px 8px -2px color-mix(in srgb, var(--color-primary) 80%, transparent)' : undefined)
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 /** Attempts per day, one column per week (Monday on top) ending with this one, then a total and a legend. Squares are `cell` px, so every gap is the same. */
-export function ActivityHeatmap({ days, weeks, cell }: { days: Record<string, number>; weeks: number; cell: number }) {
+export function ActivityHeatmap({
+  days,
+  solved,
+  weeks,
+  cell,
+}: {
+  days: Record<string, number>
+  solved: Record<string, number>
+  weeks: number
+  cell: number
+}) {
   const [today] = useState(() => new Date())
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7) - (weeks - 1) * 7)
   const columns = Array.from({ length: weeks }, (_, c) =>
@@ -58,12 +72,21 @@ export function ActivityHeatmap({ days, weeks, cell }: { days: Record<string, nu
             const key = toDay(day)
             const n = days[key] ?? 0
             return (
-              <span
-                key={key}
-                title={`${formatDay(key)}: ${n} ${n === 1 ? 'attempt' : 'attempts'}`}
-                className="rounded-[3px]"
-                style={{ gridColumn: c + 2, gridRow: r + 2, background: shade(n), boxShadow: glow(n) }}
-              />
+              // not hoverable, or it would cover the day above
+              <Tooltip key={key} disableHoverableContent>
+                <TooltipTrigger asChild>
+                  <span
+                    className="rounded-[3px]"
+                    style={{ gridColumn: c + 2, gridRow: r + 2, background: shade(n), boxShadow: glow(n) }}
+                  />
+                </TooltipTrigger>
+                <TooltipContent side="top" className="pointer-events-none">
+                  <span>{fromDay(key).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+                  <span className="text-ink-subtle">
+                    {n ? `${plural(n, 'attempt')} · ${solved[key] ?? 0} solved` : 'No attempts'}
+                  </span>
+                </TooltipContent>
+              </Tooltip>
             )
           }),
         )}
@@ -74,7 +97,7 @@ export function ActivityHeatmap({ days, weeks, cell }: { days: Record<string, nu
         </span>
         <span aria-hidden className="flex items-center gap-1">
           Less
-          {[0, 1, 2, 3].map((n) => (
+          {LEGEND.map((n) => (
             <span key={n} className="size-2.5 rounded-[2px]" style={{ background: shade(n) }} />
           ))}
           More
