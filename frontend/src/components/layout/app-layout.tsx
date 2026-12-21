@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { finishAttempt, useCurrentAttempt } from '../../api/attempts'
+import { useConfig } from '../../api/config'
 import { useRecorder } from '../../lib/recorder'
 import { cn } from '../../lib/utils'
 import { useShortcut } from '../../lib/shortcut'
@@ -45,6 +46,32 @@ function NavItems({ collapsed, items }: { collapsed: boolean; items: typeof nav 
           link
         )
       })}
+    </div>
+  )
+}
+
+function DemoBanner() {
+  const config = useConfig().data
+  if (!config?.demo) return null
+  return (
+    <div
+      role="note"
+      className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-hairline bg-primary-tint px-4 py-2 text-center text-caption text-ink-muted"
+    >
+      <span>
+        You're looking at a demo with made-up practice data. Your changes are private to you and are cleared an hour
+        after you leave.
+      </span>
+      {config.repo_url && (
+        <a
+          href={config.repo_url}
+          target="_blank"
+          rel="noreferrer"
+          className="font-medium text-primary transition-colors duration-120 ease-out hover:text-primary-hover"
+        >
+          Run your own copy
+        </a>
+      )}
     </div>
   )
 }
@@ -127,6 +154,7 @@ export function AppLayout() {
             ref={frame}
             className="frame-grid min-w-0 flex-1 overflow-x-clip md:my-2 md:mr-2 md:h-[calc(100dvh-1rem)] md:overflow-y-auto md:rounded-card md:border md:border-hairline md:shadow-lift"
           >
+            <DemoBanner />
             <Outlet />
           </main>
         </div>

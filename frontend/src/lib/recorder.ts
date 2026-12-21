@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { isDemo } from '../api/config'
 import { readStorage } from './storage'
 
 // One recorder for the whole app, so recording keeps going while you move between pages.
@@ -10,7 +11,8 @@ type RecorderState =
   | { status: 'error'; attemptId: number; message: string }
 
 export const RECORD_KEY = 'rodeo.record'
-export const recordsByDefault = () => readStorage(RECORD_KEY) === 'on'
+// never in the demo, which takes no recordings
+export const recordsByDefault = () => !isDemo() && readStorage(RECORD_KEY) === 'on'
 
 const CHUNK_MS = 15_000
 const MIME = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(
