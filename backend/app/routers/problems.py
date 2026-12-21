@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import selectinload
 
+from app import config
 from app.db import DbSession
 from app.models import Attempt, AttemptStatus, Difficulty, Outcome, Problem, Tag
 from app.problems import categories_for, in_category, load_categories
@@ -14,6 +15,7 @@ from app.schemas import CatalogOut, CategoryRef, ProblemCreate, ProblemOut, Prob
 from app.sync import LeetCodeUnavailable, sync_problems
 
 router = APIRouter(prefix="/api/problems")
+DEMO_MAX_CUSTOM = 20
 
 stats = (
     select(
@@ -145,6 +147,9 @@ def get_problem(problem_id: int, session: DbSession) -> ProblemOut:
 
 @router.post("", status_code=201)
 def create_problem(body: ProblemCreate, session: DbSession) -> ProblemOut:
+    custom = select(func.count()).where(Problem.is_custom.is_(True))
+    if config.DEMO and session.scalar(custom) >= DEMO_MAX_CUSTOM:
+        raise HTTPException(403, f"The demo takes up to {DEMO_MAX_CUSTOM} of your own problems.")
     slug = "custom-" + re.sub(r"[\W_]+", "-", body.title.lower()).strip("-")
     if session.scalar(select(Problem).where(Problem.slug == slug)):
         raise HTTPException(409, f"A problem named '{body.title}' already exists")

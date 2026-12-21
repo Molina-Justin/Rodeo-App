@@ -220,6 +220,11 @@ class BackupOut(BaseModel):
     recordings: int
 
 
+class ConfigOut(BaseModel):
+    demo: bool
+    repo_url: str  # the demo banner's "Run your own copy" link; empty for none
+
+
 class CatalogOut(BaseModel):
     problems: int
     synced_at: datetime | None

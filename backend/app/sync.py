@@ -130,7 +130,23 @@ def sync_problems(session: Session) -> int:
     return upsert_problems(session, fetch_all())
 
 
+def snapshot(path: str) -> None:
+    """The whole catalog as gzipped JSON, for the hosted demo (app.demo.CATALOG)."""
+    import gzip
+
+    questions = fetch_all()
+    with gzip.open(path, "wt") as file:
+        json.dump(questions, file)
+    print(f"Saved {len(questions)} problems to {path}")
+
+
 if __name__ == "__main__":
+    import sys
+
+    if sys.argv[1:2] == ["--snapshot"]:
+        snapshot(sys.argv[2])
+        sys.exit()
+
     from app.db import Session as SessionLocal
     from app.db import migrate
 
