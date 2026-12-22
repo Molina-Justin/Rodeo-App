@@ -4,6 +4,8 @@ A practice tracker for LeetCode interview prep. You log every attempt, and Rodeo
 
 It runs on your own computer, for one person. Nothing leaves your machine.
 
+**Try it:** [rodeo-demo.onrender.com](https://rodeo-demo.onrender.com) is a hosted demo with made-up data. It runs on Render's free plan, so the first visit can take about a minute to wake up.
+
 [![The Rodeo dashboard: readiness, problems solved, attempts this week, activity, and problems due for review](docs/screenshots/dashboard.jpg)](docs/how-to.mp4)
 
 ▶ [Watch the one-minute how-to video](docs/how-to.mp4)
