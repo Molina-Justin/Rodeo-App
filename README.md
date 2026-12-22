@@ -4,6 +4,8 @@ A practice tracker for LeetCode interview prep. You log every attempt, and Rodeo
 
 It runs on your own computer, for one person. Nothing leaves your machine.
 
+**Try it:** [rodeo-demo.onrender.com](https://rodeo-demo.onrender.com) is a hosted demo with made-up data. It runs on Render's free plan, so the first visit can take about a minute to wake up.
+
 [![The Rodeo dashboard: readiness, problems solved, attempts this week, activity, and problems due for review](docs/screenshots/dashboard.jpg)](docs/how-to.mp4)
 
 ▶ [Watch the one-minute how-to video](docs/how-to.mp4)
@@ -102,8 +104,14 @@ Recordings are transcribed on your computer with Whisper. The model (about 500 M
 | `make dev` | Runs the backend (port 8000) and frontend (port 5173) with live reload |
 | `make check` | Lint, tests, type-check and a frontend build. Run it before every commit |
 | `make demo` | Runs the app on made-up data in `data/demo`. Your own data isn't touched |
+| `make demo-catalog` | Saves LeetCode's problem list for the hosted demo. Commit the result |
+| `make demo-clips` | Records the hosted demo's think-aloud clips with `say` (Mac only). Commit the result |
 | `make sync-problems` | Syncs the LeetCode problem list from the terminal |
 | `make api-types` | Regenerates the frontend's API types after you change the backend |
+
+### Hosted demo
+
+`RODEO_DEMO=1` runs Rodeo as a public demo: it builds made-up practice data at startup and every day, gives each visitor a private copy on their first change (deleted after an hour idle), and turns off backups, recording, transcription and LeetCode sync. Point `RODEO_DATA_DIR` at an empty folder; it refuses a folder with your own attempts. `RODEO_DEMO_REPO_URL` sets the banner's "Run your own copy" link. `render.yaml` deploys it on Render's free plan.
 
 More detail lives in these files:
 

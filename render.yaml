@@ -1,0 +1,18 @@
+# The public demo on Render's free plan: made-up data, a private copy per visitor (RODEO_DEMO).
+services:
+  - type: web
+    name: rodeo-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: RODEO_DEMO
+        value: "1"
+      - key: RODEO_DATA_DIR
+        value: /tmp/rodeo-demo
+      # the banner's "Run your own copy" link; leave empty for none
+      - key: RODEO_DEMO_REPO_URL
+        value: https://github.com/Molina-Justin/Rodeo-App
+      - key: TZ
+        value: America/New_York

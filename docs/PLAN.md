@@ -424,6 +424,16 @@ Rules and docs only.
 
 **Done when:** someone on the repo page can see what Rodeo looks like before cloning it.
 
+### 41 · demo-mode
+- `RODEO_DEMO=1` runs a public demo on made-up data: it builds the starting data at startup and daily from a bundled catalog (`app/data/demo_catalog.json.gz`, `make demo-catalog`) and skips restore, backups and transcription
+- Each visitor gets a private copy of the database on their first change, tied to a `rodeo_demo` cookie; reads before that use the shared starting data, read-only. Copies idle an hour are deleted, at most 100 exist, and a full demo hands the idlest one (10+ minutes) to a newcomer or says it's busy
+- Off in the demo: reset, restore and delete backup, LeetCode sync, audio upload and transcription retry. Bodies over 256 KB, a copy grown by 5 MB, and a 21st custom problem are refused
+- Think-aloud clips are named by problem slug and come from `app/data/demo_audio` when saved there (`make demo-clips`, Mac), else `say`, else silence
+- `GET /api/config` tells the frontend; the demo shows a banner (with a "Run your own copy" link from `RODEO_DEMO_REPO_URL`), hides the mic and auto-record, and trims Settings to one line
+- `render.yaml` deploys it on Render's free plan; the image listens on `$PORT`
+
+**Done when:** two browsers on the demo never see each other's changes, local use is unchanged with the flag unset, and `make check` passes.
+
 ---
 
 ## Decisions

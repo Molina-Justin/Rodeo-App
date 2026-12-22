@@ -16,4 +16,5 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY backend ./
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
 EXPOSE 8000
-CMD [".venv/bin/uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Render sets PORT; everywhere else it's 8000. One worker: the demo keeps its visitors in memory.
+CMD ["sh", "-c", "exec .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useConfig } from '../api/config'
 import { RECORD_KEY, recordsByDefault } from '../lib/recorder'
 import { writeStorage } from '../lib/storage'
 import { Button } from './ui/button'
@@ -8,6 +9,7 @@ import { Tip } from './ui/tooltip'
 /** Remembered choice: record audio automatically whenever an attempt starts. `iconOnly` drops the label for tight rows. */
 export function RecordToggle({ iconOnly }: { iconOnly?: boolean }) {
   const [on, setOn] = useState(recordsByDefault)
+  const demo = useConfig().data?.demo
   const hint = 'Record audio automatically when an attempt starts'
   const button = (
     <Button
@@ -28,5 +30,6 @@ export function RecordToggle({ iconOnly }: { iconOnly?: boolean }) {
       {!iconOnly && 'Record audio'}
     </Button>
   )
+  if (demo) return null // the demo takes no recordings
   return iconOnly ? <Tip label={hint}>{button}</Tip> : button
 }

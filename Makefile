@@ -1,4 +1,4 @@
-.PHONY: setup dev dev-backend dev-frontend demo check sync-problems api-types docker
+.PHONY: setup dev dev-backend dev-frontend demo demo-catalog demo-clips check sync-problems api-types docker
 
 setup:
 	cd backend && uv sync
@@ -17,6 +17,14 @@ dev-frontend:
 demo:
 	cd backend && RODEO_DATA_DIR=$(CURDIR)/data/demo uv run python -m app.demo $(CURDIR)/data/rodeo.db
 	RODEO_DATA_DIR=$(CURDIR)/data/demo $(MAKE) dev
+
+# the hosted demo's problem list (backend/app/data/demo_catalog.json.gz); commit the result
+demo-catalog:
+	cd backend && uv run python -m app.sync --snapshot app/data/demo_catalog.json.gz
+
+# the hosted demo's think-aloud clips (backend/app/data/demo_audio), read by `say`; Mac only
+demo-clips:
+	cd backend && uv run python -m app.demo record
 
 check:
 	cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q

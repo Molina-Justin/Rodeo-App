@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { forgetAllAttempts } from '../api/attempts'
 import { api, type Schemas } from '../api/client'
 import { useCatalog, useSyncProblems } from '../api/catalog'
+import { useConfig } from '../api/config'
 import { Page } from '../components/layout/page'
 import { Section } from '../components/layout/section'
 import { Button } from '../components/ui/button'
@@ -26,13 +27,23 @@ const size = (bytes: number) =>
   bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`
 
 export default function SettingsPage() {
+  const config = useConfig().data
   return (
     <Page title="Settings">
-      <div className="grid gap-12">
-        <Backups />
-        <Catalog />
-        <DangerZone />
-      </div>
+      {config?.demo ? (
+        <p className="max-w-[68ch] text-body text-ink-subtle">
+          Backups, syncing from LeetCode and deleting all data are turned off in the demo. Run Rodeo yourself to use
+          them.
+        </p>
+      ) : (
+        config && (
+          <div className="grid gap-12">
+            <Backups />
+            <Catalog />
+            <DangerZone />
+          </div>
+        )
+      )}
     </Page>
   )
 }
